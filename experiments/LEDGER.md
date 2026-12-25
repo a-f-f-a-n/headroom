@@ -14,3 +14,5 @@ All real-GPU (Google Colab) and major reproducible simulation experiments are re
 
 | ID | Date (UTC) | Env / GPU | Model | Config | Duration | Est. CU | Measured CU | Balance After | Git Commit | Outcome | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| exp-001-l4-smoke | 2026-12-25T07:21Z | Colab L4 | N/A (env check) | `scripts/colab_smoke_test.py` | ~195s retry | 0.00 | 0.00 | 199.76 | `71db1a0` | HTTP 503 | L4 capacity temporarily unavailable |
+| exp-002-t4-smoke | 2026-12-25T07:25Z | Colab Tesla T4 (15 GiB) | N/A (env check) | `scripts/colab_smoke_test.py` | ~25s (5.59s exec) | ~0.01 | 0.00 (below 0.01 rounding) | 199.76 | `71db1a0` | PASS | Python 3.13.18, PyTorch 2.14.1+cu130, vLLM not preinstalled |
