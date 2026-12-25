@@ -19,6 +19,7 @@ POLICY_MAP = {
     "nested_wait": "nested_wait",
     "pascal_phase": "pascal_phase",
     "headroom_adaptive": "headroom_adaptive",
+    "headroom_adaptive_v2": "headroom_adaptive_v2",
 }
 
 

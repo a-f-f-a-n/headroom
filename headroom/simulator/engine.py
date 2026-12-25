@@ -263,6 +263,7 @@ class DiscreteEventSimulator:
             # Enforce KV memory invariants before executing step.
             run_map = {r.spec.request_id: r for r in running}
             preempt_penalty_s = 0.0
+            step_preemptions = 0
 
             def projected_blocks(current_plan=plan) -> int:
                 total = 0
@@ -357,6 +358,7 @@ class DiscreteEventSimulator:
                 victim.generated_tokens = 0
                 victim.quantum_used_tokens = 0
                 victim.num_preemptions += 1
+                step_preemptions += 1
                 if victim.num_preemptions > 50:
                     victim.phase = RequestPhase.FAILED
                     victim.error = "preemption_thrash_limit"
@@ -467,6 +469,7 @@ class DiscreteEventSimulator:
 
             now_s += dt
             num_iterations += 1
+            policy.on_step_complete(dt, num_prefill_tokens, num_decode_tokens, step_preemptions)
 
             # Advance prefill chunks.
             for rid, chunk in list(plan.prefill_chunks.items()):

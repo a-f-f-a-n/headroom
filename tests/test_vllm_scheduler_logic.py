@@ -161,3 +161,92 @@ def test_vllm_runner_workload_modes_and_trace_ingest(tmp_path: Path) -> None:
     assert info["per_request_recomputed"]["lng-0002"] == 512
     assert info["per_request_cached"]["pfx-0001"] == 256
     assert "warmup-0" not in info["per_request_cached"]
+
+
+def test_online_telemetry_and_v2_policy() -> None:
+    from headroom.engine.vllm_scheduler import OnlineEngineTelemetry
+
+    tel = OnlineEngineTelemetry(ewma_decode_tok_s=60.0)
+    # Slow 1.7B-like pure decode steps (40 ms -> 25 tok/s) should pull EWMA down cleanly.
+    for _ in range(40):
+        tel.observe_step(dt_s=0.04, num_prefill_tokens=0, num_decode_reqs=4, num_preemptions=0)
+    assert 22.0 <= tel.ewma_decode_tok_s <= 28.0
+
+    # Fast 0.6B-like steps (10 ms -> 100 tok/s) should pull EWMA up.
+    for _ in range(50):
+        tel.observe_step(dt_s=0.01, num_prefill_tokens=0, num_decode_reqs=8, num_preemptions=0)
+    assert tel.ewma_decode_tok_s > 90.0
+
+    # Completion updates class EWMA.
+    prev_lng = tel.class_output_ewma["long_context"]
+    tel.observe_completion("lng-0001", 400)
+    assert tel.class_output_ewma["long_context"] > prev_lng
+
+    # Preemption pressure boosts v2 reserve and decays over time.
+    v2_cfg = HeadroomVLLMConfig(
+        policy="headroom_adaptive_v2",
+        base_reserve_frac=0.08,
+        v2_max_reserve_frac=0.14,
+        v2_preempt_reserve_boost=0.06,
+        starvation_slo_frac=0.55,
+    )
+    tel_calm = OnlineEngineTelemetry()
+    tel_storm = OnlineEngineTelemetry()
+    tel_storm.observe_step(0.02, 0, 4, num_preemptions=2)
+    r_calm = dynamic_reserve_blocks(100, 0.85, v2_cfg, telemetry=tel_calm)
+    r_storm = dynamic_reserve_blocks(100, 0.85, v2_cfg, telemetry=tel_storm)
+    assert r_calm == 14
+    assert r_storm == 20
+    for _ in range(100):
+        tel_storm.observe_step(0.02, 0, 4, num_preemptions=0)
+    assert tel_storm.preempt_pressure < 0.6
+
+    # SLO-proportional starvation: long_context (22s SLO) stays in Tier 1 at 6.5s,
+    # whereas interactive (5s SLO) enters Tier 0 at 3.0s.
+    k_lng_65 = score_waiting_request(
+        "lng-0001", 0.0, 600, 0, 0, 0, False, 0.82, 6.5, v2_cfg, telemetry=tel_calm
+    )
+    k_int_30 = score_waiting_request(
+        "int-0002", 3.5, 64, 0, 0, 0, False, 0.82, 6.5, v2_cfg, telemetry=tel_calm
+    )
+    assert k_lng_65[0] == 1
+    assert k_int_30[0] == 0
+    assert k_int_30 < k_lng_65
+
+
+def test_roofline_step_model_and_calibration() -> None:
+    from headroom.simulator.calibration import fit_roofline_from_batch_sweep
+    from headroom.simulator.config import SimulatorConfig
+
+    cfg = SimulatorConfig(
+        batch_model="roofline",
+        step_overhead_s=0.0015,
+        weight_read_ms=9.0,
+        decode_marginal_ms_per_token=0.25,
+        attn_ms_per_1k_kv_tokens=0.40,
+        prefill_ms_per_token=0.25,
+    )
+    dt_b1 = cfg.estimate_step_time_s(0, 1, 256)
+    dt_b16 = cfg.estimate_step_time_s(0, 16, 16 * 256)
+    # Batching amortizes HBM weight reads: B=16 takes << 4x B=1.
+    assert dt_b16 < 2.0 * dt_b1
+
+    # Synthetic sweep recovery
+    true_points = []
+    for b in (1, 2, 4, 8, 16, 32):
+        for kv_len in (128, 512, 1024):
+            y = 10.5 + 0.30 * b + 0.50 * (b * kv_len / 1000.0)
+            true_points.append({"batch_size": b, "kv_len": kv_len, "median_step_ms": y})
+
+    fit = fit_roofline_from_batch_sweep(
+        true_points,
+        SimulatorConfig(name="test_t4", total_kv_blocks=62, block_size_tokens=64),
+        prefill_ms_per_token=0.254,
+        step_overhead_s=0.0015,
+    )
+    assert fit.config.batch_model == "roofline"
+    assert fit.config.calibrated is True
+    assert abs(fit.fitted_weight_read_ms - 9.0) < 0.05
+    assert abs(fit.fitted_decode_marginal_ms_per_token - 0.30) < 0.01
+    assert abs(fit.fitted_attn_ms_per_1k_kv_tokens - 0.50) < 0.01
+    assert fit.step_mean_rel_err < 0.005

@@ -1,6 +1,6 @@
 """Interchangeable scheduling policies for Headroom."""
 
-from headroom.schedulers.adaptive import HeadroomAdaptivePolicy
+from headroom.schedulers.adaptive import HeadroomAdaptivePolicy, HeadroomAdaptiveV2Policy
 from headroom.schedulers.base import BatchPlan, SchedulerPolicy
 from headroom.schedulers.baselines import (
     FCFSPolicy,
@@ -33,6 +33,7 @@ POLICY_REGISTRY: dict[str, type[SchedulerPolicy]] = {
     "nested_wait": NestedWAITPolicy,
     "pascal_phase": PascalPhaseAwarePolicy,
     "headroom_adaptive": HeadroomAdaptivePolicy,
+    "headroom_adaptive_v2": HeadroomAdaptiveV2Policy,
 }
 
 
@@ -59,6 +60,7 @@ __all__ = [
     "NestedWAITPolicy",
     "PascalPhaseAwarePolicy",
     "HeadroomAdaptivePolicy",
+    "HeadroomAdaptiveV2Policy",
     "POLICY_REGISTRY",
     "make_policy",
 ]

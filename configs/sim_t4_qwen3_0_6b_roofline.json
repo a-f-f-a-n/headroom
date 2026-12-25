@@ -1,0 +1,20 @@
+{
+  "name": "t4_qwen3_0_6b_calibrated_roofline",
+  "model_name": "Qwen/Qwen3-0.6B",
+  "gpu_name": "Tesla T4 (15360 MiB)",
+  "calibrated": true,
+  "total_kv_blocks": 1448,
+  "block_size_tokens": 64,
+  "max_num_seqs": 32,
+  "max_num_batched_tokens": 2048,
+  "enable_prefix_caching": true,
+  "step_overhead_s": 0.0005,
+  "prefill_ms_per_token": 0.25445,
+  "decode_ms_per_token": 10.52671,
+  "attn_ms_per_1k_kv_tokens": 2.66765,
+  "pd_interference_s_per_prefill_tok": 1.2e-05,
+  "preemption_overhead_s": 0.001,
+  "batch_model": "roofline",
+  "weight_read_ms": 6.86777,
+  "decode_marginal_ms_per_token": 0.16466
+}

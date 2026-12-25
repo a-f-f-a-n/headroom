@@ -35,6 +35,7 @@ SUPPORTED_VLLM_POLICIES = (
     "nested_wait",
     "pascal_phase",
     "headroom_adaptive",
+    "headroom_adaptive_v2",
 )
 
 
@@ -48,6 +49,9 @@ class HeadroomVLLMConfig:
     base_reserve_frac: float = 0.08
     max_reserve_frac: float = 0.20
     starvation_threshold_s: float = 6.0
+    starvation_slo_frac: float = 0.55
+    v2_max_reserve_frac: float = 0.14
+    v2_preempt_reserve_boost: float = 0.06
     reasoning_demotion_tokens: int = 512
     est_prefill_tok_s: float = 4000.0
     est_decode_tok_s: float = 100.0
@@ -70,12 +74,93 @@ class HeadroomVLLMConfig:
             base_reserve_frac=float(os.environ.get("HEADROOM_VLLM_BASE_RESERVE_FRAC", "0.08")),
             max_reserve_frac=float(os.environ.get("HEADROOM_VLLM_MAX_RESERVE_FRAC", "0.20")),
             starvation_threshold_s=float(os.environ.get("HEADROOM_VLLM_STARVATION_S", "6.0")),
+            starvation_slo_frac=float(os.environ.get("HEADROOM_VLLM_STARVATION_SLO_FRAC", "0.55")),
+            v2_max_reserve_frac=float(os.environ.get("HEADROOM_VLLM_V2_MAX_RESERVE_FRAC", "0.14")),
+            v2_preempt_reserve_boost=float(os.environ.get("HEADROOM_VLLM_V2_PREEMPT_BOOST", "0.06")),
             reasoning_demotion_tokens=int(os.environ.get("HEADROOM_VLLM_REASONING_CAP", "512")),
             est_prefill_tok_s=float(os.environ.get("HEADROOM_VLLM_EST_PREFILL_TOK_S", "4000.0")),
             est_decode_tok_s=float(os.environ.get("HEADROOM_VLLM_EST_DECODE_TOK_S", "100.0")),
             uncertainty_margin=float(os.environ.get("HEADROOM_VLLM_UNCERTAINTY_MARGIN", "1.15")),
             trace_step_interval=int(os.environ.get("HEADROOM_VLLM_TRACE_INTERVAL", "5")),
         )
+
+
+class OnlineEngineTelemetry:
+    """Online, non-oracle EWMA estimates of engine speed, output lengths, and thrash pressure."""
+
+    def __init__(
+        self,
+        ewma_decode_tok_s: float = 60.0,
+        ewma_prefill_tok_s: float = 3500.0,
+        decode_alpha: float = 0.10,
+        prefill_alpha: float = 0.15,
+        output_alpha: float = 0.25,
+    ) -> None:
+        self.ewma_decode_tok_s = float(ewma_decode_tok_s)
+        self.ewma_prefill_tok_s = float(ewma_prefill_tok_s)
+        self.decode_alpha = float(decode_alpha)
+        self.prefill_alpha = float(prefill_alpha)
+        self.output_alpha = float(output_alpha)
+        self.class_output_ewma: dict[str, float] = {
+            "interactive": 64.0,
+            "reasoning": 450.0,
+            "shared_prefix": 64.0,
+            "long_context": 220.0,
+        }
+        self.preempt_pressure: float = 0.0
+        self.steps_observed: int = 0
+
+    def observe_step(
+        self,
+        dt_s: float,
+        num_prefill_tokens: int,
+        num_decode_reqs: int,
+        num_preemptions: int = 0,
+    ) -> None:
+        """Update live per-request decode speed, prefill speed, and preemption pressure."""
+        self.preempt_pressure *= 0.985
+        if num_preemptions > 0:
+            self.preempt_pressure = min(3.0, self.preempt_pressure + float(num_preemptions))
+
+        if dt_s <= 1e-4 or dt_s > 5.0:
+            return
+        self.steps_observed += 1
+
+        # Pure-decode steps give clean per-request effective decode throughput (1 / step_dt).
+        if num_decode_reqs > 0 and num_prefill_tokens == 0:
+            inst_decode = max(5.0, min(250.0, 1.0 / dt_s))
+            self.ewma_decode_tok_s = (
+                (1.0 - self.decode_alpha) * self.ewma_decode_tok_s
+                + self.decode_alpha * inst_decode
+            )
+        elif num_prefill_tokens >= 64:
+            # Prefill-dominated or mixed step: update prefill speed estimate conservatively.
+            est_decode_overhead = 0.0
+            if num_decode_reqs > 0:
+                est_decode_overhead = min(0.5 * dt_s, 1.0 / max(5.0, self.ewma_decode_tok_s))
+            eff_prefill_dt = max(1e-4, dt_s - est_decode_overhead)
+            inst_prefill = max(500.0, min(25000.0, num_prefill_tokens / eff_prefill_dt))
+            self.ewma_prefill_tok_s = (
+                (1.0 - self.prefill_alpha) * self.ewma_prefill_tok_s
+                + self.prefill_alpha * inst_prefill
+            )
+
+    def observe_completion(self, request_id: str, output_tokens: int) -> None:
+        """Update per-class output-length EWMA after a request completes."""
+        if output_tokens <= 0:
+            return
+        wclass, _ = infer_class_and_slo(request_id)
+        prev = self.class_output_ewma.get(wclass, float(output_tokens))
+        self.class_output_ewma[wclass] = (
+            (1.0 - self.output_alpha) * prev + self.output_alpha * float(output_tokens)
+        )
+
+    def estimate_remaining_output(self, request_id: str, generated_tokens: int) -> float:
+        wclass, _ = infer_class_and_slo(request_id)
+        prior = self.class_output_ewma.get(wclass, 128.0)
+        if generated_tokens >= prior:
+            return float(max(32.0, 0.5 * generated_tokens))
+        return float(max(8.0, prior - generated_tokens))
 
 
 def infer_class_and_slo(request_id: str) -> tuple[str, float]:
@@ -91,7 +176,20 @@ def infer_class_and_slo(request_id: str) -> tuple[str, float]:
     return ("interactive", 10.0)
 
 
-def _est_output_tokens(wclass: str, generated_tokens: int) -> float:
+def _est_output_tokens(
+    wclass: str,
+    generated_tokens: int,
+    telemetry: OnlineEngineTelemetry | None = None,
+    request_id: str = "",
+) -> float:
+    if telemetry is not None:
+        rid = request_id or {
+            "interactive": "int-",
+            "reasoning": "rea-",
+            "shared_prefix": "pfx-",
+            "long_context": "lng-",
+        }.get(wclass, "int-")
+        return telemetry.estimate_remaining_output(rid, generated_tokens)
     prior = {
         "interactive": 64.0,
         "reasoning": 450.0,
@@ -103,9 +201,18 @@ def _est_output_tokens(wclass: str, generated_tokens: int) -> float:
     return float(max(8.0, prior - generated_tokens))
 
 
-def dynamic_reserve_blocks(total_blocks: int, kv_usage: float, cfg: HeadroomVLLMConfig) -> int:
-    """Compute KV block safety reserve from current occupancy."""
-    if total_blocks <= 0 or cfg.policy not in ("nested_wait", "headroom_adaptive"):
+def dynamic_reserve_blocks(
+    total_blocks: int,
+    kv_usage: float,
+    cfg: HeadroomVLLMConfig,
+    telemetry: OnlineEngineTelemetry | None = None,
+) -> int:
+    """Compute KV block safety reserve from current occupancy (and live thrash pressure for v2)."""
+    if total_blocks <= 0 or cfg.policy not in (
+        "nested_wait",
+        "headroom_adaptive",
+        "headroom_adaptive_v2",
+    ):
         return 0
     if cfg.policy == "nested_wait":
         if kv_usage >= 0.78:
@@ -116,7 +223,23 @@ def dynamic_reserve_blocks(total_blocks: int, kv_usage: float, cfg: HeadroomVLLM
             frac = 0.0
         return int(total_blocks * frac)
 
-    # headroom_adaptive: smooth ramp from 0.50 -> 0.80, capped at max_reserve_frac above 0.80
+    if cfg.policy == "headroom_adaptive_v2":
+        # Milder base reserve preserves batching headroom; boost only when recent preemptions occur.
+        if kv_usage < 0.50:
+            base = 0.0
+        elif kv_usage < 0.78:
+            base = cfg.base_reserve_frac * ((kv_usage - 0.50) / 0.28)
+        elif kv_usage < 0.80:
+            t = (kv_usage - 0.78) / 0.02
+            base = cfg.base_reserve_frac + t * (cfg.v2_max_reserve_frac - cfg.base_reserve_frac)
+        else:
+            base = cfg.v2_max_reserve_frac
+        pressure = telemetry.preempt_pressure if telemetry is not None else 0.0
+        boost = cfg.v2_preempt_reserve_boost * min(1.0, pressure / 2.0) if kv_usage >= 0.50 else 0.0
+        frac = min(0.25, base + boost)
+        return int(total_blocks * frac)
+
+    # headroom_adaptive (v1): smooth ramp from 0.50 -> 0.80, capped at max_reserve_frac above 0.80
     if kv_usage < 0.50:
         frac = 0.0
     elif kv_usage < 0.80:
@@ -132,6 +255,7 @@ def should_defer_admission(
     num_running: int,
     kv_usage: float,
     cfg: HeadroomVLLMConfig,
+    telemetry: OnlineEngineTelemetry | None = None,
 ) -> bool:
     """Return True if new admissions should be deferred to protect KV headroom.
 
@@ -139,7 +263,7 @@ def should_defer_admission(
     """
     if num_running <= 0:
         return False
-    reserve = dynamic_reserve_blocks(total_blocks, kv_usage, cfg)
+    reserve = dynamic_reserve_blocks(total_blocks, kv_usage, cfg, telemetry=telemetry)
     if reserve <= 0:
         return False
     return free_blocks <= reserve
@@ -152,14 +276,19 @@ def can_admit_request(
     num_running: int,
     kv_usage: float,
     cfg: HeadroomVLLMConfig,
+    telemetry: OnlineEngineTelemetry | None = None,
 ) -> bool:
-    """Per-request KV headroom admission check for ``nested_wait`` / ``headroom_adaptive``.
+    """Per-request KV headroom admission check for ``nested_wait`` / ``headroom_adaptive*``.
 
     Always admits when ``num_running == 0`` to guarantee forward progress.
     """
-    if num_running <= 0 or cfg.policy not in ("nested_wait", "headroom_adaptive"):
+    if num_running <= 0 or cfg.policy not in (
+        "nested_wait",
+        "headroom_adaptive",
+        "headroom_adaptive_v2",
+    ):
         return True
-    reserve = dynamic_reserve_blocks(total_blocks, kv_usage, cfg)
+    reserve = dynamic_reserve_blocks(total_blocks, kv_usage, cfg, telemetry=telemetry)
     needed = max(1, prompt_blocks) + 1
     return needed <= max(0, free_blocks - reserve)
 
@@ -172,13 +301,27 @@ def _latency_budget_s(
     generated_tokens: int,
     now_s: float,
     cfg: HeadroomVLLMConfig,
+    num_computed_tokens: int = 0,
+    telemetry: OnlineEngineTelemetry | None = None,
 ) -> float:
     wclass, e2e_slo_s = infer_class_and_slo(request_id)
     elapsed = max(0.0, now_s - arrival_time)
-    uncached = max(0, prompt_tokens - cached_tokens)
+    if num_computed_tokens > 0:
+        uncached = max(0, prompt_tokens - max(cached_tokens, num_computed_tokens))
+    else:
+        uncached = max(0, prompt_tokens - cached_tokens)
+    use_live = cfg.policy == "headroom_adaptive_v2" and telemetry is not None
+    prefill_rate = telemetry.ewma_prefill_tok_s if use_live and telemetry is not None else cfg.est_prefill_tok_s
+    decode_rate = telemetry.ewma_decode_tok_s if use_live and telemetry is not None else cfg.est_decode_tok_s
+    est_out = _est_output_tokens(
+        wclass,
+        generated_tokens,
+        telemetry=telemetry if use_live else None,
+        request_id=request_id,
+    )
     est_rem = (
-        uncached / max(1.0, cfg.est_prefill_tok_s)
-        + _est_output_tokens(wclass, generated_tokens) / max(1.0, cfg.est_decode_tok_s)
+        uncached / max(1.0, prefill_rate)
+        + est_out / max(1.0, decode_rate)
     ) * cfg.uncertainty_margin
     return e2e_slo_s - elapsed - est_rem
 
@@ -209,6 +352,7 @@ def score_waiting_request(
     kv_usage: float,
     now_s: float,
     cfg: HeadroomVLLMConfig,
+    telemetry: OnlineEngineTelemetry | None = None,
 ) -> tuple[Any, ...]:
     """Return sort key (smaller tuple = higher priority) for waiting/preempted requests."""
     if cfg.policy == "fcfs_instrumented":
@@ -225,14 +369,65 @@ def score_waiting_request(
         )
         return (0 if hi else 1, arrival_time, request_id)
 
-    # headroom_adaptive
     age = max(0.0, now_s - arrival_time)
+    wclass, e2e_slo_s = infer_class_and_slo(request_id)
+
+    if cfg.policy == "headroom_adaptive_v2":
+        # SLO-proportional starvation prevents long_context (22s SLO) from jumping ahead at 6s.
+        starve_limit = max(2.5, cfg.starvation_slo_frac * e2e_slo_s)
+        if age >= starve_limit:
+            return (0, -(age / max(1.0, e2e_slo_s)), arrival_time, request_id)
+
+        budget = _latency_budget_s(
+            request_id,
+            arrival_time,
+            prompt_tokens,
+            cached_tokens,
+            generated_tokens,
+            now_s,
+            cfg,
+            num_computed_tokens=num_computed_tokens,
+            telemetry=telemetry,
+        )
+        score = 0.0
+        if budget >= 0.0:
+            score += 10.0 / (0.25 + budget)
+        else:
+            score -= min(4.0, 0.5 * abs(budget))
+
+        if wclass == "interactive" and num_computed_tokens == 0:
+            score += 3.0
+        elif in_reasoning and generated_tokens < cfg.reasoning_demotion_tokens:
+            score += 2.0
+        elif wclass == "reasoning" and generated_tokens > 0 and not in_reasoning:
+            score -= 0.5
+
+        if prompt_tokens > 0 and cached_tokens > 0:
+            score += 2.5 * (cached_tokens / prompt_tokens)
+
+        # Under high KV pressure, favor smaller uncached prompts so short jobs slip through.
+        if kv_usage >= 0.78:
+            uncached_prompt = max(0, prompt_tokens - max(cached_tokens, num_computed_tokens))
+            score -= min(4.0, 0.004 * uncached_prompt)
+
+        # Normalized aging inside Tier 1.
+        score += 2.0 * (age / max(1.0, e2e_slo_s))
+        return (1, -score, arrival_time, request_id)
+
+    # headroom_adaptive (v1)
     if age >= cfg.starvation_threshold_s:
         return (0, -age, arrival_time, request_id)
 
-    wclass, _ = infer_class_and_slo(request_id)
     budget = _latency_budget_s(
-        request_id, arrival_time, prompt_tokens, cached_tokens, generated_tokens, now_s, cfg
+        request_id,
+        arrival_time,
+        prompt_tokens,
+        cached_tokens,
+        generated_tokens,
+        now_s,
+        cfg,
+        num_computed_tokens=num_computed_tokens,
+        telemetry=None,
     )
     score = 0.0
     if budget >= 0.0:
@@ -254,7 +449,12 @@ def score_waiting_request(
     return (1, -score, arrival_time, request_id)
 
 
-def victim_eviction_score(info: dict[str, Any], now_s: float, cfg: HeadroomVLLMConfig) -> tuple[Any, ...]:
+def victim_eviction_score(
+    info: dict[str, Any],
+    now_s: float,
+    cfg: HeadroomVLLMConfig,
+    telemetry: OnlineEngineTelemetry | None = None,
+) -> tuple[Any, ...]:
     """Higher score = better candidate to preempt (placed at tail of ``self.running``)."""
     rid = str(info["request_id"])
     arr = float(info.get("arrival_time", 0.0))
@@ -273,6 +473,7 @@ def victim_eviction_score(info: dict[str, Any], now_s: float, cfg: HeadroomVLLMC
 
     preempts = int(info.get("num_preemptions", 0))
     prompt_toks = int(info.get("prompt_tokens", 1))
+    n_comp = int(info.get("num_computed_tokens", 0))
     progress_penalty = (1.0 + 0.015 * (prompt_toks + gen)) * (2.5 ** preempts)
     phase_protect = 1.6 if (in_rea and gen < cfg.reasoning_demotion_tokens) else 1.0
     budget = _latency_budget_s(
@@ -283,6 +484,8 @@ def victim_eviction_score(info: dict[str, Any], now_s: float, cfg: HeadroomVLLMC
         gen,
         now_s,
         cfg,
+        num_computed_tokens=n_comp,
+        telemetry=telemetry if cfg.policy == "headroom_adaptive_v2" else None,
     )
     budget_bonus = 1.0
     if budget < -0.5:
@@ -296,6 +499,7 @@ def select_victim_index(
     running_infos: list[dict[str, Any]],
     now_s: float,
     cfg: HeadroomVLLMConfig,
+    telemetry: OnlineEngineTelemetry | None = None,
 ) -> int:
     """Return index into ``running_infos`` to preempt when KV blocks run low."""
     if not running_infos:
@@ -304,7 +508,7 @@ def select_victim_index(
         return len(running_infos) - 1
     return max(
         range(len(running_infos)),
-        key=lambda i: victim_eviction_score(running_infos[i], now_s, cfg),
+        key=lambda i: victim_eviction_score(running_infos[i], now_s, cfg, telemetry=telemetry),
     )
 
 
@@ -349,6 +553,19 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             self._hr_step = 0
             self._hr_t0 = time.monotonic()
             self._hr_seen_admits: set[str] = set()
+            self._hr_admit_cached_tokens: dict[str, int] = {}
+            self._hr_req_out_tokens: dict[str, int] = {}
+            self._hr_telemetry = OnlineEngineTelemetry(
+                ewma_decode_tok_s=60.0,
+                ewma_prefill_tok_s=self._hr_cfg.est_prefill_tok_s,
+            )
+            self._hr_prev_step_ts: float | None = None
+            self._hr_prev_prefill_toks: int = 0
+            self._hr_prev_decode_reqs: int = 0
+            self._hr_pending_preemptions: int = 0
+            self._hr_prefix_caching_enabled = bool(
+                getattr(self.cache_config, "enable_prefix_caching", False)
+            )
             self._hr_total_blocks = int(getattr(self.cache_config, "num_gpu_blocks", 0) or 0)
             self._hr_block_size = int(getattr(self.cache_config, "block_size", 16) or 16)
             self._hr_trace.log(
@@ -357,6 +574,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                 policy=self._hr_cfg.policy,
                 total_blocks=self._hr_total_blocks,
                 block_size=self._hr_block_size,
+                enable_prefix_caching=self._hr_prefix_caching_enabled,
             )
 
         def _hr_kv_state(self) -> tuple[float, int, int]:
@@ -386,22 +604,43 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             return think_end not in out_ids
 
         def _hr_cached_tokens(self, req: Any) -> int:
+            """Return true prefix-cache hit tokens without reading newly allocated blocks."""
+            if not self._hr_prefix_caching_enabled:
+                return 0
+            rid = str(getattr(req, "request_id", ""))
+            if rid in self._hr_admit_cached_tokens:
+                return self._hr_admit_cached_tokens[rid]
+            n_comp = int(getattr(req, "num_computed_tokens", 0) or 0)
+            if n_comp > 0:
+                return 0
             try:
-                if hasattr(self.kv_cache_manager, "get_num_cached_tokens"):
-                    return int(self.kv_cache_manager.get_num_cached_tokens(req))
+                if hasattr(self.kv_cache_manager, "get_computed_blocks"):
+                    res = self.kv_cache_manager.get_computed_blocks(req)
+                    if isinstance(res, tuple) and len(res) >= 2:
+                        return max(0, int(res[1] or 0))
             except Exception:
                 pass
             return 0
 
         def _hr_req_info(self, req: Any) -> dict[str, Any]:
-            n_prompt = int(getattr(req, "num_prompt_tokens", 0) or len(getattr(req, "prompt_token_ids", ()) or ()))
+            n_prompt = int(
+                getattr(req, "num_prompt_tokens", 0)
+                or len(getattr(req, "prompt_token_ids", ()) or ())
+            )
             n_comp = int(getattr(req, "num_computed_tokens", 0) or 0)
-            n_out = int(getattr(req, "num_output_tokens", 0) or len(getattr(req, "output_token_ids", ()) or ()))
+            n_out = int(
+                getattr(req, "num_output_tokens", 0)
+                or len(getattr(req, "output_token_ids", ()) or ())
+            )
+            rid = str(getattr(req, "request_id", ""))
+            if rid and n_out > 0 and not rid.startswith("warmup-"):
+                self._hr_req_out_tokens[rid] = max(self._hr_req_out_tokens.get(rid, 0), n_out)
+            cached_t = min(max(1, n_prompt), self._hr_cached_tokens(req))
             return {
-                "request_id": str(getattr(req, "request_id", "")),
+                "request_id": rid,
                 "arrival_time": float(getattr(req, "arrival_time", time.time())),
                 "prompt_tokens": max(1, n_prompt),
-                "cached_tokens": self._hr_cached_tokens(req),
+                "cached_tokens": cached_t,
                 "num_output_tokens": n_out,
                 "num_computed_tokens": n_comp,
                 "num_preemptions": int(getattr(req, "num_preemptions", 0) or 0),
@@ -414,12 +653,18 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
         ) -> None:
             usage, _free, total = self._hr_kv_state()
             n_comp = int(getattr(request, "num_computed_tokens", 0) or 0)
-            n_out = int(getattr(request, "num_output_tokens", 0) or len(getattr(request, "output_token_ids", ()) or ()))
+            n_out = int(
+                getattr(request, "num_output_tokens", 0)
+                or len(getattr(request, "output_token_ids", ()) or ())
+            )
             freed_blocks = math.ceil(n_comp / max(1, self._hr_block_size))
+            rid = str(getattr(request, "request_id", ""))
+            if not rid.startswith("warmup-"):
+                self._hr_pending_preemptions += 1
             self._hr_trace.log(
                 "preempt",
                 time_s=round(time.monotonic() - self._hr_t0, 6),
-                request_id=str(getattr(request, "request_id", "")),
+                request_id=rid,
                 policy=self._hr_cfg.policy,
                 freed_blocks=freed_blocks,
                 recomputed_tokens=n_comp,
@@ -431,6 +676,17 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
 
         def schedule(self, throttle_prefills: bool = False) -> Any:
             t_sched = time.perf_counter()
+            now_mono = time.monotonic()
+            if self._hr_prev_step_ts is not None:
+                dt_prev = now_mono - self._hr_prev_step_ts
+                self._hr_telemetry.observe_step(
+                    dt_s=dt_prev,
+                    num_prefill_tokens=self._hr_prev_prefill_toks,
+                    num_decode_reqs=self._hr_prev_decode_reqs,
+                    num_preemptions=self._hr_pending_preemptions,
+                )
+                self._hr_pending_preemptions = 0
+
             self._hr_step += 1
             now_wall = time.time()
             usage, free_blocks, total_blocks = self._hr_kv_state()
@@ -457,6 +713,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                             kv_usage=usage,
                             now_s=now_wall,
                             cfg=self._hr_cfg,
+                            telemetry=self._hr_telemetry,
                         )
                         scored.append((key, r))
                     scored.sort(key=lambda pair: pair[0])
@@ -468,7 +725,11 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     running_cnt = len(self.running)
                     for r in ordered_waiting:
                         info = self._hr_req_info(r)
-                        uncached = max(1, info["prompt_tokens"] - info["cached_tokens"])
+                        uncached = max(
+                            1,
+                            info["prompt_tokens"]
+                            - max(info["cached_tokens"], info["num_computed_tokens"]),
+                        )
                         prompt_blocks = math.ceil(uncached / max(1, self._hr_block_size))
                         if can_admit_request(
                             prompt_blocks=prompt_blocks,
@@ -477,6 +738,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                             num_running=running_cnt,
                             kv_usage=usage,
                             cfg=self._hr_cfg,
+                            telemetry=self._hr_telemetry,
                         ):
                             self.waiting.add_request(r)
                             rem_free = max(0, rem_free - prompt_blocks)
@@ -485,15 +747,37 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                             parked.append(r)
                             defer_flag = True
 
-                # 3. Order running queue: most-protected at index 0, best preemption victim at tail (-1).
+                # 3. Record running output progress and order running queue: most-protected at index 0,
+                # best preemption victim at tail (-1).
+                for r in self.running:
+                    rid_r = str(getattr(r, "request_id", ""))
+                    n_out_r = int(
+                        getattr(r, "num_output_tokens", 0)
+                        or len(getattr(r, "output_token_ids", ()) or ())
+                    )
+                    if rid_r and n_out_r > 0 and not rid_r.startswith("warmup-"):
+                        self._hr_req_out_tokens[rid_r] = max(
+                            self._hr_req_out_tokens.get(rid_r, 0), n_out_r
+                        )
                 if len(self.running) > 1:
                     self.running.sort(
                         key=lambda r: victim_eviction_score(
-                            self._hr_req_info(r), now_wall, self._hr_cfg
+                            self._hr_req_info(r),
+                            now_wall,
+                            self._hr_cfg,
+                            telemetry=self._hr_telemetry,
                         )
                     )
 
             sched_overhead_s = time.perf_counter() - t_sched
+
+            # Capture pre-admission prefix cache hits for waiting requests before allocate_slots runs.
+            pre_cached_map: dict[str, int] = {}
+            if self._hr_prefix_caching_enabled:
+                for r in list(self.waiting):
+                    rid_w = str(getattr(r, "request_id", ""))
+                    if rid_w and int(getattr(r, "num_computed_tokens", 0) or 0) == 0:
+                        pre_cached_map[rid_w] = self._hr_cached_tokens(r)
 
             try:
                 output = super().schedule(throttle_prefills=throttle_prefills)
@@ -503,16 +787,37 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     for r in parked:
                         self.waiting.add_request(r)
 
-            # Log newly admitted requests and cache hits.
+            # Update online completion estimators for finished requests.
+            fin_ids = getattr(output, "finished_req_ids", None) or ()
+            for fid in fin_ids:
+                fid_s = str(fid)
+                if fid_s in self._hr_req_out_tokens:
+                    self._hr_telemetry.observe_completion(fid_s, self._hr_req_out_tokens.pop(fid_s))
+                self._hr_admit_cached_tokens.pop(fid_s, None)
+
+            # Log newly admitted requests using true pre-allocation prefix cache hits.
             new_reqs = getattr(output, "scheduled_new_reqs", None) or ()
             for nr in new_reqs:
                 rid = str(getattr(nr, "req_id", getattr(nr, "request_id", "")))
                 if rid and rid not in self._hr_seen_admits:
                     self._hr_seen_admits.add(rid)
-                    cached_t = 0
-                    req_obj = self.requests.get(rid) if hasattr(self, "requests") else None
-                    if req_obj is not None:
-                        cached_t = self._hr_cached_tokens(req_obj)
+                    if self._hr_prefix_caching_enabled:
+                        nr_comp = getattr(nr, "num_computed_tokens", None)
+                        if nr_comp is not None:
+                            cached_t = max(0, int(nr_comp))
+                        else:
+                            cached_t = pre_cached_map.get(rid, 0)
+                        req_obj = self.requests.get(rid) if hasattr(self, "requests") else None
+                        if req_obj is not None:
+                            n_prompt = int(
+                                getattr(req_obj, "num_prompt_tokens", 0)
+                                or len(getattr(req_obj, "prompt_token_ids", ()) or ())
+                            )
+                            if n_prompt > 0:
+                                cached_t = min(cached_t, n_prompt)
+                    else:
+                        cached_t = 0
+                    self._hr_admit_cached_tokens[rid] = cached_t
                     self._hr_trace.log(
                         "admit",
                         time_s=round(time.monotonic() - self._hr_t0, 6),
@@ -520,6 +825,25 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                         policy=self._hr_cfg.policy,
                         cached_tokens=cached_t,
                     )
+
+            # Snapshot step token counts to measure next step's wall duration accurately.
+            num_sched_map = getattr(output, "num_scheduled_tokens", None) or {}
+            prefill_toks_step = 0
+            decode_reqs_step = 0
+            for _rid, n_tok in num_sched_map.items():
+                nt = int(n_tok)
+                if nt > 1:
+                    prefill_toks_step += nt
+                elif nt == 1:
+                    decode_reqs_step += 1
+            if prefill_toks_step > 0 or decode_reqs_step > 0:
+                self._hr_prev_step_ts = time.monotonic()
+                self._hr_prev_prefill_toks = prefill_toks_step
+                self._hr_prev_decode_reqs = decode_reqs_step
+            else:
+                self._hr_prev_step_ts = None
+                self._hr_prev_prefill_toks = 0
+                self._hr_prev_decode_reqs = 0
 
             # Periodic step telemetry.
             if self._hr_step == 1 or self._hr_step % max(1, self._hr_cfg.trace_step_interval) == 0:
@@ -535,6 +859,9 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     total_blocks=total_after,
                     kv_usage=round(usage_after, 4),
                     deferred_admission=defer_flag,
+                    ewma_decode_tok_s=round(self._hr_telemetry.ewma_decode_tok_s, 2),
+                    ewma_prefill_tok_s=round(self._hr_telemetry.ewma_prefill_tok_s, 1),
+                    preempt_pressure=round(self._hr_telemetry.preempt_pressure, 3),
                     overhead_s=round(sched_overhead_s, 6),
                 )
 

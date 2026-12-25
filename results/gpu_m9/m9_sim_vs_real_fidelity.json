@@ -1,0 +1,130 @@
+{
+  "matrix_dir": "results/gpu_m9",
+  "num_comparisons": 4,
+  "comparisons": [
+    {
+      "run_id": "w1_mc_06b__fcfs_instrumented__s42_fixedcache",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload_mode": "memory_constrained",
+      "policy": "fcfs_instrumented",
+      "sim_policy": "fcfs",
+      "total_kv_blocks": 62,
+      "real": {
+        "ttft_p50_s": 4.6623,
+        "ttft_p95_s": 19.741,
+        "e2e_p50_s": 15.1791,
+        "e2e_p95_s": 25.8303,
+        "output_tok_per_s": 269.05,
+        "slo_attainment_rate": 0.7812,
+        "total_preemptions": 23,
+        "makespan_s": 42.0809
+      },
+      "simulated": {
+        "ttft_p50_s": 9.2295,
+        "ttft_p95_s": 25.1745,
+        "e2e_p50_s": 18.35,
+        "e2e_p95_s": 33.7421,
+        "output_tok_per_s": 238.83,
+        "slo_attainment_rate": 0.5938,
+        "total_preemptions": 129,
+        "makespan_s": 47.4068
+      },
+      "abs_err_e2e_p50_s": 3.1709,
+      "abs_err_ttft_p95_s": 5.4335,
+      "rel_err_tok_s": 0.1123
+    },
+    {
+      "run_id": "w1_mc_06b__headroom_adaptive_v2__s42",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload_mode": "memory_constrained",
+      "policy": "headroom_adaptive_v2",
+      "sim_policy": "headroom_adaptive_v2",
+      "total_kv_blocks": 62,
+      "real": {
+        "ttft_p50_s": 1.9088,
+        "ttft_p95_s": 22.148,
+        "e2e_p50_s": 17.9588,
+        "e2e_p95_s": 25.8885,
+        "output_tok_per_s": 289.63,
+        "slo_attainment_rate": 0.6875,
+        "total_preemptions": 10,
+        "makespan_s": 38.7353
+      },
+      "simulated": {
+        "ttft_p50_s": 5.749,
+        "ttft_p95_s": 29.5439,
+        "e2e_p50_s": 19.058,
+        "e2e_p95_s": 32.9676,
+        "output_tok_per_s": 250.66,
+        "slo_attainment_rate": 0.5625,
+        "total_preemptions": 16,
+        "makespan_s": 44.7577
+      },
+      "abs_err_e2e_p50_s": 1.0992,
+      "abs_err_ttft_p95_s": 7.3959,
+      "rel_err_tok_s": 0.1346
+    },
+    {
+      "run_id": "w1_mc_06b__headroom_adaptive_v2__s43",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload_mode": "memory_constrained",
+      "policy": "headroom_adaptive_v2",
+      "sim_policy": "headroom_adaptive_v2",
+      "total_kv_blocks": 62,
+      "real": {
+        "ttft_p50_s": 1.9257,
+        "ttft_p95_s": 26.8152,
+        "e2e_p50_s": 20.1994,
+        "e2e_p95_s": 31.1793,
+        "output_tok_per_s": 286.86,
+        "slo_attainment_rate": 0.625,
+        "total_preemptions": 14,
+        "makespan_s": 46.6635
+      },
+      "simulated": {
+        "ttft_p50_s": 13.384,
+        "ttft_p95_s": 39.4323,
+        "e2e_p50_s": 26.3134,
+        "e2e_p95_s": 42.4877,
+        "output_tok_per_s": 237.67,
+        "slo_attainment_rate": 0.5,
+        "total_preemptions": 25,
+        "makespan_s": 56.3225
+      },
+      "abs_err_e2e_p50_s": 6.114,
+      "abs_err_ttft_p95_s": 12.6171,
+      "rel_err_tok_s": 0.1715
+    },
+    {
+      "run_id": "w5_mc_17b__headroom_adaptive_v2__s42",
+      "model": "Qwen/Qwen3-1.7B",
+      "workload_mode": "memory_constrained",
+      "policy": "headroom_adaptive_v2",
+      "sim_policy": "headroom_adaptive_v2",
+      "total_kv_blocks": 62,
+      "real": {
+        "ttft_p50_s": 1.0202,
+        "ttft_p95_s": 33.949,
+        "e2e_p50_s": 28.7392,
+        "e2e_p95_s": 49.4042,
+        "output_tok_per_s": 154.16,
+        "slo_attainment_rate": 0.4583,
+        "total_preemptions": 10,
+        "makespan_s": 68.0787
+      },
+      "simulated": {
+        "ttft_p50_s": 7.9192,
+        "ttft_p95_s": 47.8864,
+        "e2e_p50_s": 30.6255,
+        "e2e_p95_s": 55.2943,
+        "output_tok_per_s": 161.6,
+        "slo_attainment_rate": 0.4583,
+        "total_preemptions": 14,
+        "makespan_s": 64.9441
+      },
+      "abs_err_e2e_p50_s": 1.8863,
+      "abs_err_ttft_p95_s": 13.9374,
+      "rel_err_tok_s": 0.0483
+    }
+  ]
+}

@@ -156,3 +156,137 @@ class HeadroomAdaptivePolicy(SchedulerPolicy):
             return (kv_relief * budget_bonus) / (progress_penalty * phase_protect)
 
         return max(running, key=lambda r: (victim_cost(r), r.arrival_time_s, r.request_id))
+
+
+class HeadroomAdaptiveV2Policy(HeadroomAdaptivePolicy):
+    """Online self-calibrating adaptive scheduler (M9).
+
+    Fixes the three static-prior failure modes observed in M6 on Qwen3-1.7B:
+    1. Live EWMA decode/prefill throughput learned via ``on_step_complete`` rather
+       than hardcoded model speed constants.
+    2. SLO-proportional starvation aging (``starvation_slo_frac * e2e_slo_s``) so
+       long-context jobs (22s SLO) do not preempt interactive jobs (5s SLO) at 6s.
+    3. Lower base KV reserve boosted only while recent preemptions persist,
+       plus a high-KV prompt-size tie-breaker to let short requests slip through.
+
+    Also supports an optional non-oracle ``output_predictor`` callable for M11
+    output-length prediction ablation studies.
+    """
+
+    name = "headroom_adaptive_v2"
+    oracle = False
+    guarantees_no_starvation = True
+
+    def __init__(
+        self,
+        starvation_slo_frac: float = 0.55,
+        max_reserve_frac: float = 0.14,
+        preempt_reserve_boost: float = 0.06,
+        output_predictor=None,
+        init_decode_tok_s: float = 60.0,
+        init_prefill_tok_s: float = 3500.0,
+        **kwargs,
+    ) -> None:
+        super().__init__(
+            max_reserve_frac=max_reserve_frac,
+            est_decode_tok_s=init_decode_tok_s,
+            est_prefill_tok_s=init_prefill_tok_s,
+            **kwargs,
+        )
+        self.starvation_slo_frac = starvation_slo_frac
+        self.preempt_reserve_boost = preempt_reserve_boost
+        self.output_predictor = output_predictor
+        self.ewma_decode_tok_s = float(init_decode_tok_s)
+        self.ewma_prefill_tok_s = float(init_prefill_tok_s)
+        self.preempt_pressure = 0.0
+
+    def estimate_output_tokens(self, req: RequestView) -> float:
+        if self.output_predictor is not None:
+            pred_total = float(self.output_predictor(req))
+            if req.generated_tokens >= pred_total:
+                return float(max(32.0, 0.5 * req.generated_tokens))
+            return float(max(8.0, pred_total - req.generated_tokens))
+        return super().estimate_output_tokens(req)
+
+    def on_step_complete(
+        self,
+        dt_s: float,
+        num_prefill_tokens: int,
+        num_decode_tokens: int,
+        num_preemptions: int = 0,
+    ) -> None:
+        self.preempt_pressure *= 0.985
+        if num_preemptions > 0:
+            self.preempt_pressure = min(3.0, self.preempt_pressure + float(num_preemptions))
+        if dt_s <= 1e-4 or dt_s > 5.0:
+            return
+        if num_decode_tokens > 0 and num_prefill_tokens == 0:
+            inst_decode = max(5.0, min(250.0, 1.0 / dt_s))
+            self.ewma_decode_tok_s = 0.90 * self.ewma_decode_tok_s + 0.10 * inst_decode
+            self.est_decode_tok_s = self.ewma_decode_tok_s
+        elif num_prefill_tokens >= 64:
+            overhead = (
+                min(0.5 * dt_s, 1.0 / max(5.0, self.ewma_decode_tok_s))
+                if num_decode_tokens > 0
+                else 0.0
+            )
+            eff_dt = max(1e-4, dt_s - overhead)
+            inst_prefill = max(500.0, min(25000.0, num_prefill_tokens / eff_dt))
+            self.ewma_prefill_tok_s = 0.85 * self.ewma_prefill_tok_s + 0.15 * inst_prefill
+            self.est_prefill_tok_s = self.ewma_prefill_tok_s
+
+    def admission_block_reserve(self, state: EngineState) -> int:
+        if not self.enable_memory_reserve:
+            return 0
+        occ = state.kv_occupancy
+        if occ < 0.50:
+            base = 0.0
+        elif occ < 0.78:
+            base = self.base_reserve_frac * ((occ - 0.50) / 0.28)
+        elif occ < 0.80:
+            t = (occ - 0.78) / 0.02
+            base = self.base_reserve_frac + t * (self.max_reserve_frac - self.base_reserve_frac)
+        else:
+            base = self.max_reserve_frac
+        boost = (
+            self.preempt_reserve_boost * min(1.0, self.preempt_pressure / 2.0)
+            if occ >= 0.50
+            else 0.0
+        )
+        return int(state.total_kv_blocks * min(0.25, base + boost))
+
+    def _score(self, req: RequestView, state: EngineState) -> tuple[int, float, float, str]:
+        now_s = state.now_s
+        age = max(0.0, now_s - req.arrival_time_s)
+        slo = max(1.0, req.e2e_slo_s)
+
+        if self.enable_aging and age >= max(2.5, self.starvation_slo_frac * slo):
+            return (0, -(age / slo), req.arrival_time_s, req.request_id)
+
+        score = 0.0
+        if self.enable_latency_budget:
+            budget = self._latency_budget_s(req, now_s)
+            if budget >= 0.0:
+                score += 10.0 / (0.25 + budget)
+            else:
+                score -= min(4.0, 0.5 * abs(budget))
+
+        if self.enable_phase_awareness:
+            if req.workload_class == WorkloadClass.INTERACTIVE and req.remaining_prompt_tokens > 0:
+                score += 3.0
+            elif req.in_reasoning_phase and req.generated_tokens < self.reasoning_demotion_tokens:
+                score += 2.0
+            elif req.phase == RequestPhase.ANSWERING:
+                score -= 0.5
+
+        if self.enable_cache_bonus and req.prompt_tokens > 0:
+            score += 2.5 * (req.cached_prefix_tokens / req.prompt_tokens)
+
+        if state.kv_occupancy >= 0.78:
+            uncached = max(0, req.remaining_prompt_tokens - req.cached_prefix_tokens)
+            score -= min(4.0, 0.004 * uncached)
+
+        if self.enable_aging:
+            score += 2.0 * (age / slo)
+
+        return (1, -score, req.arrival_time_s, req.request_id)

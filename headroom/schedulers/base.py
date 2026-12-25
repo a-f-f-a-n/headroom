@@ -81,6 +81,15 @@ class SchedulerPolicy:
             (1.0 - self._ewma_alpha) * prev + self._ewma_alpha * float(output_tokens)
         )
 
+    def on_step_complete(
+        self,
+        dt_s: float,
+        num_prefill_tokens: int,
+        num_decode_tokens: int,
+        num_preemptions: int = 0,
+    ) -> None:
+        """Optional hook called after each engine step for online speed/pressure estimation."""
+
     def on_prefill_start(self, req: RequestView, state: EngineState) -> None:
         """Optional hook called when a request starts prefilling."""
 

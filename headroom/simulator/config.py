@@ -39,6 +39,16 @@ class SimulatorConfig:
     pd_interference_s_per_prefill_tok: float = 0.000012
     preemption_overhead_s: float = 0.001
 
+    # Roofline / sub-linear batch amortization model fields (used when batch_model == "roofline"):
+    #   dt = step_overhead_s
+    #      + max(weight_read_ms * 1e-3, prefill_ms_per_token * 1e-3 * num_prefill_tokens)
+    #      + decode_marginal_ms_per_token * 1e-3 * num_decode_tokens
+    #      + attn_ms_per_1k_kv_tokens * 1e-3 * (total_kv_tokens_in_batch / 1000)
+    #      + pd_interference_s_per_prefill_tok * num_prefill_tokens (when mixed)
+    batch_model: str = "linear"
+    weight_read_ms: float = 0.0
+    decode_marginal_ms_per_token: float = 0.0
+
     def estimate_step_time_s(
         self,
         num_prefill_tokens: int,
@@ -47,6 +57,16 @@ class SimulatorConfig:
     ) -> float:
         if num_prefill_tokens == 0 and num_decode_tokens == 0:
             return 0.0
+        if self.batch_model == "roofline":
+            weight_s = self.weight_read_ms * 1e-3
+            prefill_s = (self.prefill_ms_per_token * 1e-3) * num_prefill_tokens
+            decode_marg_s = (self.decode_marginal_ms_per_token * 1e-3) * num_decode_tokens
+            kv_scan_s = (self.attn_ms_per_1k_kv_tokens * 1e-3) * (total_kv_tokens_in_batch / 1000.0)
+            dt = self.step_overhead_s + max(weight_s, prefill_s) + decode_marg_s + kv_scan_s
+            if num_prefill_tokens > 0 and num_decode_tokens > 0:
+                dt += self.pd_interference_s_per_prefill_tok * num_prefill_tokens
+            return max(1e-5, dt)
+
         dt = self.step_overhead_s
         dt += (self.prefill_ms_per_token * 1e-3) * num_prefill_tokens
         dt += (self.decode_ms_per_token * 1e-3) * num_decode_tokens

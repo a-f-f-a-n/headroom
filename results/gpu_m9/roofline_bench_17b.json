@@ -1,0 +1,213 @@
+{
+  "model": "Qwen/Qwen3-1.7B",
+  "dtype": "half",
+  "batch_sizes": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32
+  ],
+  "kv_lengths": [
+    128,
+    512,
+    1024
+  ],
+  "decode_steps": 48,
+  "engine_args": {
+    "model": "Qwen/Qwen3-1.7B",
+    "dtype": "half",
+    "gpu_memory_utilization": 0.8,
+    "max_model_len": 2048,
+    "max_num_seqs": 64,
+    "max_num_batched_tokens": 2048,
+    "enable_prefix_caching": false,
+    "enforce_eager": false,
+    "async_scheduling": false
+  },
+  "prefill_points": [
+    {
+      "kv_len": 128,
+      "median_ttft_ms": 33.75,
+      "samples_ms": [
+        31.587,
+        35.509,
+        33.75
+      ]
+    },
+    {
+      "kv_len": 256,
+      "median_ttft_ms": 57.752,
+      "samples_ms": [
+        59.546,
+        57.752,
+        56.739
+      ]
+    },
+    {
+      "kv_len": 512,
+      "median_ttft_ms": 116.922,
+      "samples_ms": [
+        121.904,
+        116.922,
+        115.535
+      ]
+    },
+    {
+      "kv_len": 1024,
+      "median_ttft_ms": 295.07,
+      "samples_ms": [
+        295.573,
+        295.07,
+        292.992
+      ]
+    }
+  ],
+  "sweep_points": [
+    {
+      "batch_size": 1,
+      "kv_len": 128,
+      "median_step_ms": 17.3074,
+      "p90_step_ms": 17.5201,
+      "num_itl_samples": 44,
+      "agg_tok_s": 57.78
+    },
+    {
+      "batch_size": 2,
+      "kv_len": 128,
+      "median_step_ms": 18.7392,
+      "p90_step_ms": 18.9499,
+      "num_itl_samples": 84,
+      "agg_tok_s": 106.73
+    },
+    {
+      "batch_size": 4,
+      "kv_len": 128,
+      "median_step_ms": 19.9986,
+      "p90_step_ms": 20.3834,
+      "num_itl_samples": 166,
+      "agg_tok_s": 200.01
+    },
+    {
+      "batch_size": 8,
+      "kv_len": 128,
+      "median_step_ms": 22.4016,
+      "p90_step_ms": 22.939,
+      "num_itl_samples": 330,
+      "agg_tok_s": 357.12
+    },
+    {
+      "batch_size": 16,
+      "kv_len": 128,
+      "median_step_ms": 26.7567,
+      "p90_step_ms": 27.6954,
+      "num_itl_samples": 658,
+      "agg_tok_s": 597.98
+    },
+    {
+      "batch_size": 32,
+      "kv_len": 128,
+      "median_step_ms": 37.9971,
+      "p90_step_ms": 40.8571,
+      "num_itl_samples": 1282,
+      "agg_tok_s": 842.17
+    },
+    {
+      "batch_size": 1,
+      "kv_len": 512,
+      "median_step_ms": 19.0216,
+      "p90_step_ms": 20.208,
+      "num_itl_samples": 44,
+      "agg_tok_s": 52.57
+    },
+    {
+      "batch_size": 2,
+      "kv_len": 512,
+      "median_step_ms": 21.036,
+      "p90_step_ms": 21.8624,
+      "num_itl_samples": 84,
+      "agg_tok_s": 95.08
+    },
+    {
+      "batch_size": 4,
+      "kv_len": 512,
+      "median_step_ms": 24.4075,
+      "p90_step_ms": 26.1728,
+      "num_itl_samples": 166,
+      "agg_tok_s": 163.88
+    },
+    {
+      "batch_size": 8,
+      "kv_len": 512,
+      "median_step_ms": 30.524,
+      "p90_step_ms": 31.1471,
+      "num_itl_samples": 322,
+      "agg_tok_s": 262.09
+    },
+    {
+      "batch_size": 16,
+      "kv_len": 512,
+      "median_step_ms": 42.9838,
+      "p90_step_ms": 43.7857,
+      "num_itl_samples": 610,
+      "agg_tok_s": 372.23
+    },
+    {
+      "batch_size": 32,
+      "kv_len": 512,
+      "median_step_ms": 74.0973,
+      "p90_step_ms": 76.7704,
+      "num_itl_samples": 1090,
+      "agg_tok_s": 431.86
+    },
+    {
+      "batch_size": 1,
+      "kv_len": 1024,
+      "median_step_ms": 20.6585,
+      "p90_step_ms": 20.9852,
+      "num_itl_samples": 44,
+      "agg_tok_s": 48.41
+    },
+    {
+      "batch_size": 2,
+      "kv_len": 1024,
+      "median_step_ms": 24.3778,
+      "p90_step_ms": 24.6643,
+      "num_itl_samples": 84,
+      "agg_tok_s": 82.04
+    },
+    {
+      "batch_size": 4,
+      "kv_len": 1024,
+      "median_step_ms": 30.0988,
+      "p90_step_ms": 30.5027,
+      "num_itl_samples": 162,
+      "agg_tok_s": 132.9
+    },
+    {
+      "batch_size": 8,
+      "kv_len": 1024,
+      "median_step_ms": 41.8101,
+      "p90_step_ms": 43.775,
+      "num_itl_samples": 306,
+      "agg_tok_s": 191.34
+    },
+    {
+      "batch_size": 16,
+      "kv_len": 1024,
+      "median_step_ms": 65.4856,
+      "p90_step_ms": 66.9402,
+      "num_itl_samples": 546,
+      "agg_tok_s": 244.33
+    },
+    {
+      "batch_size": 32,
+      "kv_len": 1024,
+      "median_step_ms": 121.9989,
+      "p90_step_ms": 123.0728,
+      "num_itl_samples": 834,
+      "agg_tok_s": 262.3
+    }
+  ]
+}
