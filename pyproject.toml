@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "headroom"
+version = "0.1.0"
+description = "Research-driven LLM inference scheduling, simulation, and benchmarking under memory and latency constraints."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Headroom Contributors" }]
+dependencies = [
+    "numpy>=1.26,<3.0",
+]
+
+[project.optional-dependencies]
+analysis = [
+    "matplotlib>=3.8,<4.0",
+    "pandas>=2.2,<3.0",
+]
+gpu = [
+    "vllm>=0.8.5",
+    "torch>=2.5",
+    "transformers>=4.51",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "matplotlib>=3.8,<4.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["headroom*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]

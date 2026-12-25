@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+*.pt
+*.bin
+*.safetensors
+*.ckpt
+# Never commit auth tokens or credentials
+*token*.json
+*oauth*.json
+*credentials*.json
+# Large transient scratch files
+results/tmp/
