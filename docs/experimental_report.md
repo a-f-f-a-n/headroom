@@ -134,13 +134,120 @@ Chart: [`results/charts/observability/calibrated_ablations.png`](../results/char
 | `exp-003` | Tesla T4 | ~310s | `0.03` | `199.73` |
 | `exp-004` (M5) | Tesla T4 | ~750s (~12.5m) | `0.20` | `199.53` |
 | `exp-005` (M6, 27 runs) | Tesla T4 | ~2,600s (~43m) | `0.97` | `198.56` |
-| **Total** | | | **`1.20 CU`** | **`198.56 CU`** |
+| `exp-006` (M9, sweeps + 4 runs) | Tesla T4 | ~990s (~16.5m) | `0.32` | `198.24` |
+| `exp-007` (M10, 14 runs + PCIe/prefill) | Tesla T4 (L4=503) | ~2,260s (~37.7m) | `0.84` | `197.40` |
+| **Total (M1–M12)** | | | **`2.36 CU`** | **`197.40 CU`** |
 
-Active Colab sessions at completion: `0`. Well under the `15.0 CU` Phase 1B cap and `>= 40.0 CU` reserve floor.
+Active Colab sessions at completion: `0`. Over `157 CU` above the `>= 40.0 CU` reserve floor.
 
 ---
 
-## 7. Reproduction Commands
+## 7. Follow-On Investigations (M9–M11)
+
+> **Engine version note:** Fresh Colab installs during M9–M10 resolved `vLLM 0.36.0` (vs `0.35.0` in M5–M6). Comparisons below keep hardware (`Tesla T4`, `dtype="half"`), seeds, prompt traces, and KV budgets controlled, and verify output-length equivalence across policies within each workload.
+
+> **Retroactive M6 telemetry disclosure (`cached_tokens` bug):** The `~89–92%` prefix-cache hit ratios noted for M6 W1/W5 in Section 3.1 were inflated by a telemetry bug in `HeadroomVLLMScheduler.schedule()`, which called `get_num_cached_tokens(req)` *after* `super().schedule()` had already allocated blocks for newly admitted prompts. Fixing it in M9 (reading `NewRequestData.num_computed_tokens` / `get_computed_blocks` pre-allocation and returning `0` when prefix caching is disabled) yielded `0.000` on unseen W1 `fcfs_instrumented` and `0.000` across all 6 diverse M10-A runs. W3 (`shared_prefix`) genuinely benefited from prefix reuse.
+
+### 7.1 Roofline Batch-Amortized Simulator Fidelity (M9, `REAL GPU` Sweep + 27-Run Replay)
+
+Pure-decode concurrent sweeps across `B ∈ {1, 2, 4, 8, 16, 32}` × `L ∈ {128, 512, 1024}` (`18` points per model, `results/gpu_m9/roofline_bench_*.json`):
+
+- **`Qwen/Qwen3-0.6B`:** `B=1, L=128` took `8.10 ms` (`123.5 tok/s`) vs `B=32, L=128` at `23.45 ms` (`1,364.4 tok/s`, **11.0× throughput for 2.9× latency**). At `L=1024`, throughput saturated flat between `B=16` (`315.1 tok/s`) and `B=32` (`314.6 tok/s`) — direct evidence of KV-scan bandwidth saturation. Fitted roofline parameters: `weight_read=6.868 ms`, `decode_marg=0.1647 ms/tok`, `attn=2.6677 ms/1kKV` (**step MAE `0.524 ms`, `2.41%` rel error**).
+- **`Qwen/Qwen3-1.7B`:** `B=1, L=128` took `17.31 ms` (`57.8 tok/s`) vs `B=32, L=128` at `38.00 ms` (`842.2 tok/s`, **14.6× throughput for 2.2× latency**). Fitted roofline parameters: `weight_read=16.404 ms`, `decode_marg=0.2849 ms/tok`, `attn=2.8768 ms/1kKV` (**step MAE `0.821 ms`, `2.27%` rel error**).
+- **Physics consistency check:** `0.6B` and `1.7B` share identical KV geometry (`28` layers, `8` KV heads, `head_dim=128` = `112 KiB/tok`), and their fitted KV-scan slopes match within `7%` (`2.67` vs `2.88 ms/1kKV`), while `weight_read` scales `2.39×` with model parameters.
+
+Replaying all 27 M6 runs through `DiscreteEventSimulator` (`results/gpu_m9/sim_vs_real_fidelity_roofline.json`):
+
+| Step Model | Mean Rel. Throughput Error | E2E P50 MAE | TTFT P95 MAE |
+| --- | ---: | ---: | ---: |
+| Linear (M6, batch=1 slope) | `75.38%` | `181.94 s` | `459.32 s` |
+| **Roofline (M9, 18-pt sweep)** | **`19.81%`** | **`17.94 s`** | **`40.39 s`** |
+
+Chart: [`results/charts/extended/roofline_fidelity_before_after.png`](../results/charts/extended/roofline_fidelity_before_after.png)
+
+### 7.2 Online Self-Calibrating `headroom_adaptive_v2` vs. v1 & `nested_wait` (`REAL GPU`, M9)
+
+| Workload / Seed | Policy | SLO% | Goodput (tok/s) | Preemptions | Fairness | Cache Hit | Output Diff vs M6 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| W1 `0.6B` s42 | `fcfs_instrumented` (fixed-cache) | `78.1%` | `238.3` | `23` | `0.780` | **`0.000`** | `3/32` (`11,322` vs `11,155`) |
+| W1 `0.6B` s42 | `headroom_adaptive` (v1, M6) | `78.1%` | `255.6` | `11` | `0.936` | *buggy 0.887* | — |
+| W1 `0.6B` s42 | `headroom_adaptive_v2` (M9) | `68.8%` | `250.9` | **`10`** | `0.898` | **`0.000`** | `2/32` (`11,219` vs `11,085`) |
+| W1 `0.6B` s43 | `headroom_adaptive` (v1, M6) | `56.3%` | `193.2` | **`12`** | `0.839` | *buggy 0.895* | — |
+| W1 `0.6B` s43 | `headroom_adaptive_v2` (M9) | `62.5%` | `203.7` | `14` | **`0.921`** | **`0.000`** | `6/32` (`13,386` vs `13,663`) |
+| W5 `1.7B` s42 | `fcfs_instrumented` (M6) | `45.8%` | `63.2` | `15` | `0.811` | *buggy 0.900* | — |
+| W5 `1.7B` s42 | `nested_wait` (M6) | **`54.2%`** | **`96.2`** | **`7`** | `0.830` | *buggy 0.900* | — |
+| W5 `1.7B` s42 | `headroom_adaptive` (v1, M6) | `33.3%` | `45.8` | `12` | `0.896` | *buggy 0.900* | — |
+| W5 `1.7B` s42 | `headroom_adaptive_v2` (M9) | `45.8%` | `63.1` | `10` | **`0.908`** | **`0.000`** | **`0/24`** (exact `10,495`) |
+
+Fixing hardcoded speed priors, flat aging, and reserve sizing recovered **`+12.5 pp` SLO and `+37.8%` goodput** on `Qwen3-1.7B` over v1 (plus `+6.25 pp` SLO and `+0.082` fairness on W1 s43), **though `nested_wait` still leads stationary W1 and W5** on SLO and goodput — confirming that simpler admission-reserve policies stay hard to beat on stationary workloads.
+
+Chart: [`results/charts/extended/headroom_v2_vs_nested_wait_gpu.png`](../results/charts/extended/headroom_v2_vs_nested_wait_gpu.png)
+
+### 7.3 Diverse Zero-Cache-Hit Prompts & Offload vs. Recompute Crossover (`REAL GPU`, M10-A & M10-B)
+
+**M10-A (`Qwen3-0.6B`, 32-domain non-overlapping corpus, `28` reqs, `1.8 rps`, `460 MB` KV, `0–3/28` output diffs):**
+
+| Prefix Cache | Policy | SLO% | Goodput (tok/s) | Throughput | Preemptions | Recomp. Tokens | Fairness | Cache Hit |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| OFF | `fcfs_instrumented` | `75.0%` | `181.1` | `206.9` | `9` | `7,279` | `0.867` | `0.000` |
+| OFF | `nested_wait` | **`85.7%`** | **`188.0`** | **`212.0`** | **`5`** | **`5,689`** | **`0.986`** | `0.000` |
+| OFF | `pascal_phase` | `78.6%` | `167.3` | `199.7` | `8` | `10,390` | `0.966` | `0.000` |
+| OFF | `headroom_adaptive_v2` | `82.1%` | `179.2` | `207.5` | `7` | `7,141` | `0.977` | `0.000` |
+| ON | `fcfs_instrumented` | `75.0%` | `183.0` | `209.2` | `9` | `9,345` | `0.867` | **`0.000`** |
+| ON | `headroom_adaptive_v2` | `71.4%` | `162.1` | `208.0` | `9` | `9,164` | `0.935` | **`0.000`** |
+
+**M10-B PCIe D2H+H2D vs. Prefill Recompute (Tesla T4, `~13.1 GB/s` D2H, `~12.3 GB/s` H2D):**
+
+| Context `L` | `112 KiB/tok` RT (MiB) | `144 KiB/tok` RT (MiB) | `0.6B` Prefill (speedup) | `1.7B` Prefill (speedup) |
+| ---: | ---: | ---: | ---: | ---: |
+| `128` | `2.34 ms` (`14 MiB`) | `3.09 ms` (`18 MiB`) | `30.53 ms` (**`13.1×`**) | `33.72 ms` (**`14.4×`**) |
+| `256` | `4.63 ms` (`28 MiB`) | `6.08 ms` (`36 MiB`) | `31.57 ms` (**`6.8×`**) | `53.39 ms` (**`11.5×`**) |
+| `512` | `9.24 ms` (`56 MiB`) | `11.94 ms` (`72 MiB`) | `73.88 ms` (**`8.0×`**) | `112.56 ms` (**`12.2×`**) |
+| `1024` | `18.39 ms` (`112 MiB`) | `23.77 ms` (`144 MiB`) | `213.60 ms` (**`11.6×`**) | `292.35 ms` (**`15.9×`**) |
+| `2048` | `36.86 ms` (`224 MiB`) | `47.50 ms` (`288 MiB`) | `739.16 ms` (**`20.1×`**) | `870.57 ms` (**`23.6×`**) |
+| `4096` | `74.04 ms` (`448 MiB`) | `94.28 ms` (`576 MiB`) | `2,802.04 ms` (**`37.8×`**) | `3,122.02 ms` (**`42.2×`**) |
+
+Because prefill attention scales quadratically while PCIe transfer scales linearly, offload beats full prefill recompute at **every** tested length (`L=128..4096`). However, enabling `vLLM 0.36.0`'s native `kv_offloading_size=4.0, kv_offloading_backend="native"` on M10-A (`enable_prefix_caching=False`) ran cleanly with little end-to-end difference (`fcfs_offload`: `75.0%` SLO / `180.2` goodput / `7` preempts; `pascal_phase_offload`: `78.6%` / `171.8` / `8` preempts) because `OffloadingConnector` operates primarily as a hash-keyed prefix-cache tier rather than swapping live preempted in-progress decode sequences.
+
+Chart: [`results/charts/extended/diverse_zero_cache_and_offload.png`](../results/charts/extended/diverse_zero_cache_and_offload.png)
+
+### 7.4 Non-Stationary Regime Shift (`REAL GPU` M10-C & `SIMULATED` M11)
+
+**M10-C (`REAL GPU`, `Qwen3-0.6B`, 36 prompts, `460 MB` KV, `1–3/36` output diffs):**
+
+| Policy | Overall SLO% | Goodput (tok/s) | Preemptions | Fairness | P1 (Int. Burst) | P2 (Rea.+Long) | P3 (Mixed Tail) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `fcfs_instrumented` | `69.4%` | `211.9` | `19` | `0.951` | `12/12 (100%)` | `12/12 (100%)` | **`1/12 (8%)`** |
+| `nested_wait` | **`91.7%`** | `233.5` | **`7`** | **`0.961`** | `12/12 (100%)` | `10/12 (83%)` | **`11/12 (92%)`** |
+| `headroom_adaptive_v2` | **`91.7%`** | **`235.2`** | `10` | **`0.961`** | `12/12 (100%)` | `11/12 (92%)` | `10/12 (83%)` |
+
+**M11 (`SIMULATED`, 5 seeds, constrained `62`-block roofline model):** On `0.6B`, `headroom_adaptive_v2` achieved **`87.3%` SLO** (Phase 3 **`84.0%`**) vs `nested_wait` `82.0%` (`67.0%`) and `fcfs` `78.7%` (`49.0%`); on `1.7B`, `headroom_adaptive_v2` achieved **`72.0%` SLO** (Phase 3 **`57.0%`**) vs `nested_wait` `67.3%` (`36.0%`) and `fcfs` `53.3%` (`4.0%`), while `nested_wait` retained higher token goodput (`81.6` vs `73.1 tok/s`, `3.4` vs `9.8` preemptions).
+
+Chart: [`results/charts/extended/regime_shift_timeline.png`](../results/charts/extended/regime_shift_timeline.png)
+
+### 7.5 `Qwen/Qwen3-4B` Natural Memory Pressure (`REAL GPU`, M10-D, No Artificial Cap)
+
+Running `Qwen/Qwen3-4B` (`dtype="half"`, `gpu_memory_utilization=0.88`, `max_model_len=4096`, `enforce_eager=False`, **no `kv_cache_memory_bytes` cap**) allocated **`512` natural KV blocks (`32,768` tokens)** on Tesla T4. All 3 runs reached `peak_kv=1.0` with **bit-for-bit identical output lengths (`0/20` diffs, `7,776` tokens)**. *(Note: all 3 scored `0.0%` against the `0.6B/1.7B` E2E SLO thresholds because `4B` runs slower; class TTFT medians and throughput reveal the scheduling separation.)*
+
+| Policy | Throughput (tok/s) | Interactive TTFT Med (`n=2`) | Reasoning TTFT Med (`n=5`) | Long-Context TTFT Med (`n=13`) | Preemptions | Recomp. Tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `fcfs_instrumented` | `67.5` | `21.06 s` | `18.28 s` | `15.46 s` | `2` | `2,386` |
+| `nested_wait` | `67.2` | `21.34 s` | `18.55 s` | `15.60 s` | **`1`** | `2,767` |
+| **`headroom_adaptive_v2`** | **`68.1`** | **`3.08 s` (`6.8×`)** | **`4.34 s` (`4.2×`)** | **`14.13 s`** | **`1`** | **`2,052`** |
+
+Chart: [`results/charts/extended/qwen3_4b_natural_pressure.png`](../results/charts/extended/qwen3_4b_natural_pressure.png)
+
+### 7.6 Value of Output-Length Prediction (M11, Deduplicated Real Traces + `SIMULATED` Noise Sweep)
+
+- **Real-trace Ridge regression (`308` deduplicated prompts across M5–M10, 5-fold CV, zero leakage):** MAE **`30.65` tokens**, median AE **`26.26` tokens**, $R^2_{\log}=0.9288$, Spearman $\rho=0.9112$, mean inference latency **`0.73 µs`/prompt**.
+- **Noise sweep inside `headroom_adaptive_v2` (constrained `62`-block roofline `0.6B`, 5 seeds):** Even a perfect oracle predictor (`σ=0.00`) moved `memory_constrained` goodput only from `62.7 → 65.0 tok/s` (`+3.7%`), and `σ ∈ [0.0, 2.0]` stayed flat within `62.2–68.7 tok/s`. On `heterogeneous`, `headroom_adaptive_v2` with class EWMA achieved `96.7%` SLO (`0.996` fairness) vs `96.3%` at `σ=0.00` and `98.0%` for `srpt_oracle` (`oracle=True`).
+- **Takeaway:** `headroom_adaptive_v2`'s class-EWMA + SLO-proportional aging + prompt-size tie-breaker is already robust to output-length noise. Exact length knowledge yields major gains mainly when driving aggressive SRPT preemption directly (`srpt_oracle` hit `50.3%` SLO on `memory_constrained` via `156.4` preemptions vs `v2` `42.6` and `nested_wait` `15.2`).
+
+Chart: [`results/charts/extended/length_prediction_noise_curve.png`](../results/charts/extended/length_prediction_noise_curve.png)
+
+---
+
+## 8. Reproduction Commands
 
 ```bash
 # CPU tests, lint, simulation sweep, and ablations
@@ -149,11 +256,9 @@ ruff check headroom benchmarks tests scripts
 PYTHONPATH=. python3 benchmarks/run_sim.py --sim-config configs/sim_constrained_kv.json --output-dir results/sim --num-requests 60 --arrival-rate 5.0 --seeds 42 43
 PYTHONPATH=. python3 benchmarks/run_calibrated_ablations.py --sim-config configs/sim_t4_qwen3_0_6b_calibrated.json --out results/sim/calibrated_ablations.json --seeds 42 43 44 --arrival-rate 0.35
 
-# Replay fidelity, diagnostics, and observability charts from downloaded M6 data
-PYTHONPATH=. python3 benchmarks/replay_sim_fidelity.py --matrix-dir results/gpu_m6 --sim-cfg-06b configs/sim_t4_qwen3_0_6b_calibrated.json --sim-cfg-17b configs/sim_t4_qwen3_1_7b_calibrated.json --out results/gpu_m6/sim_vs_real_fidelity.json
-PYTHONPATH=. python3 scripts/diagnose_trace.py --matrix-dir results/gpu_m6 --out-json results/gpu_m6/diagnostics.json
-PYTHONPATH=. python3 benchmarks/plot_observability.py --matrix-dir results/gpu_m6 --fidelity results/gpu_m6/sim_vs_real_fidelity.json --ablations results/sim/calibrated_ablations.json --out-dir results/charts/observability
-
-# Real-GPU M6 matrix (inside Colab T4 with vllm 0.35.0 installed)
-PYTHONPATH=/content/headroom python3 /content/headroom/scripts/colab_m6_matrix.py --out-root /content/headroom_m6 --kv-bytes-06b 460000000 --kv-bytes-17b 460000000
+# Roofline fitting, fidelity replay, M11 studies, and charts
+PYTHONPATH=. python3 scripts/fit_roofline_configs.py
+PYTHONPATH=. python3 benchmarks/replay_sim_fidelity.py --matrix-dir results/gpu_m6 --sim-cfg-06b configs/sim_t4_qwen3_0_6b_roofline.json --sim-cfg-17b configs/sim_t4_qwen3_1_7b_roofline.json --out results/gpu_m9/sim_vs_real_fidelity_roofline.json
+PYTHONPATH=. python3 benchmarks/run_extended_sim_studies.py
+PYTHONPATH=. python3 benchmarks/plot_extended.py
 ```

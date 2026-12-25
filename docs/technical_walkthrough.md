@@ -73,7 +73,7 @@ See [`docs/adr/0003-vllm-v1-scheduler-integration.md`](adr/0003-vllm-v1-schedule
 - **When does adaptive scheduling NOT help?**
   Under unconstrained low load (`W4`, `0.7 rps`: `235.2–237.2 tok/s`, `0` preemptions) or zero-preemption shared-prefix load (`W3`: `122.1 tok/s`, `90.8%` cache hit rate). Bypassing reserves below 50% KV occupancy keeps overhead negligible.
 
-## 7. Key Invariants Verified in CI (`42/42` pytest, `ruff` clean)
+## 7. Key Invariants Verified in CI (`51/51` pytest, `ruff` clean)
 
 1. No request is silently lost; every request terminates uniquely as `completed` or cleanly `failed` (`kv_capacity_exceeded`).
 2. Peak KV occupancy never exceeds `1.0` (including the first output token emitted at the end of a prompt's final prefill chunk).
@@ -81,3 +81,14 @@ See [`docs/adr/0003-vllm-v1-scheduler-integration.md`](adr/0003-vllm-v1-schedule
 4. Preempted requests accumulate `recomputed_tokens` and resume without duplicate completions.
 5. `can_admit_request` and `should_defer_admission` never block when `num_running == 0` (deadlock safeguard).
 6. Trace ingestion normalizes `-[0-9a-f]{8}` suffixes and filters `warmup-*` records.
+7. Diverse corpus prompts share zero 32-word opening prefixes; `RidgeOutputLengthPredictor` deduplicates `(model, mode, seed, request_id)` before cross-validation.
+
+## 8. Extended Depth (M9–M12): Roofline Modeling, Self-Calibration, Offloading, & Length Prediction
+
+- **Roofline batch amortization:** Why did our linear simulator miss throughput by `75.38%`? Decode is HBM-weight-bandwidth-bound at small `B`: `Qwen3-0.6B` on T4 reads ~1.2 GB of FP16 weights once per step whether `B=1` (`8.10 ms`, `123.5 tok/s`) or `B=32` (`23.45 ms`, `1,364.4 tok/s`). Modeling `max(weight_read_ms, prefill_ms) + decode_marg * B + attn_ms * (B*L/1000)` cut 27-run replay error to **`19.81%`** and recovered matching KV-scan slopes (`2.67` vs `2.88 ms/1kKV`) across `0.6B` and `1.7B` — proving the model captures real hardware physics.
+- **Online self-calibration (`headroom_adaptive_v2`):** Instead of hardcoding `est_decode_tok_s=100` (2× optimistic on `1.7B`), v2 tracks live pure-decode step durations (`1 / dt`) via EWMA, replaces flat `6.0s` aging with `max(2.5, 0.55 * e2e_slo_s)`, keeps a tighter base reserve (`0.14`) boosted only under active preemption pressure, and tie-breaks smaller prompts under `>= 78%` KV occupancy. This recovered `+12.5 pp` SLO on `1.7B` W5, matched `nested_wait` on `regime_shift` (`91.7%` SLO, `235.2` goodput), and cut `Qwen3-4B` natural-KV interactive median TTFT **`6.8×`** (`21.06s → 3.08s`) and reasoning **`4.2×`** (`18.28s → 4.34s`).
+- **Pre-allocation cache-hit measurement:** Querying `get_num_cached_tokens(req)` *after* `super().schedule()` counted newly allocated prompt blocks as cache hits (`~90%` false positives in M6 W1/W5). Always read `NewRequestData.num_computed_tokens` or `get_computed_blocks()` pre-allocation.
+- **Offload vs. recompute physics on T4 PCIe:** Because prefill attention is $O(L^2)$ while PCIe transfer is $O(L)$, T4 PCIe round-trip (`~13.1 GB/s` D2H, `~12.3 GB/s` H2D) beats recompute across all tested lengths (`13.1×` at `L=128`, `37.8×` at `L=4096` for `0.6B`). In `vLLM 0.36.0`, `kv_offloading_size` acts as a hash-keyed prefix-cache tier rather than live preemption swap when `enable_prefix_caching=False`, explaining why end-to-end gain on unique single-turn prompts was flat.
+- **Why output-length prediction gave only `+3.7%` inside `headroom_adaptive_v2`:** A pure-NumPy ridge regressor on `308` deduplicated real prompts reached `MAE=30.65` tok and `rho=0.9112` in `0.73 µs`, yet even a perfect oracle (`σ=0.00`) inside `v2` barely beat class EWMA (`65.0` vs `62.7 tok/s` goodput). Class-level priors + SLO-proportional aging already handle uncertainty; exact lengths matter primarily when driving aggressive SRPT preemption (`srpt_oracle` hit `50.3%` SLO via `156.4` preemptions).
+
+See [`docs/adr/0004-roofline-calibration-and-adaptive-v2.md`](adr/0004-roofline-calibration-and-adaptive-v2.md).
