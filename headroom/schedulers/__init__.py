@@ -1,0 +1,64 @@
+"""Interchangeable scheduling policies for Headroom."""
+
+from headroom.schedulers.adaptive import HeadroomAdaptivePolicy
+from headroom.schedulers.base import BatchPlan, SchedulerPolicy
+from headroom.schedulers.baselines import (
+    FCFSPolicy,
+    RoundRobinPolicy,
+    SJFOraclePolicy,
+    SkipJoinMLFQPolicy,
+    SRPTOraclePolicy,
+)
+from headroom.schedulers.memory_aware import (
+    KVCacheAwarePolicy,
+    NestedWAITPolicy,
+)
+from headroom.schedulers.phase_aware import PascalPhaseAwarePolicy
+from headroom.schedulers.slo_aware import (
+    CascadeBudgetPolicy,
+    EDFPolicy,
+    LSTFPolicy,
+)
+
+POLICY_REGISTRY: dict[str, type[SchedulerPolicy]] = {
+    "fcfs": FCFSPolicy,
+    "rr": RoundRobinPolicy,
+    "sjf_oracle": SJFOraclePolicy,
+    "srpt_oracle": SRPTOraclePolicy,
+    "skip_join_mlfq": SkipJoinMLFQPolicy,
+    "edf": EDFPolicy,
+    "lstf": LSTFPolicy,
+    "cascade_budget": CascadeBudgetPolicy,
+    "kv_cache_aware": KVCacheAwarePolicy,
+    "nested_wait": NestedWAITPolicy,
+    "pascal_phase": PascalPhaseAwarePolicy,
+    "headroom_adaptive": HeadroomAdaptivePolicy,
+}
+
+
+def make_policy(name: str, **kwargs) -> SchedulerPolicy:
+    """Instantiate a registered scheduler policy by name."""
+    if name not in POLICY_REGISTRY:
+        available = ", ".join(sorted(POLICY_REGISTRY))
+        raise ValueError(f"Unknown policy {name!r}. Available: {available}")
+    return POLICY_REGISTRY[name](**kwargs)
+
+
+__all__ = [
+    "BatchPlan",
+    "SchedulerPolicy",
+    "FCFSPolicy",
+    "RoundRobinPolicy",
+    "SJFOraclePolicy",
+    "SRPTOraclePolicy",
+    "SkipJoinMLFQPolicy",
+    "EDFPolicy",
+    "LSTFPolicy",
+    "CascadeBudgetPolicy",
+    "KVCacheAwarePolicy",
+    "NestedWAITPolicy",
+    "PascalPhaseAwarePolicy",
+    "HeadroomAdaptivePolicy",
+    "POLICY_REGISTRY",
+    "make_policy",
+]
