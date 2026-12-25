@@ -560,7 +560,7 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
                     reasoning_tokens=reasoning_toks,
                     first_scheduled_time_s=first_tok,
                     first_token_time_s=first_tok,
-                    first_answer_token_time_s=first_ans if first_ans is not None else first_tok,
+                    first_answer_token_time_s=first_ans,
                     completion_time_s=comp,
                     token_timestamps_s=tok_times,
                     ttft_slo_s=ttft_slo,

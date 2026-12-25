@@ -82,6 +82,7 @@ class _SimRequest:
             last_run_time_s=self.last_run_time_s,
             oracle_target_output_tokens=self.spec.target_output_tokens if oracle else None,
             oracle_reasoning_tokens=self.spec.reasoning_tokens if oracle else None,
+            metadata=dict(self.spec.metadata),
         )
 
     def to_record(self, policy_name: str) -> RequestRecord:
@@ -303,33 +304,74 @@ class DiscreteEventSimulator:
                 else:
                     waiting.append(sr)
 
-            while projected_blocks() > cfg.total_kv_blocks:
-                if len(running) == 1:
-                    only = running[0]
-                    # Cannot fit even a single request: fail it cleanly rather than hanging.
-                    if only.kv_blocks(cfg.block_size_tokens) > cfg.total_kv_blocks or (
-                        blocks_for_tokens(
-                            only.kv_tokens
-                            + plan.prefill_chunks.get(only.spec.request_id, 0)
-                            + (1 if only.spec.request_id in plan.decode_ids else 0),
-                            cfg.block_size_tokens,
-                        )
-                        > cfg.total_kv_blocks
-                    ):
-                        running.pop()
-                        only.phase = RequestPhase.FAILED
-                        only.error = "kv_capacity_exceeded"
-                        only.completion_time_s = now_s
-                        finished.append(only)
-                        plan.prefill_chunks.pop(only.spec.request_id, None)
-                        plan.decode_ids = [d for d in plan.decode_ids if d != only.spec.request_id]
-                        if trace:
-                            trace.log("oom_fail", now_s, request_id=only.spec.request_id)
-                        break
+            def _fail_request(
+                sr: _SimRequest,
+                error: str,
+                current_plan=plan,
+                current_run_map=run_map,
+                cur_now_s: float = now_s,
+            ) -> None:
+                if sr in running:
+                    running.remove(sr)
+                current_run_map.pop(sr.spec.request_id, None)
+                current_plan.prefill_chunks.pop(sr.spec.request_id, None)
+                current_plan.decode_ids = [d for d in current_plan.decode_ids if d != sr.spec.request_id]
+                sr.phase = RequestPhase.FAILED
+                sr.error = error
+                sr.completion_time_s = cur_now_s
+                finished.append(sr)
+                if trace:
+                    trace.log("oom_fail", cur_now_s, request_id=sr.spec.request_id, error=error)
 
+            def _preempt_victim(
+                victim: _SimRequest,
+                current_plan=plan,
+                current_run_map=run_map,
+                cur_now_s: float = now_s,
+            ) -> None:
+                nonlocal preempt_penalty_s, step_preemptions
+                running.remove(victim)
+                current_run_map.pop(victim.spec.request_id, None)
+                current_plan.prefill_chunks.pop(victim.spec.request_id, None)
+                current_plan.decode_ids = [d for d in current_plan.decode_ids if d != victim.spec.request_id]
+
+                freed_blocks = victim.kv_blocks(cfg.block_size_tokens)
+                recompute_lost = (
+                    max(0, victim.prefilled_tokens - victim.cached_prefix_tokens)
+                    + victim.generated_tokens
+                )
+                victim.recomputed_tokens += recompute_lost
+                victim.prefilled_tokens = 0
+                victim.generated_tokens = 0
+                victim.quantum_used_tokens = 0
+                victim.num_preemptions += 1
+                step_preemptions += 1
+                if victim.num_preemptions > 50:
+                    victim.phase = RequestPhase.FAILED
+                    victim.error = "preemption_thrash_limit"
+                    victim.completion_time_s = cur_now_s
+                    finished.append(victim)
+                else:
+                    victim.phase = RequestPhase.PREEMPTED
+                    preempted.append(victim)
+                preempt_penalty_s += cfg.preemption_overhead_s
+                preemption_events.append((cur_now_s, victim.spec.request_id, freed_blocks))
+                if trace:
+                    trace.log(
+                        "preempt",
+                        cur_now_s,
+                        request_id=victim.spec.request_id,
+                        freed_blocks=freed_blocks,
+                        recompute_lost=recompute_lost,
+                    )
+
+            def _pick_and_preempt_victim(
+                current_run_map=run_map,
+                cur_now_s: float = now_s,
+            ) -> bool:
                 victim_views = [r.to_view(cfg.block_size_tokens, policy.oracle) for r in running]
                 v_state = EngineState(
-                    now_s=now_s,
+                    now_s=cur_now_s,
                     total_kv_blocks=cfg.total_kv_blocks,
                     used_kv_blocks=projected_blocks(),
                     block_size_tokens=cfg.block_size_tokens,
@@ -343,40 +385,18 @@ class DiscreteEventSimulator:
                 )
                 victim_view = policy.select_preemption_victim(victim_views, v_state)
                 if victim_view is None:
-                    break
-                victim = run_map[victim_view.request_id]
-                running.remove(victim)
-                run_map.pop(victim.spec.request_id, None)
-                plan.prefill_chunks.pop(victim.spec.request_id, None)
-                plan.decode_ids = [d for d in plan.decode_ids if d != victim.spec.request_id]
+                    return False
+                _preempt_victim(current_run_map[victim_view.request_id])
+                return True
 
-                # Recompute preemption: discard computed KV and restart from prefix/prompt.
-                freed_blocks = victim.kv_blocks(cfg.block_size_tokens)
-                recompute_lost = max(0, victim.prefilled_tokens - victim.cached_prefix_tokens) + victim.generated_tokens
-                victim.recomputed_tokens += recompute_lost
-                victim.prefilled_tokens = 0
-                victim.generated_tokens = 0
-                victim.quantum_used_tokens = 0
-                victim.num_preemptions += 1
-                step_preemptions += 1
-                if victim.num_preemptions > 50:
-                    victim.phase = RequestPhase.FAILED
-                    victim.error = "preemption_thrash_limit"
-                    victim.completion_time_s = now_s
-                    finished.append(victim)
-                else:
-                    victim.phase = RequestPhase.PREEMPTED
-                    preempted.append(victim)
-                preempt_penalty_s += cfg.preemption_overhead_s
-                preemption_events.append((now_s, victim.spec.request_id, freed_blocks))
-                if trace:
-                    trace.log(
-                        "preempt",
-                        now_s,
-                        request_id=victim.spec.request_id,
-                        freed_blocks=freed_blocks,
-                        recompute_lost=recompute_lost,
-                    )
+            while projected_blocks() > cfg.total_kv_blocks:
+                if len(running) == 1:
+                    # Cannot fit even a single request (including first output token): fail cleanly.
+                    _fail_request(running[0], "kv_capacity_exceeded")
+                    break
+
+                if not _pick_and_preempt_victim():
+                    break
 
             # Calculate iteration compute time.
             num_prefill_tokens = sum(plan.prefill_chunks.values())
@@ -395,63 +415,34 @@ class DiscreteEventSimulator:
             if num_prefill_tokens == 0 and num_decode_tokens == 0:
                 if running:
                     first = running[0]
-                    if first.prefilled_tokens < first.spec.prompt_tokens:
+                    is_prefill = first.prefilled_tokens < first.spec.prompt_tokens
+                    if is_prefill:
                         chunk = min(
                             first.spec.prompt_tokens - first.prefilled_tokens,
                             cfg.max_num_batched_tokens,
                         )
-                        needed = blocks_for_tokens(first.kv_tokens + chunk, cfg.block_size_tokens)
-                        other_blocks = sum(r.kv_blocks(cfg.block_size_tokens) for r in running[1:])
-                        if needed + other_blocks > cfg.total_kv_blocks:
-                            # Preempt last request instead of exceeding KV capacity.
-                            if len(running) > 1:
-                                victim = running.pop()
-                                run_map.pop(victim.spec.request_id, None)
-                                freed_blocks = victim.kv_blocks(cfg.block_size_tokens)
-                                victim.recomputed_tokens += max(
-                                    0, victim.prefilled_tokens - victim.cached_prefix_tokens
-                                ) + victim.generated_tokens
-                                victim.prefilled_tokens = 0
-                                victim.generated_tokens = 0
-                                victim.quantum_used_tokens = 0
-                                victim.num_preemptions += 1
-                                victim.phase = RequestPhase.PREEMPTED
-                                preempted.append(victim)
-                                preemption_events.append((now_s, victim.spec.request_id, freed_blocks))
-                            else:
-                                running.pop()
-                                first.phase = RequestPhase.FAILED
-                                first.error = "kv_capacity_exceeded"
-                                first.completion_time_s = now_s
-                                finished.append(first)
-                            continue
+                        first_tok = (
+                            1
+                            if first.generated_tokens == 0
+                            and first.prefilled_tokens + chunk >= first.spec.prompt_tokens
+                            else 0
+                        )
+                        needed = blocks_for_tokens(first.kv_tokens + chunk + first_tok, cfg.block_size_tokens)
+                    else:
+                        chunk = 0
+                        needed = blocks_for_tokens(first.kv_tokens + 1, cfg.block_size_tokens)
+                    other_blocks = sum(r.kv_blocks(cfg.block_size_tokens) for r in running[1:])
+                    if needed + other_blocks > cfg.total_kv_blocks:
+                        if len(running) > 1:
+                            if not _pick_and_preempt_victim():
+                                _preempt_victim(running[-1])
+                        else:
+                            _fail_request(first, "kv_capacity_exceeded")
+                        continue
+                    if is_prefill:
                         plan.prefill_chunks[first.spec.request_id] = chunk
                         num_prefill_tokens = chunk
                     else:
-                        needed = blocks_for_tokens(first.kv_tokens + 1, cfg.block_size_tokens)
-                        other_blocks = sum(r.kv_blocks(cfg.block_size_tokens) for r in running[1:])
-                        if needed + other_blocks > cfg.total_kv_blocks:
-                            if len(running) > 1:
-                                victim = running.pop()
-                                run_map.pop(victim.spec.request_id, None)
-                                freed_blocks = victim.kv_blocks(cfg.block_size_tokens)
-                                victim.recomputed_tokens += max(
-                                    0, victim.prefilled_tokens - victim.cached_prefix_tokens
-                                ) + victim.generated_tokens
-                                victim.prefilled_tokens = 0
-                                victim.generated_tokens = 0
-                                victim.quantum_used_tokens = 0
-                                victim.num_preemptions += 1
-                                victim.phase = RequestPhase.PREEMPTED
-                                preempted.append(victim)
-                                preemption_events.append((now_s, victim.spec.request_id, freed_blocks))
-                            else:
-                                running.pop()
-                                first.phase = RequestPhase.FAILED
-                                first.error = "kv_capacity_exceeded"
-                                first.completion_time_s = now_s
-                                finished.append(first)
-                            continue
                         plan.decode_ids.append(first.spec.request_id)
                         num_decode_tokens = 1
                     dt = preempt_penalty_s + cfg.estimate_step_time_s(
@@ -461,10 +452,7 @@ class DiscreteEventSimulator:
                     # No running request could be admitted due to KV limits -> fail head of queue cleanly.
                     if waiting or preempted:
                         stuck = (preempted or waiting).pop(0)
-                        stuck.phase = RequestPhase.FAILED
-                        stuck.error = "kv_capacity_exceeded"
-                        stuck.completion_time_s = now_s
-                        finished.append(stuck)
+                        _fail_request(stuck, "kv_capacity_exceeded")
                     continue
 
             now_s += dt

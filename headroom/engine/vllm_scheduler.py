@@ -239,11 +239,14 @@ def dynamic_reserve_blocks(
         frac = min(0.25, base + boost)
         return int(total_blocks * frac)
 
-    # headroom_adaptive (v1): smooth ramp from 0.50 -> 0.80, capped at max_reserve_frac above 0.80
+    # headroom_adaptive (v1): continuous ramp from 0.50 -> 0.78 -> 0.80, capped at max_reserve_frac above 0.80
     if kv_usage < 0.50:
         frac = 0.0
+    elif kv_usage < 0.78:
+        frac = cfg.base_reserve_frac * ((kv_usage - 0.50) / 0.28)
     elif kv_usage < 0.80:
-        frac = cfg.base_reserve_frac * ((kv_usage - 0.50) / 0.30)
+        t = (kv_usage - 0.78) / 0.02
+        frac = cfg.base_reserve_frac + t * (cfg.max_reserve_frac - cfg.base_reserve_frac)
     else:
         frac = cfg.max_reserve_frac
     return int(total_blocks * frac)
@@ -693,6 +696,8 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             parked: list[Any] = []
             defer_flag = False
 
+            pre_cached_map: dict[str, int] = {}
+
             if self._hr_cfg.policy != "fcfs_instrumented":
                 # 1. Drain and sort waiting queue via public queue methods (TalliedRequestQueue-safe).
                 if len(self.waiting) > 0:
@@ -702,6 +707,8 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     scored = []
                     for r in items:
                         info = self._hr_req_info(r)
+                        if self._hr_prefix_caching_enabled and info["request_id"] and info["num_computed_tokens"] == 0:
+                            pre_cached_map[info["request_id"]] = info["cached_tokens"]
                         key = score_waiting_request(
                             request_id=info["request_id"],
                             arrival_time=info["arrival_time"],
@@ -715,16 +722,14 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                             cfg=self._hr_cfg,
                             telemetry=self._hr_telemetry,
                         )
-                        scored.append((key, r))
-                    scored.sort(key=lambda pair: pair[0])
-                    ordered_waiting = [r for _, r in scored]
+                        scored.append((key, info, r))
+                    scored.sort(key=lambda triple: triple[0])
 
                     # 2. Per-request KV-headroom admission: let small requests enter while
                     # parking large prompts that would exceed headroom reserve.
                     rem_free = free_blocks
                     running_cnt = len(self.running)
-                    for r in ordered_waiting:
-                        info = self._hr_req_info(r)
+                    for _, info, r in scored:
                         uncached = max(
                             1,
                             info["prompt_tokens"]
@@ -771,12 +776,15 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
 
             sched_overhead_s = time.perf_counter() - t_sched
 
-            # Capture pre-admission prefix cache hits for waiting requests before allocate_slots runs.
-            pre_cached_map: dict[str, int] = {}
+            # Capture pre-admission prefix cache hits for waiting requests not already inspected above.
             if self._hr_prefix_caching_enabled:
                 for r in list(self.waiting):
                     rid_w = str(getattr(r, "request_id", ""))
-                    if rid_w and int(getattr(r, "num_computed_tokens", 0) or 0) == 0:
+                    if (
+                        rid_w
+                        and rid_w not in pre_cached_map
+                        and int(getattr(r, "num_computed_tokens", 0) or 0) == 0
+                    ):
                         pre_cached_map[rid_w] = self._hr_cached_tokens(r)
 
             try:

@@ -105,6 +105,8 @@ class RequestView:
     # Strictly None unless the policy explicitly declares oracle=True.
     oracle_target_output_tokens: int | None = None
     oracle_reasoning_tokens: int | None = None
+    # Strictly admission-time features (e.g. prompt_features); never future lengths.
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
     def total_kv_tokens(self) -> int:
@@ -157,14 +159,9 @@ class RequestRecord:
 
     @property
     def ttfat_s(self) -> float | None:
-        anchor = (
-            self.first_answer_token_time_s
-            if self.first_answer_token_time_s is not None
-            else self.first_token_time_s
-        )
-        if anchor is None:
+        if self.first_answer_token_time_s is None:
             return None
-        return max(0.0, anchor - self.arrival_time_s)
+        return max(0.0, self.first_answer_token_time_s - self.arrival_time_s)
 
     @property
     def e2e_latency_s(self) -> float | None:

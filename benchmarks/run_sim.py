@@ -44,8 +44,11 @@ def run_benchmark_suite(
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
 
-    if sim_config_path and Path(sim_config_path).exists():
-        cfg_data = json.loads(Path(sim_config_path).read_text(encoding="utf-8"))
+    if sim_config_path is not None:
+        cfg_path = Path(sim_config_path)
+        if not cfg_path.exists():
+            raise FileNotFoundError(f"Simulator config not found: {cfg_path}")
+        cfg_data = json.loads(cfg_path.read_text(encoding="utf-8"))
         sim_cfg = SimulatorConfig(**cfg_data)
     else:
         sim_cfg = SimulatorConfig(

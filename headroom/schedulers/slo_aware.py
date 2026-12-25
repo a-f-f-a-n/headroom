@@ -91,7 +91,7 @@ class CascadeBudgetPolicy(SchedulerPolicy):
 
     def latency_budget_s(self, req: RequestView, now_s: float) -> float:
         elapsed = max(0.0, now_s - req.arrival_time_s)
-        uncached_prefill = max(0, req.remaining_prompt_tokens - req.cached_prefix_tokens)
+        uncached_prefill = max(0, req.prompt_tokens - max(req.prefilled_tokens, req.cached_prefix_tokens))
         est_rem = (
             uncached_prefill / self.est_prefill_tok_s
             + self.estimate_output_tokens(req) / self.est_decode_tok_s

@@ -60,20 +60,22 @@ class HeadroomAdaptivePolicy(SchedulerPolicy):
     def admission_block_reserve(self, state: EngineState) -> int:
         if not self.enable_memory_reserve:
             return 0
-        # Ramp reserve smoothly with KV occupancy so low-load latency isn't penalized.
+        # Ramp reserve continuously with KV occupancy so low-load latency isn't penalized.
         occ = state.kv_occupancy
-        if occ < 0.5:
+        if occ < 0.50:
             frac = 0.0
-        elif occ < 0.8:
-            t = (occ - 0.5) / 0.3
-            frac = self.base_reserve_frac * t
+        elif occ < 0.78:
+            frac = self.base_reserve_frac * ((occ - 0.50) / 0.28)
+        elif occ < 0.80:
+            t = (occ - 0.78) / 0.02
+            frac = self.base_reserve_frac + t * (self.max_reserve_frac - self.base_reserve_frac)
         else:
             frac = self.max_reserve_frac
         return int(state.total_kv_blocks * frac)
 
     def _latency_budget_s(self, req: RequestView, now_s: float) -> float:
         elapsed = max(0.0, now_s - req.arrival_time_s)
-        uncached = max(0, req.remaining_prompt_tokens - req.cached_prefix_tokens)
+        uncached = max(0, req.prompt_tokens - max(req.prefilled_tokens, req.cached_prefix_tokens))
         est_rem = (
             uncached / self.est_prefill_tok_s
             + self.estimate_output_tokens(req) / self.est_decode_tok_s

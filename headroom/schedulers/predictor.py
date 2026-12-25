@@ -129,7 +129,7 @@ class RidgeOutputLengthPredictor:
             prompt_tokens=req.prompt_tokens,
             workload_class=req.workload_class.value,
             enable_thinking=is_thinking,
-            metadata=None,
+            metadata=req.metadata or None,
         )
         return max(8.0, self.predict_one(feats))
 

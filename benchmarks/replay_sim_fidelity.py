@@ -61,11 +61,12 @@ def replay_matrix(
 ) -> dict[str, Any]:
     mdir = Path(matrix_dir)
     cfg_06b_dict = json.loads(Path(sim_cfg_06b).read_text(encoding="utf-8"))
-    cfg_17b_dict = (
-        json.loads(Path(sim_cfg_17b).read_text(encoding="utf-8"))
-        if sim_cfg_17b and Path(sim_cfg_17b).exists()
-        else None
-    )
+    cfg_17b_dict: dict[str, Any] | None = None
+    if sim_cfg_17b is not None:
+        p17 = Path(sim_cfg_17b)
+        if not p17.exists():
+            raise FileNotFoundError(f"1.7B simulator config not found: {p17}")
+        cfg_17b_dict = json.loads(p17.read_text(encoding="utf-8"))
 
     comparisons: list[dict[str, Any]] = []
     for summary_file in sorted(mdir.rglob("summary.json")):
