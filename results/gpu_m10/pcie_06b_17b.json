@@ -1,0 +1,73 @@
+{
+  "gpu": "Tesla T4",
+  "label": "qwen3_0_6b_1_7b",
+  "bytes_per_token": 114688,
+  "rows": [
+    {
+      "label": "qwen3_0_6b_1_7b",
+      "kv_len": 128,
+      "bytes_per_token": 114688,
+      "kv_mib": 14.0,
+      "d2h_ms": 1.13,
+      "h2d_ms": 1.2017,
+      "round_trip_ms": 2.3364,
+      "d2h_gbps": 12.99,
+      "h2d_gbps": 12.22
+    },
+    {
+      "label": "qwen3_0_6b_1_7b",
+      "kv_len": 256,
+      "bytes_per_token": 114688,
+      "kv_mib": 28.0,
+      "d2h_ms": 2.2458,
+      "h2d_ms": 2.3845,
+      "round_trip_ms": 4.6321,
+      "d2h_gbps": 13.07,
+      "h2d_gbps": 12.31
+    },
+    {
+      "label": "qwen3_0_6b_1_7b",
+      "kv_len": 512,
+      "bytes_per_token": 114688,
+      "kv_mib": 56.0,
+      "d2h_ms": 4.4825,
+      "h2d_ms": 4.759,
+      "round_trip_ms": 9.2432,
+      "d2h_gbps": 13.1,
+      "h2d_gbps": 12.34
+    },
+    {
+      "label": "qwen3_0_6b_1_7b",
+      "kv_len": 1024,
+      "bytes_per_token": 114688,
+      "kv_mib": 112.0,
+      "d2h_ms": 8.8523,
+      "h2d_ms": 9.5337,
+      "round_trip_ms": 18.395,
+      "d2h_gbps": 13.27,
+      "h2d_gbps": 12.32
+    },
+    {
+      "label": "qwen3_0_6b_1_7b",
+      "kv_len": 2048,
+      "bytes_per_token": 114688,
+      "kv_mib": 224.0,
+      "d2h_ms": 17.809,
+      "h2d_ms": 19.0238,
+      "round_trip_ms": 36.8577,
+      "d2h_gbps": 13.19,
+      "h2d_gbps": 12.35
+    },
+    {
+      "label": "qwen3_0_6b_1_7b",
+      "kv_len": 4096,
+      "bytes_per_token": 114688,
+      "kv_mib": 448.0,
+      "d2h_ms": 35.8246,
+      "h2d_ms": 38.2079,
+      "round_trip_ms": 74.0362,
+      "d2h_gbps": 13.11,
+      "h2d_gbps": 12.29
+    }
+  ]
+}

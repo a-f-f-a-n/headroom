@@ -1,0 +1,78 @@
+{
+  "model": "Qwen/Qwen3-0.6B",
+  "dtype": "half",
+  "rows": [
+    {
+      "model": "Qwen/Qwen3-0.6B",
+      "kv_len": 128,
+      "median_prefill_ms": 30.534,
+      "samples_ms": [
+        32.957,
+        30.059,
+        31.936,
+        29.684,
+        30.534
+      ]
+    },
+    {
+      "model": "Qwen/Qwen3-0.6B",
+      "kv_len": 256,
+      "median_prefill_ms": 31.566,
+      "samples_ms": [
+        31.239,
+        31.686,
+        31.468,
+        31.765,
+        31.566
+      ]
+    },
+    {
+      "model": "Qwen/Qwen3-0.6B",
+      "kv_len": 512,
+      "median_prefill_ms": 73.884,
+      "samples_ms": [
+        73.884,
+        74.408,
+        75.202,
+        71.717,
+        71.582
+      ]
+    },
+    {
+      "model": "Qwen/Qwen3-0.6B",
+      "kv_len": 1024,
+      "median_prefill_ms": 213.602,
+      "samples_ms": [
+        217.064,
+        212.694,
+        213.602,
+        212.668,
+        214.07
+      ]
+    },
+    {
+      "model": "Qwen/Qwen3-0.6B",
+      "kv_len": 2048,
+      "median_prefill_ms": 739.158,
+      "samples_ms": [
+        739.457,
+        737.268,
+        737.697,
+        739.158,
+        740.232
+      ]
+    },
+    {
+      "model": "Qwen/Qwen3-0.6B",
+      "kv_len": 4096,
+      "median_prefill_ms": 2802.037,
+      "samples_ms": [
+        2789.585,
+        2788.615,
+        2802.037,
+        2825.601,
+        2824.322
+      ]
+    }
+  ]
+}

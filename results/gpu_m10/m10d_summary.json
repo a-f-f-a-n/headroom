@@ -1,0 +1,60 @@
+{
+  "util": 0.88,
+  "eager": false,
+  "runs": [
+    {
+      "run_id": "m10d_nat4b__fcfs_instrumented__s42",
+      "status": "ok",
+      "model": "Qwen/Qwen3-4B",
+      "policy": "fcfs_instrumented",
+      "enforce_eager": false,
+      "slo_attainment_rate": 0.0,
+      "slo_goodput_tok_per_s": 0.0,
+      "output_tok_per_s": 67.49,
+      "ttft_p95_s": 21.6939,
+      "e2e_p50_s": 81.4042,
+      "e2e_p95_s": 108.8098,
+      "total_preemptions": 2,
+      "recomputed_tokens_total": 2386,
+      "prefix_cache_hit_ratio": 0.0,
+      "class_jain_fairness": 1.0,
+      "peak_kv_occupancy": 1.0
+    },
+    {
+      "run_id": "m10d_nat4b__nested_wait__s42",
+      "status": "ok",
+      "model": "Qwen/Qwen3-4B",
+      "policy": "nested_wait",
+      "enforce_eager": false,
+      "slo_attainment_rate": 0.0,
+      "slo_goodput_tok_per_s": 0.0,
+      "output_tok_per_s": 67.22,
+      "ttft_p95_s": 22.0053,
+      "e2e_p50_s": 83.3923,
+      "e2e_p95_s": 112.0544,
+      "total_preemptions": 1,
+      "recomputed_tokens_total": 2767,
+      "prefix_cache_hit_ratio": 0.0,
+      "class_jain_fairness": 1.0,
+      "peak_kv_occupancy": 1.0
+    },
+    {
+      "run_id": "m10d_nat4b__headroom_adaptive_v2__s42",
+      "status": "ok",
+      "model": "Qwen/Qwen3-4B",
+      "policy": "headroom_adaptive_v2",
+      "enforce_eager": false,
+      "slo_attainment_rate": 0.0,
+      "slo_goodput_tok_per_s": 0.0,
+      "output_tok_per_s": 68.1,
+      "ttft_p95_s": 21.9082,
+      "e2e_p50_s": 82.106,
+      "e2e_p95_s": 110.5476,
+      "total_preemptions": 1,
+      "recomputed_tokens_total": 2052,
+      "prefix_cache_hit_ratio": 0.0,
+      "class_jain_fairness": 1.0,
+      "peak_kv_occupancy": 1.0
+    }
+  ]
+}

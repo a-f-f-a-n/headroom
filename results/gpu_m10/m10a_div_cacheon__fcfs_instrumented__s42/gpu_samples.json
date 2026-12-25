@@ -1,0 +1,1178 @@
+[
+  {
+    "timestamp_s": 1798218650.0244355,
+    "utilization_pct": 86.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.86
+  },
+  {
+    "timestamp_s": 1798218650.2490852,
+    "utilization_pct": 65.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 36.86
+  },
+  {
+    "timestamp_s": 1798218650.4791775,
+    "utilization_pct": 0.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 36.86
+  },
+  {
+    "timestamp_s": 1798218650.7124193,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.72
+  },
+  {
+    "timestamp_s": 1798218650.950015,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.1
+  },
+  {
+    "timestamp_s": 1798218651.1819787,
+    "utilization_pct": 86.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 71.16
+  },
+  {
+    "timestamp_s": 1798218651.4175444,
+    "utilization_pct": 97.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.79
+  },
+  {
+    "timestamp_s": 1798218651.651361,
+    "utilization_pct": 92.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 66.47
+  },
+  {
+    "timestamp_s": 1798218651.887569,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.19
+  },
+  {
+    "timestamp_s": 1798218652.129456,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.47
+  },
+  {
+    "timestamp_s": 1798218652.36201,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.48
+  },
+  {
+    "timestamp_s": 1798218652.5975301,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.35
+  },
+  {
+    "timestamp_s": 1798218652.8313823,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.78
+  },
+  {
+    "timestamp_s": 1798218653.0647502,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.78
+  },
+  {
+    "timestamp_s": 1798218653.2980795,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 65.4
+  },
+  {
+    "timestamp_s": 1798218653.562033,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.05
+  },
+  {
+    "timestamp_s": 1798218653.7969437,
+    "utilization_pct": 87.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 66.67
+  },
+  {
+    "timestamp_s": 1798218654.0314367,
+    "utilization_pct": 100.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.29
+  },
+  {
+    "timestamp_s": 1798218654.263305,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.1
+  },
+  {
+    "timestamp_s": 1798218654.5102062,
+    "utilization_pct": 85.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 66.16
+  },
+  {
+    "timestamp_s": 1798218654.7720401,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 71.18
+  },
+  {
+    "timestamp_s": 1798218655.0377464,
+    "utilization_pct": 91.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.35
+  },
+  {
+    "timestamp_s": 1798218655.29836,
+    "utilization_pct": 84.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.75
+  },
+  {
+    "timestamp_s": 1798218655.5579252,
+    "utilization_pct": 81.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 57.93
+  },
+  {
+    "timestamp_s": 1798218655.8214197,
+    "utilization_pct": 97.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 66.16
+  },
+  {
+    "timestamp_s": 1798218656.0854242,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.9
+  },
+  {
+    "timestamp_s": 1798218656.3416805,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.5
+  },
+  {
+    "timestamp_s": 1798218656.6019347,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.14
+  },
+  {
+    "timestamp_s": 1798218656.8580444,
+    "utilization_pct": 87.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.72
+  },
+  {
+    "timestamp_s": 1798218657.1092324,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.28
+  },
+  {
+    "timestamp_s": 1798218657.3730938,
+    "utilization_pct": 86.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 65.24
+  },
+  {
+    "timestamp_s": 1798218657.6063857,
+    "utilization_pct": 81.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 62.24
+  },
+  {
+    "timestamp_s": 1798218657.8378963,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.78
+  },
+  {
+    "timestamp_s": 1798218658.0726216,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.79
+  },
+  {
+    "timestamp_s": 1798218658.3048391,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.16
+  },
+  {
+    "timestamp_s": 1798218658.536501,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.37
+  },
+  {
+    "timestamp_s": 1798218658.7673721,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.07
+  },
+  {
+    "timestamp_s": 1798218659.0004346,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.76
+  },
+  {
+    "timestamp_s": 1798218659.233841,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.8
+  },
+  {
+    "timestamp_s": 1798218659.467052,
+    "utilization_pct": 92.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 65.34
+  },
+  {
+    "timestamp_s": 1798218659.7009058,
+    "utilization_pct": 96.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 72.16
+  },
+  {
+    "timestamp_s": 1798218659.9319687,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.5
+  },
+  {
+    "timestamp_s": 1798218660.162838,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.54
+  },
+  {
+    "timestamp_s": 1798218660.3976805,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.81
+  },
+  {
+    "timestamp_s": 1798218660.6355312,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.17
+  },
+  {
+    "timestamp_s": 1798218660.8680809,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.88
+  },
+  {
+    "timestamp_s": 1798218661.1004453,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 71.23
+  },
+  {
+    "timestamp_s": 1798218661.333297,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.9
+  },
+  {
+    "timestamp_s": 1798218661.5664914,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.01
+  },
+  {
+    "timestamp_s": 1798218661.813491,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.16
+  },
+  {
+    "timestamp_s": 1798218662.0440707,
+    "utilization_pct": 96.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 71.87
+  },
+  {
+    "timestamp_s": 1798218662.2748759,
+    "utilization_pct": 95.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 66.14
+  },
+  {
+    "timestamp_s": 1798218662.5111547,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.47
+  },
+  {
+    "timestamp_s": 1798218662.7423544,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.38
+  },
+  {
+    "timestamp_s": 1798218662.9878275,
+    "utilization_pct": 87.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 66.28
+  },
+  {
+    "timestamp_s": 1798218663.223132,
+    "utilization_pct": 87.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.02
+  },
+  {
+    "timestamp_s": 1798218663.4621081,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 65.34
+  },
+  {
+    "timestamp_s": 1798218663.6946611,
+    "utilization_pct": 87.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 71.62
+  },
+  {
+    "timestamp_s": 1798218663.9297717,
+    "utilization_pct": 93.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 62.89
+  },
+  {
+    "timestamp_s": 1798218664.1631444,
+    "utilization_pct": 93.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.88
+  },
+  {
+    "timestamp_s": 1798218664.3961694,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 66.02
+  },
+  {
+    "timestamp_s": 1798218664.6313157,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.7
+  },
+  {
+    "timestamp_s": 1798218664.8635042,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.29
+  },
+  {
+    "timestamp_s": 1798218665.0977788,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.19
+  },
+  {
+    "timestamp_s": 1798218665.3299308,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.78
+  },
+  {
+    "timestamp_s": 1798218665.565537,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.45
+  },
+  {
+    "timestamp_s": 1798218665.8043132,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.75
+  },
+  {
+    "timestamp_s": 1798218666.0448697,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.9
+  },
+  {
+    "timestamp_s": 1798218666.2787805,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.42
+  },
+  {
+    "timestamp_s": 1798218666.5121117,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.78
+  },
+  {
+    "timestamp_s": 1798218666.7508934,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.76
+  },
+  {
+    "timestamp_s": 1798218666.9837563,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.21
+  },
+  {
+    "timestamp_s": 1798218667.2159772,
+    "utilization_pct": 91.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.06
+  },
+  {
+    "timestamp_s": 1798218667.4592278,
+    "utilization_pct": 99.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.63
+  },
+  {
+    "timestamp_s": 1798218667.7068388,
+    "utilization_pct": 84.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 63.93
+  },
+  {
+    "timestamp_s": 1798218667.9710374,
+    "utilization_pct": 85.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.75
+  },
+  {
+    "timestamp_s": 1798218668.2334747,
+    "utilization_pct": 84.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 54.27
+  },
+  {
+    "timestamp_s": 1798218668.4915817,
+    "utilization_pct": 96.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 65.89
+  },
+  {
+    "timestamp_s": 1798218668.7539694,
+    "utilization_pct": 85.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 66.77
+  },
+  {
+    "timestamp_s": 1798218669.0223112,
+    "utilization_pct": 83.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.86
+  },
+  {
+    "timestamp_s": 1798218669.2834108,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.21
+  },
+  {
+    "timestamp_s": 1798218669.5415652,
+    "utilization_pct": 86.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.17
+  },
+  {
+    "timestamp_s": 1798218669.8063,
+    "utilization_pct": 85.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.86
+  },
+  {
+    "timestamp_s": 1798218670.067048,
+    "utilization_pct": 95.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 65.93
+  },
+  {
+    "timestamp_s": 1798218670.3310566,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 71.13
+  },
+  {
+    "timestamp_s": 1798218670.5684292,
+    "utilization_pct": 80.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 73.09
+  },
+  {
+    "timestamp_s": 1798218670.8042917,
+    "utilization_pct": 83.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.48
+  },
+  {
+    "timestamp_s": 1798218671.0377874,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 72.51
+  },
+  {
+    "timestamp_s": 1798218671.273156,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.07
+  },
+  {
+    "timestamp_s": 1798218671.5054517,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.47
+  },
+  {
+    "timestamp_s": 1798218671.741231,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.15
+  },
+  {
+    "timestamp_s": 1798218671.9713929,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.12
+  },
+  {
+    "timestamp_s": 1798218672.2038577,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 65.77
+  },
+  {
+    "timestamp_s": 1798218672.4476185,
+    "utilization_pct": 87.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.35
+  },
+  {
+    "timestamp_s": 1798218672.6803734,
+    "utilization_pct": 86.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.07
+  },
+  {
+    "timestamp_s": 1798218672.9092023,
+    "utilization_pct": 93.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 65.89
+  },
+  {
+    "timestamp_s": 1798218673.1471968,
+    "utilization_pct": 95.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.1
+  },
+  {
+    "timestamp_s": 1798218673.3796952,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 71.42
+  },
+  {
+    "timestamp_s": 1798218673.6131706,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.76
+  },
+  {
+    "timestamp_s": 1798218673.8433616,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 71.37
+  },
+  {
+    "timestamp_s": 1798218674.0763817,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.0
+  },
+  {
+    "timestamp_s": 1798218674.3105671,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.72
+  },
+  {
+    "timestamp_s": 1798218674.5606806,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.72
+  },
+  {
+    "timestamp_s": 1798218674.7917774,
+    "utilization_pct": 87.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 66.86
+  },
+  {
+    "timestamp_s": 1798218675.0251374,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.72
+  },
+  {
+    "timestamp_s": 1798218675.2568226,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.82
+  },
+  {
+    "timestamp_s": 1798218675.4880407,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.38
+  },
+  {
+    "timestamp_s": 1798218675.720578,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.54
+  },
+  {
+    "timestamp_s": 1798218675.953109,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.92
+  },
+  {
+    "timestamp_s": 1798218676.1925209,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.35
+  },
+  {
+    "timestamp_s": 1798218676.4243877,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 66.96
+  },
+  {
+    "timestamp_s": 1798218676.6576636,
+    "utilization_pct": 87.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.21
+  },
+  {
+    "timestamp_s": 1798218676.889775,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.33
+  },
+  {
+    "timestamp_s": 1798218677.1234963,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 66.32
+  },
+  {
+    "timestamp_s": 1798218677.3625498,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.54
+  },
+  {
+    "timestamp_s": 1798218677.5937908,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 66.96
+  },
+  {
+    "timestamp_s": 1798218677.8254848,
+    "utilization_pct": 100.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.54
+  },
+  {
+    "timestamp_s": 1798218678.0595503,
+    "utilization_pct": 92.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.19
+  },
+  {
+    "timestamp_s": 1798218678.2948573,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.12
+  },
+  {
+    "timestamp_s": 1798218678.5293372,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.98
+  },
+  {
+    "timestamp_s": 1798218678.7640088,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.72
+  },
+  {
+    "timestamp_s": 1798218678.9966087,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.41
+  },
+  {
+    "timestamp_s": 1798218679.2359972,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.8
+  },
+  {
+    "timestamp_s": 1798218679.468411,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.84
+  },
+  {
+    "timestamp_s": 1798218679.7081132,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.13
+  },
+  {
+    "timestamp_s": 1798218679.940963,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.53
+  },
+  {
+    "timestamp_s": 1798218680.1777842,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 71.96
+  },
+  {
+    "timestamp_s": 1798218680.410281,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.44
+  },
+  {
+    "timestamp_s": 1798218680.678207,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 73.33
+  },
+  {
+    "timestamp_s": 1798218680.9377215,
+    "utilization_pct": 80.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.16
+  },
+  {
+    "timestamp_s": 1798218681.2018068,
+    "utilization_pct": 81.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 66.77
+  },
+  {
+    "timestamp_s": 1798218681.4614506,
+    "utilization_pct": 82.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 64.75
+  },
+  {
+    "timestamp_s": 1798218681.7270029,
+    "utilization_pct": 85.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.6
+  },
+  {
+    "timestamp_s": 1798218681.9880419,
+    "utilization_pct": 83.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.02
+  },
+  {
+    "timestamp_s": 1798218682.2475688,
+    "utilization_pct": 91.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 64.26
+  },
+  {
+    "timestamp_s": 1798218682.5107453,
+    "utilization_pct": 86.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.69
+  },
+  {
+    "timestamp_s": 1798218682.772458,
+    "utilization_pct": 86.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 63.67
+  },
+  {
+    "timestamp_s": 1798218683.0290732,
+    "utilization_pct": 86.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 74.02
+  },
+  {
+    "timestamp_s": 1798218683.2882173,
+    "utilization_pct": 98.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.61
+  },
+  {
+    "timestamp_s": 1798218683.549464,
+    "utilization_pct": 98.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.02
+  },
+  {
+    "timestamp_s": 1798218683.7827675,
+    "utilization_pct": 84.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.33
+  },
+  {
+    "timestamp_s": 1798218684.0261784,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.07
+  },
+  {
+    "timestamp_s": 1798218684.2618325,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.1
+  },
+  {
+    "timestamp_s": 1798218684.5012956,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.55
+  },
+  {
+    "timestamp_s": 1798218684.7331243,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.61
+  },
+  {
+    "timestamp_s": 1798218684.9651675,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.81
+  },
+  {
+    "timestamp_s": 1798218685.2044456,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.42
+  },
+  {
+    "timestamp_s": 1798218685.435788,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.1
+  },
+  {
+    "timestamp_s": 1798218685.6670508,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.1
+  },
+  {
+    "timestamp_s": 1798218685.8988523,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.86
+  },
+  {
+    "timestamp_s": 1798218686.1305985,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.31
+  },
+  {
+    "timestamp_s": 1798218686.363705,
+    "utilization_pct": 88.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.38
+  },
+  {
+    "timestamp_s": 1798218686.5982614,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.52
+  },
+  {
+    "timestamp_s": 1798218686.8301103,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.42
+  },
+  {
+    "timestamp_s": 1798218687.0627222,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.13
+  },
+  {
+    "timestamp_s": 1798218687.291114,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.06
+  },
+  {
+    "timestamp_s": 1798218687.5239942,
+    "utilization_pct": 97.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.78
+  },
+  {
+    "timestamp_s": 1798218687.756248,
+    "utilization_pct": 90.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 66.33
+  },
+  {
+    "timestamp_s": 1798218687.9889908,
+    "utilization_pct": 89.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 71.03
+  },
+  {
+    "timestamp_s": 1798218688.2206955,
+    "utilization_pct": 87.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 65.2
+  },
+  {
+    "timestamp_s": 1798218688.4547899,
+    "utilization_pct": 87.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.47
+  },
+  {
+    "timestamp_s": 1798218688.6935804,
+    "utilization_pct": 85.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 70.6
+  },
+  {
+    "timestamp_s": 1798218688.9262707,
+    "utilization_pct": 85.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.75
+  },
+  {
+    "timestamp_s": 1798218689.1605124,
+    "utilization_pct": 86.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.94
+  },
+  {
+    "timestamp_s": 1798218689.392549,
+    "utilization_pct": 85.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 67.55
+  },
+  {
+    "timestamp_s": 1798218689.6290941,
+    "utilization_pct": 86.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 69.41
+  },
+  {
+    "timestamp_s": 1798218689.866452,
+    "utilization_pct": 86.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 68.33
+  },
+  {
+    "timestamp_s": 1798218690.0961888,
+    "utilization_pct": 85.0,
+    "memory_used_mb": 2097.0,
+    "memory_total_mb": 15360.0,
+    "power_w": 56.07
+  }
+]

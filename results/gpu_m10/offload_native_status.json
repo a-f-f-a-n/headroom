@@ -1,0 +1,42 @@
+{
+  "runs": [
+    {
+      "run_id": "m10b_offload__fcfs_instrumented__s42",
+      "status": "ok",
+      "duration_s": 128.24,
+      "policy": "fcfs_offload",
+      "prefix_caching": false,
+      "kv_offloading_size": 4.0,
+      "slo_attainment_rate": 0.75,
+      "slo_goodput_tok_per_s": 180.24,
+      "output_tok_per_s": 205.95,
+      "ttft_p95_s": 20.445,
+      "e2e_p50_s": 12.3595,
+      "e2e_p95_s": 25.8325,
+      "total_preemptions": 7,
+      "recomputed_tokens_total": 7077,
+      "prefix_cache_hit_ratio": 0.0,
+      "class_jain_fairness": 0.8666,
+      "peak_kv_occupancy": 1.0
+    },
+    {
+      "run_id": "m10b_offload__pascal_phase__s42",
+      "status": "ok",
+      "duration_s": 86.88,
+      "policy": "pascal_phase_offload",
+      "prefix_caching": false,
+      "kv_offloading_size": 4.0,
+      "slo_attainment_rate": 0.7857,
+      "slo_goodput_tok_per_s": 171.85,
+      "output_tok_per_s": 205.12,
+      "ttft_p95_s": 21.3151,
+      "e2e_p50_s": 14.0875,
+      "e2e_p95_s": 25.3231,
+      "total_preemptions": 8,
+      "recomputed_tokens_total": 10594,
+      "prefix_cache_hit_ratio": 0.0,
+      "class_jain_fairness": 0.9657,
+      "peak_kv_occupancy": 1.0
+    }
+  ]
+}

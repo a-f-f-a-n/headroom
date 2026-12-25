@@ -16,6 +16,7 @@ WORKLOAD_CATEGORIES = (
     "bursty",
     "memory_constrained",
     "shared_prefix",
+    "regime_shift",
 )
 
 
@@ -146,7 +147,29 @@ def generate_workload(cfg: WorkloadConfig) -> list[RequestSpec]:
     t = 0.0
 
     for i in range(cfg.num_requests):
-        if cfg.category == "bursty":
+        regime_phase: int | None = None
+        if cfg.category == "regime_shift":
+            n1 = cfg.num_requests // 3
+            n2 = (2 * cfg.num_requests) // 3
+            if i < n1:
+                regime_phase = 1
+                t += float(rng.exponential(1.0 / 2.5))
+                wclass = WorkloadClass.INTERACTIVE
+            elif i < n2:
+                regime_phase = 2
+                t += float(rng.exponential(1.0 / 1.5))
+                wclass = WorkloadClass.REASONING if (i % 2 == 0) else WorkloadClass.LONG_CONTEXT
+            else:
+                regime_phase = 3
+                t += float(rng.exponential(1.0 / 1.8))
+                u = rng.random()
+                if u < 0.60:
+                    wclass = WorkloadClass.INTERACTIVE
+                elif u < 0.80:
+                    wclass = WorkloadClass.REASONING
+                else:
+                    wclass = WorkloadClass.LONG_CONTEXT
+        elif cfg.category == "bursty":
             # Alternating quiet windows and 5x arrival spikes.
             in_spike = (i % 20) < 10
             rate = cfg.arrival_rate_rps * (5.0 if in_spike else 0.4)
@@ -177,6 +200,9 @@ def generate_workload(cfg: WorkloadConfig) -> list[RequestSpec]:
                     else WorkloadClass.INTERACTIVE
                 )
 
-        requests.append(_build_single_request(rng, i, round(t, 6), wclass, cfg))
+        spec = _build_single_request(rng, i, round(t, 6), wclass, cfg)
+        if regime_phase is not None:
+            spec.metadata["regime_phase"] = regime_phase
+        requests.append(spec)
 
     return requests

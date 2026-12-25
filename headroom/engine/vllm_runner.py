@@ -33,6 +33,9 @@ WORKLOAD_MODES = (
     "bursty",
     "shared_prefix",
     "low_load",
+    "diverse_memory_constrained",
+    "regime_shift",
+    "natural_4b_pressure",
 )
 
 
@@ -43,6 +46,10 @@ class VLLMRunConfig:
     kv_cache_memory_bytes: int | None = None
     scheduler_cls: str | None = None
     async_scheduling: bool = False
+    enforce_eager: bool = False
+    kv_offloading_size: float | None = None
+    kv_offloading_backend: str | None = None
+    kv_transfer_config: dict[str, Any] | None = None
     max_model_len: int = 2048
     max_num_seqs: int = 32
     max_num_batched_tokens: int = 2048
@@ -80,6 +87,47 @@ def _build_prompts(cfg: VLLMRunConfig) -> list[dict[str, Any]]:
     if cfg.workload_mode not in WORKLOAD_MODES:
         raise ValueError(
             f"Unknown workload_mode {cfg.workload_mode!r}. Expected one of {WORKLOAD_MODES}."
+        )
+
+    if cfg.workload_mode == "diverse_memory_constrained":
+        from headroom.workloads.diverse_prompts import build_diverse_memory_constrained_prompts
+
+        return build_diverse_memory_constrained_prompts(
+            num_prompts=cfg.num_prompts,
+            arrival_rate_rps=cfg.arrival_rate_rps,
+            seed=cfg.seed,
+            max_tokens_interactive=cfg.max_tokens_interactive,
+            max_tokens_reasoning=cfg.max_tokens_reasoning,
+            max_tokens_long_context=cfg.max_tokens_long_context,
+            enable_thinking=cfg.enable_thinking,
+            fixed_output_length=cfg.fixed_output_length,
+        )
+
+    if cfg.workload_mode == "regime_shift":
+        from headroom.workloads.diverse_prompts import build_regime_shift_prompts
+
+        return build_regime_shift_prompts(
+            num_prompts=cfg.num_prompts,
+            seed=cfg.seed,
+            max_tokens_interactive=cfg.max_tokens_interactive,
+            max_tokens_reasoning=cfg.max_tokens_reasoning,
+            max_tokens_long_context=cfg.max_tokens_long_context,
+            enable_thinking=cfg.enable_thinking,
+            fixed_output_length=cfg.fixed_output_length,
+        )
+
+    if cfg.workload_mode == "natural_4b_pressure":
+        from headroom.workloads.diverse_prompts import build_natural_4b_pressure_prompts
+
+        return build_natural_4b_pressure_prompts(
+            num_prompts=cfg.num_prompts,
+            arrival_rate_rps=cfg.arrival_rate_rps,
+            seed=cfg.seed,
+            max_tokens_interactive=cfg.max_tokens_interactive,
+            max_tokens_reasoning=cfg.max_tokens_reasoning,
+            max_tokens_long_context=cfg.max_tokens_long_context,
+            enable_thinking=cfg.enable_thinking,
+            fixed_output_length=cfg.fixed_output_length,
         )
 
     rng = random.Random(cfg.seed)
@@ -358,7 +406,7 @@ def _build_engine_args_kwargs(cfg: VLLMRunConfig, async_engine_args_cls: Any) ->
         "max_num_batched_tokens": cfg.max_num_batched_tokens,
         "enable_prefix_caching": cfg.enable_prefix_caching,
         "seed": cfg.seed,
-        "enforce_eager": False,
+        "enforce_eager": cfg.enforce_eager,
     }
     if cfg.kv_cache_memory_bytes is not None:
         if "kv_cache_memory_bytes" in field_names:
@@ -369,6 +417,14 @@ def _build_engine_args_kwargs(cfg: VLLMRunConfig, async_engine_args_cls: Any) ->
         kwargs["scheduler_cls"] = cfg.scheduler_cls
     if "async_scheduling" in field_names:
         kwargs["async_scheduling"] = cfg.async_scheduling
+    if cfg.kv_offloading_size is not None and "kv_offloading_size" in field_names:
+        kwargs["kv_offloading_size"] = cfg.kv_offloading_size
+    if cfg.kv_offloading_backend is not None and "kv_offloading_backend" in field_names:
+        kwargs["kv_offloading_backend"] = cfg.kv_offloading_backend
+    if cfg.kv_transfer_config is not None and "kv_transfer_config" in field_names:
+        from vllm.config import KVTransferConfig
+
+        kwargs["kv_transfer_config"] = KVTransferConfig(**cfg.kv_transfer_config)
     return {k: v for k, v in kwargs.items() if k in field_names}
 
 
@@ -518,6 +574,8 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
                         "enable_thinking": item["enable_thinking"],
                         "completed_thinking": completed_thinking,
                         "prefix_group_id": item.get("prefix_group_id"),
+                        "regime_phase": item.get("regime_phase"),
+                        "prompt_features": item.get("prompt_features"),
                         "think_end_token_id": think_end_id,
                         "output_preview": final_text[:120],
                     },

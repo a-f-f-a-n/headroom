@@ -1,0 +1,12 @@
+{
+  "util": 0.88,
+  "eager": false,
+  "init": {
+    "event": "init",
+    "time_s": 0.0,
+    "policy": "fcfs_instrumented",
+    "total_blocks": 512,
+    "block_size": 64,
+    "enable_prefix_caching": false
+  }
+}
