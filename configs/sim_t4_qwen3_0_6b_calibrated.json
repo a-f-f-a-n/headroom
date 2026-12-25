@@ -8,9 +8,9 @@
   "max_num_seqs": 32,
   "max_num_batched_tokens": 2048,
   "enable_prefix_caching": true,
-  "step_overhead_s": 0.020406,
-  "prefill_ms_per_token": 3.88515,
-  "decode_ms_per_token": 9.70655,
+  "step_overhead_s": 0.0005,
+  "prefill_ms_per_token": 0.25445,
+  "decode_ms_per_token": 10.52671,
   "attn_ms_per_1k_kv_tokens": 0.08,
   "pd_interference_s_per_prefill_tok": 1.2e-05,
   "preemption_overhead_s": 0.001

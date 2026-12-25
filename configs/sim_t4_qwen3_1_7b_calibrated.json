@@ -1,0 +1,17 @@
+{
+  "name": "t4_qwen3_1_7b_calibrated",
+  "model_name": "Qwen/Qwen3-1.7B",
+  "gpu_name": "Tesla T4 (15360 MiB)",
+  "calibrated": true,
+  "total_kv_blocks": 724,
+  "block_size_tokens": 64,
+  "max_num_seqs": 32,
+  "max_num_batched_tokens": 2048,
+  "enable_prefix_caching": true,
+  "step_overhead_s": 0.0005,
+  "prefill_ms_per_token": 0.35952,
+  "decode_ms_per_token": 19.97127,
+  "attn_ms_per_1k_kv_tokens": 0.08,
+  "pd_interference_s_per_prefill_tok": 1.2e-05,
+  "preemption_overhead_s": 0.001
+}

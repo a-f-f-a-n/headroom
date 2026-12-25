@@ -24,6 +24,7 @@ class CalibrationResult:
 def fit_cost_model_from_records(
     records: list[RequestRecord],
     base_config: SimulatorConfig,
+    drop_first_if_outlier: bool = True,
 ) -> CalibrationResult:
     """Fit simple linear prefill/decode parameters using non-negative least squares.
 
@@ -32,8 +33,9 @@ def fit_cost_model_from_records(
     - ``prefill_ms_per_token``
     - ``decode_ms_per_token``
 
-    Clearly documents that this is a first-order single-request/low-concurrency
-    calibration when fitted from isolated baseline runs.
+    When ``drop_first_if_outlier`` is True and at least 6 valid records exist,
+    drops the first record only if its TTFT exceeds ``3.0 * median(ttft)`` to
+    prevent a cold-start Triton JIT spike from skewing the linear intercept.
     """
     valid = [
         r
@@ -43,6 +45,10 @@ def fit_cost_model_from_records(
         and r.e2e_latency_s is not None
         and r.output_tokens >= 2
     ]
+    if drop_first_if_outlier and len(valid) >= 6:
+        med_ttft = float(np.median([r.ttft_s for r in valid]))
+        if valid[0].ttft_s > 3.0 * max(1e-4, med_ttft):
+            valid = valid[1:]
     if len(valid) < 3:
         raise ValueError(f"Need at least 3 valid completed records to calibrate, got {len(valid)}")
 

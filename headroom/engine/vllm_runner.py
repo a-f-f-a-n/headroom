@@ -1,15 +1,22 @@
-"""Unmodified vLLM baseline runner for real GPU experiments (e.g., Colab L4/T4).
+"""vLLM benchmark runner for real GPU experiments (e.g., Colab L4/T4).
 
 Supports:
-- Streaming async token timing (TTFT, TTFAT for Qwen3 ``</think>`` reasoning models, ITL, E2E)
+- Streaming async token timing (TTFT, TTFAT via Qwen3 ``</think>`` token ID, ITL, E2E)
+- Isolated sequential calibration, heterogeneous, memory-constrained, bursty,
+  shared-prefix, and low-load workload modes
+- Optional custom ``scheduler_cls``, explicit ``kv_cache_memory_bytes``, and
+  scheduler trace JSONL ingestion for real preemption & KV-occupancy metrics
 - Background ``nvidia-smi`` GPU utilization & memory sampling
-- Reproducible prompt generation and structured JSONL output
+- Reproducible prompt generation and structured JSONL/JSON output
 """
 
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
+import random
+import re
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -19,21 +26,38 @@ from headroom.metrics.collector import compute_metrics, save_records_jsonl
 from headroom.profiling.gpu_monitor import GpuMonitor
 from headroom.types import RequestRecord
 
+WORKLOAD_MODES = (
+    "calibration",
+    "heterogeneous",
+    "memory_constrained",
+    "bursty",
+    "shared_prefix",
+    "low_load",
+)
+
 
 @dataclass
 class VLLMRunConfig:
     model: str = "Qwen/Qwen3-0.6B"
     gpu_memory_utilization: float = 0.80
+    kv_cache_memory_bytes: int | None = None
+    scheduler_cls: str | None = None
+    async_scheduling: bool = False
     max_model_len: int = 2048
     max_num_seqs: int = 32
     max_num_batched_tokens: int = 2048
     enable_prefix_caching: bool = True
     dtype: str = "auto"
+    workload_mode: str = "heterogeneous"
+    policy_label: str = "vllm_default_fcfs"
+    trace_path: str | None = None
+    fixed_output_length: bool = False
     num_prompts: int = 24
     arrival_rate_rps: float = 1.5
     max_tokens_interactive: int = 96
-    max_tokens_reasoning: int = 384
-    reasoning_fraction: float = 0.35
+    max_tokens_reasoning: int = 768
+    max_tokens_long_context: int = 256
+    reasoning_fraction: float = 0.40
     enable_thinking: bool = True
     seed: int = 42
     output_dir: str = "results/gpu_baseline"
@@ -42,10 +66,24 @@ class VLLMRunConfig:
         return asdict(self)
 
 
+def _repeat_to_approx_words(base_text: str, target_words: int) -> str:
+    words = base_text.split()
+    out: list[str] = []
+    idx = 0
+    while len(out) < target_words:
+        out.append(words[idx % len(words)])
+        idx += 1
+    return " ".join(out)
+
+
 def _build_prompts(cfg: VLLMRunConfig) -> list[dict[str, Any]]:
-    import random
+    if cfg.workload_mode not in WORKLOAD_MODES:
+        raise ValueError(
+            f"Unknown workload_mode {cfg.workload_mode!r}. Expected one of {WORKLOAD_MODES}."
+        )
 
     rng = random.Random(cfg.seed)
+
     interactive_pool = [
         "Explain the difference between a process and a thread in three concise sentences.",
         "What is PagedAttention in LLM serving? Answer briefly.",
@@ -54,32 +92,284 @@ def _build_prompts(cfg: VLLMRunConfig) -> list[dict[str, Any]]:
         "In one paragraph, explain continuous batching versus static batching.",
     ]
     reasoning_pool = [
-        "A server has 100 KV blocks. Request A uses 35 blocks and Request B uses 40 blocks. "
-        "Two new requests arrive needing 20 and 15 blocks respectively. Step through what happens "
-        "with and without a 10% safety reserve, and explain which policy avoids preemption.",
-        "Calculate the total BF16 KV cache bytes for a single 4096-token sequence on a model with "
-        "28 layers, 8 KV heads, and head dimension 128. Show every multiplication step clearly.",
+        "What is 17 * 24 + 13? Verify your arithmetic once and give only the final number.",
+        "A server has 100 KV blocks; A uses 35 and B uses 40. Two new requests need 20 and 15 blocks. "
+        "State briefly which fits without preemption with a 10% safety reserve.",
+        "A tank fills at 6 L/min and leaks at 2 L/min. How many minutes to fill 48 L starting empty? "
+        "Double-check and conclude concisely.",
         "Compare Earliest Deadline First (EDF) and Least Slack Time First (LSTF) on two requests: "
         "R1 has deadline 5s and estimated remaining work 4.5s; R2 has deadline 4s and estimated "
         "remaining work 0.5s. Which finishes both if scheduled first? Reason step by step.",
     ]
+    long_doc_base = (
+        "Distributed LLM inference systems separate request queuing, admission control, KV cache "
+        "block allocation, chunked prefill batching, decode scheduling, and preemption recovery. "
+        "PagedAttention maps logical sequence blocks onto non-contiguous physical GPU memory pages "
+        "so variable-length sequences share a unified pool without contiguous fragmentation. "
+        "Under mixed interactive and chain-of-thought workloads, long decode traces steadily consume "
+        "physical blocks and can trigger cascading recomputation preemptions if admission is blind. "
+    )
+    prefix_docs = [
+        f"System Document {k}: " + _repeat_to_approx_words(f"[Topic {k}] " + long_doc_base, 360)
+        for k in range(4)
+    ]
+    prefix_questions = [
+        "Based on the document, state in two sentences why PagedAttention avoids fragmentation.",
+        "List two mechanisms from the document that interact under memory pressure.",
+        "Summarize the core tradeoff described between admission control and preemption.",
+        "Why do long chain-of-thought requests amplify KV cache pressure? Answer concisely.",
+    ]
+
     prompts: list[dict[str, Any]] = []
+
+    if cfg.workload_mode == "calibration":
+        # 12 sequential points spanning prompt lengths & output lengths (zero concurrency)
+        specs = [
+            (64, 32), (64, 64), (64, 128),
+            (192, 32), (192, 128),
+            (384, 32), (384, 128),
+            (768, 64), (768, 128),
+            (1280, 32), (1280, 64), (1280, 256),
+        ]
+        for i, (prompt_tokens_approx, out_toks) in enumerate(specs):
+            target_words = max(16, int(prompt_tokens_approx * 0.72))
+            text = (
+                f"Calibration sample {i}. Read this passage and summarize key systems points.\n"
+                + _repeat_to_approx_words(long_doc_base, target_words)
+            )
+            prompts.append(
+                {
+                    "request_id": f"cal-{i:04d}",
+                    "arrival_time_s": 0.0,
+                    "workload_class": "interactive",
+                    "prompt": text,
+                    "max_tokens": out_toks,
+                    "enable_thinking": False,
+                    "ignore_eos": True,
+                    "prefix_group_id": None,
+                }
+            )
+        return prompts
+
     t = 0.0
     for i in range(cfg.num_prompts):
-        t += rng.expovariate(cfg.arrival_rate_rps)
+        if cfg.workload_mode == "bursty":
+            in_spike = (i % 12) < 6
+            rate = cfg.arrival_rate_rps * (4.0 if in_spike else 0.4)
+            t += rng.expovariate(max(0.05, rate))
+        elif cfg.workload_mode == "low_load":
+            t += rng.expovariate(0.7)
+        else:
+            t += rng.expovariate(max(0.05, cfg.arrival_rate_rps))
+
+        if cfg.workload_mode == "shared_prefix":
+            g = i % len(prefix_docs)
+            q = rng.choice(prefix_questions)
+            prompts.append(
+                {
+                    "request_id": f"pfx-{i:04d}",
+                    "arrival_time_s": round(t, 4),
+                    "workload_class": "shared_prefix",
+                    "prompt": f"{prefix_docs[g]}\n\nQuestion ({i}): {q}",
+                    "max_tokens": cfg.max_tokens_interactive,
+                    "enable_thinking": False,
+                    "ignore_eos": cfg.fixed_output_length,
+                    "prefix_group_id": f"prefix-{g}",
+                }
+            )
+            continue
+
+        if cfg.workload_mode == "memory_constrained":
+            u = rng.random()
+            if u < 0.45:
+                target_words = rng.randint(420, 650)
+                text = (
+                    f"Request {i} context:\n"
+                    + _repeat_to_approx_words(f"[Doc-{i}] " + long_doc_base, target_words)
+                    + "\n\nSummarize the scheduling implications in detail."
+                )
+                prompts.append(
+                    {
+                        "request_id": f"lng-{i:04d}",
+                        "arrival_time_s": round(t, 4),
+                        "workload_class": "long_context",
+                        "prompt": text,
+                        "max_tokens": cfg.max_tokens_long_context,
+                        "enable_thinking": False,
+                        "ignore_eos": cfg.fixed_output_length,
+                        "prefix_group_id": None,
+                    }
+                )
+            elif u < 0.80:
+                text = f"[Case {i}] " + rng.choice(reasoning_pool)
+                prompts.append(
+                    {
+                        "request_id": f"rea-{i:04d}",
+                        "arrival_time_s": round(t, 4),
+                        "workload_class": "reasoning",
+                        "prompt": text,
+                        "max_tokens": cfg.max_tokens_reasoning,
+                        "enable_thinking": cfg.enable_thinking,
+                        "ignore_eos": cfg.fixed_output_length,
+                        "prefix_group_id": None,
+                    }
+                )
+            else:
+                text = f"[Q{i}] " + rng.choice(interactive_pool)
+                prompts.append(
+                    {
+                        "request_id": f"int-{i:04d}",
+                        "arrival_time_s": round(t, 4),
+                        "workload_class": "interactive",
+                        "prompt": text,
+                        "max_tokens": cfg.max_tokens_interactive,
+                        "enable_thinking": False,
+                        "ignore_eos": cfg.fixed_output_length,
+                        "prefix_group_id": None,
+                    }
+                )
+            continue
+
+        # heterogeneous, bursty, low_load
         is_reasoning = rng.random() < cfg.reasoning_fraction
-        text = rng.choice(reasoning_pool if is_reasoning else interactive_pool)
+        text = f"[ID-{i}] " + rng.choice(reasoning_pool if is_reasoning else interactive_pool)
         prompts.append(
             {
-                "request_id": f"gpu-{i:04d}",
+                "request_id": f"{'rea' if is_reasoning else 'int'}-{i:04d}",
                 "arrival_time_s": round(t, 4),
                 "workload_class": "reasoning" if is_reasoning else "interactive",
                 "prompt": text,
-                "max_tokens": cfg.max_tokens_reasoning if is_reasoning else cfg.max_tokens_interactive,
+                "max_tokens": (
+                    cfg.max_tokens_reasoning if is_reasoning else cfg.max_tokens_interactive
+                ),
                 "enable_thinking": is_reasoning and cfg.enable_thinking,
+                "ignore_eos": cfg.fixed_output_length,
+                "prefix_group_id": None,
             }
         )
+
     return prompts
+
+
+def _slo_for_class(wclass: str) -> tuple[float, float | None, float, float]:
+    """Return (ttft_slo_s, ttfat_slo_s, tpot_slo_s, e2e_slo_s)."""
+    if wclass == "reasoning":
+        return (1.5, 18.0, 0.06, 28.0)
+    if wclass == "long_context":
+        return (2.5, 2.5, 0.06, 22.0)
+    if wclass == "shared_prefix":
+        return (1.0, 1.0, 0.05, 7.0)
+    return (0.6, 0.6, 0.05, 5.0)
+
+
+_VLLM_SUFFIX_RE = re.compile(r"-[0-9a-f]{8}$")
+
+
+def _normalize_vllm_req_id(rid: str) -> str:
+    """Strip vLLM EngineCore's appended ``-<8-hex>`` suffix if present."""
+    return _VLLM_SUFFIX_RE.sub("", rid)
+
+
+def _ingest_trace(trace_path: str | Path | None) -> dict[str, Any]:
+    """Parse optional scheduler trace JSONL for real preemptions & KV occupancy."""
+    empty: dict[str, Any] = {
+        "has_trace": False,
+        "per_request_preemptions": {},
+        "per_request_recomputed": {},
+        "per_request_cached": {},
+        "peak_kv_occupancy": None,
+        "mean_kv_occupancy": None,
+        "scheduler_overhead_ms": None,
+        "num_trace_steps": 0,
+        "num_trace_preemptions": 0,
+    }
+    if not trace_path:
+        return empty
+    p = Path(trace_path)
+    if not p.exists():
+        return empty
+
+    preemptions: dict[str, int] = {}
+    recomputed: dict[str, int] = {}
+    cached: dict[str, int] = {}
+    kv_usages: list[float] = []
+    sched_overhead_s = 0.0
+    num_preempt_events = 0
+    seen_real_admit = False
+
+    with p.open("r", encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                ev = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            etype = ev.get("event")
+            raw_rid = ev.get("request_id")
+            norm_rid = _normalize_vllm_req_id(str(raw_rid)) if raw_rid else ""
+            if etype == "step":
+                if not seen_real_admit:
+                    continue
+                if ev.get("kv_usage") is not None:
+                    kv_usages.append(float(ev["kv_usage"]))
+                if ev.get("overhead_s") is not None:
+                    sched_overhead_s += float(ev["overhead_s"])
+            elif etype == "preempt":
+                if norm_rid.startswith("warmup-"):
+                    continue
+                if norm_rid:
+                    preemptions[norm_rid] = preemptions.get(norm_rid, 0) + 1
+                    recomputed[norm_rid] = recomputed.get(norm_rid, 0) + int(
+                        ev.get("recomputed_tokens", 0)
+                    )
+                num_preempt_events += 1
+            elif etype == "admit":
+                if norm_rid.startswith("warmup-"):
+                    continue
+                if norm_rid:
+                    seen_real_admit = True
+                    if ev.get("cached_tokens"):
+                        cached[norm_rid] = max(cached.get(norm_rid, 0), int(ev["cached_tokens"]))
+
+    return {
+        "has_trace": True,
+        "per_request_preemptions": preemptions,
+        "per_request_recomputed": recomputed,
+        "per_request_cached": cached,
+        "peak_kv_occupancy": max(kv_usages) if kv_usages else None,
+        "mean_kv_occupancy": (sum(kv_usages) / len(kv_usages)) if kv_usages else None,
+        "scheduler_overhead_ms": sched_overhead_s * 1000.0 if kv_usages else None,
+        "num_trace_steps": len(kv_usages),
+        "num_trace_preemptions": num_preempt_events,
+    }
+
+
+def _build_engine_args_kwargs(cfg: VLLMRunConfig, async_engine_args_cls: Any) -> dict[str, Any]:
+    """Safely filter optional engine args supported by the installed vLLM version."""
+    field_names = {f.name for f in dataclasses.fields(async_engine_args_cls)}
+    kwargs: dict[str, Any] = {
+        "model": cfg.model,
+        "dtype": cfg.dtype,
+        "gpu_memory_utilization": cfg.gpu_memory_utilization,
+        "max_model_len": cfg.max_model_len,
+        "max_num_seqs": cfg.max_num_seqs,
+        "max_num_batched_tokens": cfg.max_num_batched_tokens,
+        "enable_prefix_caching": cfg.enable_prefix_caching,
+        "seed": cfg.seed,
+        "enforce_eager": False,
+    }
+    if cfg.kv_cache_memory_bytes is not None:
+        if "kv_cache_memory_bytes" in field_names:
+            kwargs["kv_cache_memory_bytes"] = cfg.kv_cache_memory_bytes
+        elif "kv_cache_memory" in field_names:
+            kwargs["kv_cache_memory"] = cfg.kv_cache_memory_bytes
+    if cfg.scheduler_cls is not None and "scheduler_cls" in field_names:
+        kwargs["scheduler_cls"] = cfg.scheduler_cls
+    if "async_scheduling" in field_names:
+        kwargs["async_scheduling"] = cfg.async_scheduling
+    return {k: v for k, v in kwargs.items() if k in field_names}
 
 
 async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
@@ -93,25 +383,33 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     tokenizer = AutoTokenizer.from_pretrained(cfg.model)
+    think_end_id = tokenizer.convert_tokens_to_ids("</think>")
+    if not isinstance(think_end_id, int) or think_end_id < 0:
+        think_end_id = None
+
+    # Calibration disables prefix caching so every prompt is fully prefilled.
+    if cfg.workload_mode == "calibration":
+        cfg.enable_prefix_caching = False
+
     prompts = _build_prompts(cfg)
 
-    engine_args = AsyncEngineArgs(
-        model=cfg.model,
-        dtype=cfg.dtype,
-        gpu_memory_utilization=cfg.gpu_memory_utilization,
-        max_model_len=cfg.max_model_len,
-        max_num_seqs=cfg.max_num_seqs,
-        max_num_batched_tokens=cfg.max_num_batched_tokens,
-        enable_prefix_caching=cfg.enable_prefix_caching,
-        seed=cfg.seed,
-        enforce_eager=False,
-    )
+    engine_kwargs = _build_engine_args_kwargs(cfg, AsyncEngineArgs)
+    engine_args = AsyncEngineArgs(**engine_kwargs)
     engine = AsyncLLMEngine.from_engine_args(engine_args)
 
-    # Warm-up (excluded from metrics)
-    warmup_sp = SamplingParams(temperature=0.0, max_tokens=16)
-    async for _ in engine.generate("Warmup: hello.", warmup_sp, request_id="warmup-0"):
-        pass
+    # Warm-up across prompt lengths to compile Triton unified-attention shapes before timing.
+    warmup_base = (
+        "Warmup text covering attention shapes for continuous batching and paged KV cache. "
+    )
+    warmup_lengths = [32, 128, 384, 512]
+    warmup_sp = SamplingParams(temperature=0.0, max_tokens=32)
+
+    async def _warmup_one(idx: int, target_words: int) -> None:
+        text = _repeat_to_approx_words(warmup_base, target_words)
+        async for _ in engine.generate(text, warmup_sp, request_id=f"warmup-{idx}"):
+            pass
+
+    await asyncio.gather(*(_warmup_one(i, w) for i, w in enumerate(warmup_lengths)))
 
     monitor = GpuMonitor(interval_s=0.2)
     monitor.start()
@@ -119,59 +417,82 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
 
     records: list[RequestRecord] = []
 
-    async def handle_one(item: dict[str, Any]) -> None:
-        delay = item["arrival_time_s"]
-        if delay > 0:
-            await asyncio.sleep(delay)
-
-        messages = [{"role": "user", "content": item["prompt"]}]
+    def _render_prompt(prompt_text: str, enable_thinking: bool) -> str:
+        messages = [{"role": "user", "content": prompt_text}]
         try:
-            rendered = tokenizer.apply_chat_template(
+            return tokenizer.apply_chat_template(
                 messages,
                 tokenize=False,
                 add_generation_prompt=True,
-                enable_thinking=item["enable_thinking"],
+                enable_thinking=enable_thinking,
             )
         except TypeError:
-            rendered = tokenizer.apply_chat_template(
+            return tokenizer.apply_chat_template(
                 messages, tokenize=False, add_generation_prompt=True
             )
 
+    async def handle_one(item: dict[str, Any]) -> None:
+        delay = item["arrival_time_s"]
+        if delay > 0 and cfg.workload_mode != "calibration":
+            await asyncio.sleep(delay)
+
+        rendered = _render_prompt(item["prompt"], item["enable_thinking"])
         prompt_tok_len = len(tokenizer.encode(rendered, add_special_tokens=False))
         sp = SamplingParams(
             temperature=0.0,
             max_tokens=item["max_tokens"],
+            ignore_eos=item.get("ignore_eos", False),
         )
+        ttft_slo, ttfat_slo, tpot_slo, e2e_slo = _slo_for_class(item["workload_class"])
 
         arr = time.perf_counter() - t_start
         first_tok: float | None = None
         first_ans: float | None = None
+        saw_think_end_tok = not item["enable_thinking"]
+        think_end_idx: int | None = None
         tok_times: list[float] = []
         last_len = 0
-        saw_think_end = not item["enable_thinking"]
+        final_token_ids: list[int] = []
         final_text = ""
 
         try:
             async for output in engine.generate(rendered, sp, request_id=item["request_id"]):
                 now = time.perf_counter() - t_start
                 out = output.outputs[0]
+                token_ids = list(out.token_ids)
+                cur_len = len(token_ids)
+                final_token_ids = token_ids
                 final_text = out.text
-                cur_len = len(out.token_ids)
                 if cur_len > last_len:
                     if first_tok is None:
                         first_tok = now
                     tok_times.extend([now] * (cur_len - last_len))
                     last_len = cur_len
-                if not saw_think_end and "</think>" in final_text:
-                    saw_think_end = True
+                if not saw_think_end_tok and think_end_id is not None and think_end_id in token_ids:
+                    saw_think_end_tok = True
+                    think_end_idx = token_ids.index(think_end_id)
+                    if cur_len > think_end_idx + 1:
+                        first_ans = now
+                elif saw_think_end_tok and item["enable_thinking"] and first_ans is None and think_end_idx is not None and cur_len > think_end_idx + 1:
                     first_ans = now
+
             comp = time.perf_counter() - t_start
-            if first_ans is None:
-                first_ans = first_tok
+            completed_thinking: bool | None = None
             reasoning_toks = 0
-            if "</think>" in final_text:
-                r_part = final_text.split("</think>", 1)[0]
-                reasoning_toks = len(tokenizer.encode(r_part, add_special_tokens=False))
+            if item["enable_thinking"]:
+                if think_end_id is not None and think_end_id in final_token_ids:
+                    idx_end = final_token_ids.index(think_end_id)
+                    reasoning_toks = idx_end + 1
+                    completed_thinking = True
+                    if first_ans is None:
+                        first_ans = comp
+                else:
+                    reasoning_toks = len(final_token_ids)
+                    completed_thinking = False
+                    first_ans = None
+            else:
+                first_ans = first_tok
+
             records.append(
                 RequestRecord(
                     request_id=item["request_id"],
@@ -183,15 +504,23 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
                     reasoning_tokens=reasoning_toks,
                     first_scheduled_time_s=first_tok,
                     first_token_time_s=first_tok,
-                    first_answer_token_time_s=first_ans,
+                    first_answer_token_time_s=first_ans if first_ans is not None else first_tok,
                     completion_time_s=comp,
                     token_timestamps_s=tok_times,
-                    ttft_slo_s=1.5 if item["workload_class"] == "reasoning" else 0.6,
-                    tpot_slo_s=0.06,
-                    e2e_slo_s=28.0 if item["workload_class"] == "reasoning" else 6.0,
+                    ttft_slo_s=ttft_slo,
+                    ttfat_slo_s=ttfat_slo,
+                    tpot_slo_s=tpot_slo,
+                    e2e_slo_s=e2e_slo,
                     status="completed",
                     is_simulated=False,
-                    policy_name="vllm_default_fcfs",
+                    policy_name=cfg.policy_label,
+                    metadata={
+                        "enable_thinking": item["enable_thinking"],
+                        "completed_thinking": completed_thinking,
+                        "prefix_group_id": item.get("prefix_group_id"),
+                        "think_end_token_id": think_end_id,
+                        "output_preview": final_text[:120],
+                    },
                 )
             )
         except Exception as exc:
@@ -208,30 +537,57 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
                     first_token_time_s=first_tok,
                     first_answer_token_time_s=first_ans,
                     completion_time_s=time.perf_counter() - t_start,
+                    ttft_slo_s=ttft_slo,
+                    ttfat_slo_s=ttfat_slo,
+                    tpot_slo_s=tpot_slo,
+                    e2e_slo_s=e2e_slo,
                     status="failed",
                     error=str(exc),
                     is_simulated=False,
-                    policy_name="vllm_default_fcfs",
+                    policy_name=cfg.policy_label,
                 )
             )
 
-    await asyncio.gather(*(handle_one(p) for p in prompts))
+    if cfg.workload_mode == "calibration":
+        for p in prompts:
+            await handle_one(p)
+    else:
+        await asyncio.gather(*(handle_one(p) for p in prompts))
+
     makespan = time.perf_counter() - t_start
     monitor.stop()
+
+    # Merge optional scheduler trace data (preemptions, recompute, KV occupancy)
+    trace_info = _ingest_trace(cfg.trace_path)
+    if trace_info["has_trace"]:
+        for r in records:
+            r.num_preemptions = trace_info["per_request_preemptions"].get(r.request_id, 0)
+            r.recomputed_tokens = trace_info["per_request_recomputed"].get(r.request_id, 0)
+            r.cached_prefix_tokens = trace_info["per_request_cached"].get(r.request_id, 0)
 
     records.sort(key=lambda r: (r.arrival_time_s, r.request_id))
     save_records_jsonl(records, out_dir / "records.jsonl")
     summary = compute_metrics(
         records=records,
-        policy_name="vllm_default_fcfs",
-        workload=f"gpu_{cfg.model.split('/')[-1]}",
+        policy_name=cfg.policy_label,
+        workload=f"{cfg.workload_mode}_{cfg.model.split('/')[-1]}_s{cfg.seed}",
         is_simulated=False,
         makespan_s=makespan,
+        peak_kv_occupancy=trace_info["peak_kv_occupancy"],
+        mean_kv_occupancy=trace_info["mean_kv_occupancy"],
+        scheduler_overhead_ms=trace_info["scheduler_overhead_ms"],
     )
     payload = {
         "vllm_version": getattr(vllm, "__version__", "unknown"),
+        "think_end_token_id": think_end_id,
+        "engine_args_passed": engine_kwargs,
         "config": cfg.to_dict(),
         "gpu": monitor.summary(),
+        "trace": {
+            "has_trace": trace_info["has_trace"],
+            "num_trace_steps": trace_info["num_trace_steps"],
+            "num_trace_preemptions": trace_info["num_trace_preemptions"],
+        },
         "metrics": summary.to_dict(),
     }
     (out_dir / "summary.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
@@ -240,5 +596,5 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
 
 
 def run_vllm_baseline(cfg: VLLMRunConfig) -> dict[str, Any]:
-    """Run the unmodified vLLM AsyncLLMEngine baseline and save raw + summary JSON."""
+    """Run the vLLM AsyncLLMEngine benchmark and save raw + summary artifacts."""
     return asyncio.run(_run_async(cfg))
