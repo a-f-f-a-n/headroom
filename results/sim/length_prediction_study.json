@@ -1,0 +1,650 @@
+{
+  "is_simulated": true,
+  "sim_config": "t4_qwen3_0_6b_calibrated_roofline_62blk",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "real_trace_cv": {
+    "num_dedup_samples": 308,
+    "n_folds": 5,
+    "mae_tokens": 30.65,
+    "median_ae_tokens": 26.26,
+    "r2_log_space": 0.9288,
+    "spearman_rho": 0.9112,
+    "mean_pred_latency_us": 0.73
+  },
+  "workloads": {
+    "memory_constrained": [
+      {
+        "label": "fcfs",
+        "oracle": false,
+        "synthetic_noise_sweep": false,
+        "noise_sigma": null,
+        "slo_attainment": {
+          "mean": 0.2167,
+          "std": 0.0279
+        },
+        "goodput_tok_s": {
+          "mean": 31.176,
+          "std": 7.0902
+        },
+        "preemptions": {
+          "mean": 298.6,
+          "std": 19.6835
+        },
+        "jains_fairness": {
+          "mean": 0.8865,
+          "std": 0.0566
+        },
+        "ttft_p95_s": {
+          "mean": 106.7633,
+          "std": 11.4056
+        }
+      },
+      {
+        "label": "nested_wait",
+        "oracle": false,
+        "synthetic_noise_sweep": false,
+        "noise_sigma": null,
+        "slo_attainment": {
+          "mean": 0.3867,
+          "std": 0.04
+        },
+        "goodput_tok_s": {
+          "mean": 72.342,
+          "std": 14.5968
+        },
+        "preemptions": {
+          "mean": 15.2,
+          "std": 3.6
+        },
+        "jains_fairness": {
+          "mean": 0.7476,
+          "std": 0.0721
+        },
+        "ttft_p95_s": {
+          "mean": 88.5,
+          "std": 5.4447
+        }
+      },
+      {
+        "label": "headroom_adaptive_v2_ewma",
+        "oracle": false,
+        "synthetic_noise_sweep": false,
+        "noise_sigma": null,
+        "slo_attainment": {
+          "mean": 0.3633,
+          "std": 0.0414
+        },
+        "goodput_tok_s": {
+          "mean": 62.674,
+          "std": 12.6457
+        },
+        "preemptions": {
+          "mean": 42.6,
+          "std": 9.5205
+        },
+        "jains_fairness": {
+          "mean": 0.6209,
+          "std": 0.0545
+        },
+        "ttft_p95_s": {
+          "mean": 106.4668,
+          "std": 7.4124
+        }
+      },
+      {
+        "label": "headroom_adaptive_v2_ridge",
+        "oracle": false,
+        "synthetic_noise_sweep": false,
+        "noise_sigma": null,
+        "slo_attainment": {
+          "mean": 0.3633,
+          "std": 0.0499
+        },
+        "goodput_tok_s": {
+          "mean": 61.642,
+          "std": 12.2368
+        },
+        "preemptions": {
+          "mean": 45.0,
+          "std": 13.842
+        },
+        "jains_fairness": {
+          "mean": 0.5936,
+          "std": 0.0334
+        },
+        "ttft_p95_s": {
+          "mean": 112.0883,
+          "std": 9.804
+        }
+      },
+      {
+        "label": "v2_noisy_sigma_0.00",
+        "oracle": true,
+        "synthetic_noise_sweep": true,
+        "noise_sigma": 0.0,
+        "slo_attainment": {
+          "mean": 0.3633,
+          "std": 0.0618
+        },
+        "goodput_tok_s": {
+          "mean": 65.036,
+          "std": 12.9466
+        },
+        "preemptions": {
+          "mean": 44.8,
+          "std": 7.9347
+        },
+        "jains_fairness": {
+          "mean": 0.6368,
+          "std": 0.0309
+        },
+        "ttft_p95_s": {
+          "mean": 106.1777,
+          "std": 7.0749
+        }
+      },
+      {
+        "label": "v2_noisy_sigma_0.25",
+        "oracle": false,
+        "synthetic_noise_sweep": true,
+        "noise_sigma": 0.25,
+        "slo_attainment": {
+          "mean": 0.3567,
+          "std": 0.043
+        },
+        "goodput_tok_s": {
+          "mean": 64.05,
+          "std": 12.1925
+        },
+        "preemptions": {
+          "mean": 42.8,
+          "std": 7.1106
+        },
+        "jains_fairness": {
+          "mean": 0.6317,
+          "std": 0.0199
+        },
+        "ttft_p95_s": {
+          "mean": 107.4808,
+          "std": 8.2688
+        }
+      },
+      {
+        "label": "v2_noisy_sigma_0.50",
+        "oracle": false,
+        "synthetic_noise_sweep": true,
+        "noise_sigma": 0.5,
+        "slo_attainment": {
+          "mean": 0.3567,
+          "std": 0.02
+        },
+        "goodput_tok_s": {
+          "mean": 66.516,
+          "std": 9.76
+        },
+        "preemptions": {
+          "mean": 43.0,
+          "std": 10.6583
+        },
+        "jains_fairness": {
+          "mean": 0.6538,
+          "std": 0.035
+        },
+        "ttft_p95_s": {
+          "mean": 104.7938,
+          "std": 9.279
+        }
+      },
+      {
+        "label": "v2_noisy_sigma_0.75",
+        "oracle": false,
+        "synthetic_noise_sweep": true,
+        "noise_sigma": 0.75,
+        "slo_attainment": {
+          "mean": 0.34,
+          "std": 0.0638
+        },
+        "goodput_tok_s": {
+          "mean": 62.186,
+          "std": 16.7971
+        },
+        "preemptions": {
+          "mean": 38.2,
+          "std": 4.1183
+        },
+        "jains_fairness": {
+          "mean": 0.6479,
+          "std": 0.072
+        },
+        "ttft_p95_s": {
+          "mean": 103.794,
+          "std": 8.1535
+        }
+      },
+      {
+        "label": "v2_noisy_sigma_1.00",
+        "oracle": false,
+        "synthetic_noise_sweep": true,
+        "noise_sigma": 1.0,
+        "slo_attainment": {
+          "mean": 0.3967,
+          "std": 0.0414
+        },
+        "goodput_tok_s": {
+          "mean": 68.73,
+          "std": 10.9321
+        },
+        "preemptions": {
+          "mean": 38.2,
+          "std": 5.5642
+        },
+        "jains_fairness": {
+          "mean": 0.6756,
+          "std": 0.077
+        },
+        "ttft_p95_s": {
+          "mean": 103.7223,
+          "std": 7.726
+        }
+      },
+      {
+        "label": "v2_noisy_sigma_1.50",
+        "oracle": false,
+        "synthetic_noise_sweep": true,
+        "noise_sigma": 1.5,
+        "slo_attainment": {
+          "mean": 0.3733,
+          "std": 0.0629
+        },
+        "goodput_tok_s": {
+          "mean": 66.02,
+          "std": 10.1904
+        },
+        "preemptions": {
+          "mean": 43.2,
+          "std": 11.2143
+        },
+        "jains_fairness": {
+          "mean": 0.6277,
+          "std": 0.0529
+        },
+        "ttft_p95_s": {
+          "mean": 104.0875,
+          "std": 8.3253
+        }
+      },
+      {
+        "label": "v2_noisy_sigma_2.00",
+        "oracle": false,
+        "synthetic_noise_sweep": true,
+        "noise_sigma": 2.0,
+        "slo_attainment": {
+          "mean": 0.3667,
+          "std": 0.0316
+        },
+        "goodput_tok_s": {
+          "mean": 64.65,
+          "std": 9.5269
+        },
+        "preemptions": {
+          "mean": 44.4,
+          "std": 10.2489
+        },
+        "jains_fairness": {
+          "mean": 0.6258,
+          "std": 0.0359
+        },
+        "ttft_p95_s": {
+          "mean": 107.8177,
+          "std": 6.4444
+        }
+      },
+      {
+        "label": "srpt_oracle",
+        "oracle": true,
+        "synthetic_noise_sweep": false,
+        "noise_sigma": null,
+        "slo_attainment": {
+          "mean": 0.5033,
+          "std": 0.0645
+        },
+        "goodput_tok_s": {
+          "mean": 71.67,
+          "std": 10.7782
+        },
+        "preemptions": {
+          "mean": 156.4,
+          "std": 30.8
+        },
+        "jains_fairness": {
+          "mean": 0.8508,
+          "std": 0.0287
+        },
+        "ttft_p95_s": {
+          "mean": 97.7474,
+          "std": 8.9487
+        }
+      }
+    ],
+    "heterogeneous": [
+      {
+        "label": "fcfs",
+        "oracle": false,
+        "synthetic_noise_sweep": false,
+        "noise_sigma": null,
+        "slo_attainment": {
+          "mean": 0.8,
+          "std": 0.1588
+        },
+        "goodput_tok_s": {
+          "mean": 281.358,
+          "std": 50.1171
+        },
+        "preemptions": {
+          "mean": 110.6,
+          "std": 88.3008
+        },
+        "jains_fairness": {
+          "mean": 0.9268,
+          "std": 0.1312
+        },
+        "ttft_p95_s": {
+          "mean": 12.1144,
+          "std": 8.8006
+        }
+      },
+      {
+        "label": "nested_wait",
+        "oracle": false,
+        "synthetic_noise_sweep": false,
+        "noise_sigma": null,
+        "slo_attainment": {
+          "mean": 0.8367,
+          "std": 0.1331
+        },
+        "goodput_tok_s": {
+          "mean": 319.712,
+          "std": 42.494
+        },
+        "preemptions": {
+          "mean": 3.4,
+          "std": 2.9394
+        },
+        "jains_fairness": {
+          "mean": 0.9281,
+          "std": 0.1278
+        },
+        "ttft_p95_s": {
+          "mean": 10.2002,
+          "std": 6.6556
+        }
+      },
+      {
+        "label": "headroom_adaptive_v2_ewma",
+        "oracle": false,
+        "synthetic_noise_sweep": false,
+        "noise_sigma": null,
+        "slo_attainment": {
+          "mean": 0.9667,
+          "std": 0.0298
+        },
+        "goodput_tok_s": {
+          "mean": 307.968,
+          "std": 57.406
+        },
+        "preemptions": {
+          "mean": 9.0,
+          "std": 6.1319
+        },
+        "jains_fairness": {
+          "mean": 0.9962,
+          "std": 0.0063
+        },
+        "ttft_p95_s": {
+          "mean": 11.196,
+          "std": 9.3986
+        }
+      },
+      {
+        "label": "headroom_adaptive_v2_ridge",
+        "oracle": false,
+        "synthetic_noise_sweep": false,
+        "noise_sigma": null,
+        "slo_attainment": {
+          "mean": 0.9467,
+          "std": 0.0531
+        },
+        "goodput_tok_s": {
+          "mean": 302.594,
+          "std": 61.0406
+        },
+        "preemptions": {
+          "mean": 8.6,
+          "std": 5.2383
+        },
+        "jains_fairness": {
+          "mean": 0.9938,
+          "std": 0.01
+        },
+        "ttft_p95_s": {
+          "mean": 11.6358,
+          "std": 9.9338
+        }
+      },
+      {
+        "label": "v2_noisy_sigma_0.00",
+        "oracle": true,
+        "synthetic_noise_sweep": true,
+        "noise_sigma": 0.0,
+        "slo_attainment": {
+          "mean": 0.9633,
+          "std": 0.0499
+        },
+        "goodput_tok_s": {
+          "mean": 316.878,
+          "std": 64.0469
+        },
+        "preemptions": {
+          "mean": 7.8,
+          "std": 5.1923
+        },
+        "jains_fairness": {
+          "mean": 0.9939,
+          "std": 0.0121
+        },
+        "ttft_p95_s": {
+          "mean": 11.0228,
+          "std": 8.9153
+        }
+      },
+      {
+        "label": "v2_noisy_sigma_0.25",
+        "oracle": false,
+        "synthetic_noise_sweep": true,
+        "noise_sigma": 0.25,
+        "slo_attainment": {
+          "mean": 0.9533,
+          "std": 0.0531
+        },
+        "goodput_tok_s": {
+          "mean": 314.924,
+          "std": 58.6836
+        },
+        "preemptions": {
+          "mean": 7.2,
+          "std": 4.4452
+        },
+        "jains_fairness": {
+          "mean": 0.9965,
+          "std": 0.0068
+        },
+        "ttft_p95_s": {
+          "mean": 11.5957,
+          "std": 9.6123
+        }
+      },
+      {
+        "label": "v2_noisy_sigma_0.50",
+        "oracle": false,
+        "synthetic_noise_sweep": true,
+        "noise_sigma": 0.5,
+        "slo_attainment": {
+          "mean": 0.95,
+          "std": 0.0459
+        },
+        "goodput_tok_s": {
+          "mean": 307.402,
+          "std": 61.2626
+        },
+        "preemptions": {
+          "mean": 8.6,
+          "std": 5.678
+        },
+        "jains_fairness": {
+          "mean": 0.9939,
+          "std": 0.012
+        },
+        "ttft_p95_s": {
+          "mean": 11.1289,
+          "std": 8.9742
+        }
+      },
+      {
+        "label": "v2_noisy_sigma_0.75",
+        "oracle": false,
+        "synthetic_noise_sweep": true,
+        "noise_sigma": 0.75,
+        "slo_attainment": {
+          "mean": 0.9367,
+          "std": 0.0581
+        },
+        "goodput_tok_s": {
+          "mean": 305.962,
+          "std": 52.398
+        },
+        "preemptions": {
+          "mean": 8.6,
+          "std": 5.8515
+        },
+        "jains_fairness": {
+          "mean": 0.9955,
+          "std": 0.0065
+        },
+        "ttft_p95_s": {
+          "mean": 11.5263,
+          "std": 9.836
+        }
+      },
+      {
+        "label": "v2_noisy_sigma_1.00",
+        "oracle": false,
+        "synthetic_noise_sweep": true,
+        "noise_sigma": 1.0,
+        "slo_attainment": {
+          "mean": 0.9567,
+          "std": 0.049
+        },
+        "goodput_tok_s": {
+          "mean": 310.544,
+          "std": 58.106
+        },
+        "preemptions": {
+          "mean": 7.0,
+          "std": 4.9396
+        },
+        "jains_fairness": {
+          "mean": 0.996,
+          "std": 0.0065
+        },
+        "ttft_p95_s": {
+          "mean": 11.4367,
+          "std": 9.6632
+        }
+      },
+      {
+        "label": "v2_noisy_sigma_1.50",
+        "oracle": false,
+        "synthetic_noise_sweep": true,
+        "noise_sigma": 1.5,
+        "slo_attainment": {
+          "mean": 0.9567,
+          "std": 0.0403
+        },
+        "goodput_tok_s": {
+          "mean": 311.502,
+          "std": 56.1085
+        },
+        "preemptions": {
+          "mean": 6.8,
+          "std": 4.7917
+        },
+        "jains_fairness": {
+          "mean": 0.9958,
+          "std": 0.0062
+        },
+        "ttft_p95_s": {
+          "mean": 10.3557,
+          "std": 8.5085
+        }
+      },
+      {
+        "label": "v2_noisy_sigma_2.00",
+        "oracle": false,
+        "synthetic_noise_sweep": true,
+        "noise_sigma": 2.0,
+        "slo_attainment": {
+          "mean": 0.9367,
+          "std": 0.0464
+        },
+        "goodput_tok_s": {
+          "mean": 307.422,
+          "std": 55.8879
+        },
+        "preemptions": {
+          "mean": 7.4,
+          "std": 3.8781
+        },
+        "jains_fairness": {
+          "mean": 0.9982,
+          "std": 0.0019
+        },
+        "ttft_p95_s": {
+          "mean": 11.0841,
+          "std": 8.4398
+        }
+      },
+      {
+        "label": "srpt_oracle",
+        "oracle": true,
+        "synthetic_noise_sweep": false,
+        "noise_sigma": null,
+        "slo_attainment": {
+          "mean": 0.98,
+          "std": 0.0267
+        },
+        "goodput_tok_s": {
+          "mean": 287.2,
+          "std": 37.0905
+        },
+        "preemptions": {
+          "mean": 38.6,
+          "std": 34.9891
+        },
+        "jains_fairness": {
+          "mean": 0.9987,
+          "std": 0.0018
+        },
+        "ttft_p95_s": {
+          "mean": 6.2097,
+          "std": 7.0432
+        }
+      }
+    ]
+  }
+}

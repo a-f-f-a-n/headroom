@@ -1,0 +1,430 @@
+{
+  "is_simulated": true,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "models": {
+    "0.6B": {
+      "sim_config": "t4_qwen3_0_6b_calibrated_roofline_62blk",
+      "policies": [
+        {
+          "policy": "fcfs",
+          "oracle": false,
+          "slo_attainment": {
+            "mean": 0.7867,
+            "std": 0.0819
+          },
+          "goodput_tok_s": {
+            "mean": 149.602,
+            "std": 12.7356
+          },
+          "preemptions": {
+            "mean": 99.0,
+            "std": 20.9476
+          },
+          "jains_fairness": {
+            "mean": 0.9595,
+            "std": 0.0074
+          },
+          "per_phase_slo": {
+            "phase_1": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "phase_2": {
+              "mean": 0.87,
+              "std": 0.0245
+            },
+            "phase_3": {
+              "mean": 0.49,
+              "std": 0.2223
+            }
+          }
+        },
+        {
+          "policy": "nested_wait",
+          "oracle": false,
+          "slo_attainment": {
+            "mean": 0.82,
+            "std": 0.0476
+          },
+          "goodput_tok_s": {
+            "mean": 164.112,
+            "std": 7.3192
+          },
+          "preemptions": {
+            "mean": 4.0,
+            "std": 1.2649
+          },
+          "jains_fairness": {
+            "mean": 0.9374,
+            "std": 0.0256
+          },
+          "per_phase_slo": {
+            "phase_1": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "phase_2": {
+              "mean": 0.79,
+              "std": 0.0374
+            },
+            "phase_3": {
+              "mean": 0.67,
+              "std": 0.172
+            }
+          }
+        },
+        {
+          "policy": "pascal_phase",
+          "oracle": false,
+          "slo_attainment": {
+            "mean": 0.7167,
+            "std": 0.112
+          },
+          "goodput_tok_s": {
+            "mean": 22.206,
+            "std": 11.8449
+          },
+          "preemptions": {
+            "mean": 340.4,
+            "std": 212.0496
+          },
+          "jains_fairness": {
+            "mean": 0.7228,
+            "std": 0.0742
+          },
+          "per_phase_slo": {
+            "phase_1": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "phase_2": {
+              "mean": 0.44,
+              "std": 0.1281
+            },
+            "phase_3": {
+              "mean": 0.71,
+              "std": 0.2131
+            }
+          }
+        },
+        {
+          "policy": "headroom_adaptive",
+          "oracle": false,
+          "slo_attainment": {
+            "mean": 0.83,
+            "std": 0.0686
+          },
+          "goodput_tok_s": {
+            "mean": 150.316,
+            "std": 12.8599
+          },
+          "preemptions": {
+            "mean": 14.6,
+            "std": 4.4542
+          },
+          "jains_fairness": {
+            "mean": 0.9174,
+            "std": 0.0266
+          },
+          "per_phase_slo": {
+            "phase_1": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "phase_2": {
+              "mean": 0.77,
+              "std": 0.04
+            },
+            "phase_3": {
+              "mean": 0.72,
+              "std": 0.1806
+            }
+          }
+        },
+        {
+          "policy": "headroom_adaptive_v2",
+          "oracle": false,
+          "slo_attainment": {
+            "mean": 0.8733,
+            "std": 0.0512
+          },
+          "goodput_tok_s": {
+            "mean": 149.474,
+            "std": 16.7386
+          },
+          "preemptions": {
+            "mean": 11.8,
+            "std": 3.544
+          },
+          "jains_fairness": {
+            "mean": 0.9157,
+            "std": 0.0498
+          },
+          "per_phase_slo": {
+            "phase_1": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "phase_2": {
+              "mean": 0.78,
+              "std": 0.0748
+            },
+            "phase_3": {
+              "mean": 0.84,
+              "std": 0.12
+            }
+          }
+        },
+        {
+          "policy": "srpt_oracle",
+          "oracle": true,
+          "slo_attainment": {
+            "mean": 0.9133,
+            "std": 0.0356
+          },
+          "goodput_tok_s": {
+            "mean": 146.29,
+            "std": 19.4147
+          },
+          "preemptions": {
+            "mean": 55.4,
+            "std": 29.1108
+          },
+          "jains_fairness": {
+            "mean": 0.9748,
+            "std": 0.0183
+          },
+          "per_phase_slo": {
+            "phase_1": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "phase_2": {
+              "mean": 0.8,
+              "std": 0.0632
+            },
+            "phase_3": {
+              "mean": 0.94,
+              "std": 0.049
+            }
+          }
+        }
+      ]
+    },
+    "1.7B": {
+      "sim_config": "t4_qwen3_1_7b_calibrated_roofline_62blk",
+      "policies": [
+        {
+          "policy": "fcfs",
+          "oracle": false,
+          "slo_attainment": {
+            "mean": 0.5333,
+            "std": 0.0408
+          },
+          "goodput_tok_s": {
+            "mean": 51.506,
+            "std": 10.8943
+          },
+          "preemptions": {
+            "mean": 138.4,
+            "std": 30.3421
+          },
+          "jains_fairness": {
+            "mean": 0.8978,
+            "std": 0.0427
+          },
+          "per_phase_slo": {
+            "phase_1": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "phase_2": {
+              "mean": 0.56,
+              "std": 0.0735
+            },
+            "phase_3": {
+              "mean": 0.04,
+              "std": 0.08
+            }
+          }
+        },
+        {
+          "policy": "nested_wait",
+          "oracle": false,
+          "slo_attainment": {
+            "mean": 0.6733,
+            "std": 0.0602
+          },
+          "goodput_tok_s": {
+            "mean": 81.59,
+            "std": 6.1474
+          },
+          "preemptions": {
+            "mean": 3.4,
+            "std": 1.6248
+          },
+          "jains_fairness": {
+            "mean": 0.8412,
+            "std": 0.009
+          },
+          "per_phase_slo": {
+            "phase_1": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "phase_2": {
+              "mean": 0.66,
+              "std": 0.02
+            },
+            "phase_3": {
+              "mean": 0.36,
+              "std": 0.1934
+            }
+          }
+        },
+        {
+          "policy": "pascal_phase",
+          "oracle": false,
+          "slo_attainment": {
+            "mean": 0.62,
+            "std": 0.1408
+          },
+          "goodput_tok_s": {
+            "mean": 16.912,
+            "std": 19.1927
+          },
+          "preemptions": {
+            "mean": 359.4,
+            "std": 250.1756
+          },
+          "jains_fairness": {
+            "mean": 0.6141,
+            "std": 0.0923
+          },
+          "per_phase_slo": {
+            "phase_1": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "phase_2": {
+              "mean": 0.31,
+              "std": 0.1772
+            },
+            "phase_3": {
+              "mean": 0.55,
+              "std": 0.2588
+            }
+          }
+        },
+        {
+          "policy": "headroom_adaptive",
+          "oracle": false,
+          "slo_attainment": {
+            "mean": 0.65,
+            "std": 0.0641
+          },
+          "goodput_tok_s": {
+            "mean": 69.244,
+            "std": 9.7633
+          },
+          "preemptions": {
+            "mean": 13.6,
+            "std": 4.4091
+          },
+          "jains_fairness": {
+            "mean": 0.7972,
+            "std": 0.0544
+          },
+          "per_phase_slo": {
+            "phase_1": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "phase_2": {
+              "mean": 0.6,
+              "std": 0.0707
+            },
+            "phase_3": {
+              "mean": 0.35,
+              "std": 0.2074
+            }
+          }
+        },
+        {
+          "policy": "headroom_adaptive_v2",
+          "oracle": false,
+          "slo_attainment": {
+            "mean": 0.72,
+            "std": 0.06
+          },
+          "goodput_tok_s": {
+            "mean": 73.128,
+            "std": 8.8973
+          },
+          "preemptions": {
+            "mean": 9.8,
+            "std": 2.0396
+          },
+          "jains_fairness": {
+            "mean": 0.8095,
+            "std": 0.0377
+          },
+          "per_phase_slo": {
+            "phase_1": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "phase_2": {
+              "mean": 0.61,
+              "std": 0.0583
+            },
+            "phase_3": {
+              "mean": 0.57,
+              "std": 0.1327
+            }
+          }
+        },
+        {
+          "policy": "srpt_oracle",
+          "oracle": true,
+          "slo_attainment": {
+            "mean": 0.8033,
+            "std": 0.0531
+          },
+          "goodput_tok_s": {
+            "mean": 76.134,
+            "std": 15.5445
+          },
+          "preemptions": {
+            "mean": 56.8,
+            "std": 32.1459
+          },
+          "jains_fairness": {
+            "mean": 0.8941,
+            "std": 0.0434
+          },
+          "per_phase_slo": {
+            "phase_1": {
+              "mean": 1.0,
+              "std": 0.0
+            },
+            "phase_2": {
+              "mean": 0.61,
+              "std": 0.0583
+            },
+            "phase_3": {
+              "mean": 0.8,
+              "std": 0.114
+            }
+          }
+        }
+      ]
+    }
+  }
+}
