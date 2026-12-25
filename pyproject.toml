@@ -17,7 +17,6 @@ dependencies = [
 [project.optional-dependencies]
 analysis = [
     "matplotlib>=3.8,<4.0",
-    "pandas>=2.2,<3.0",
 ]
 gpu = [
     "vllm>=0.8.5",

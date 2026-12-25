@@ -99,7 +99,6 @@ class RequestView:
     recomputed_tokens: int
     service_time_s: float
     in_reasoning_phase: bool
-    queue_level: int = 0
     quantum_used_tokens: int = 0
     last_run_time_s: float = 0.0
     # Strictly None unless the policy explicitly declares oracle=True.
@@ -107,10 +106,6 @@ class RequestView:
     oracle_reasoning_tokens: int | None = None
     # Strictly admission-time features (e.g. prompt_features); never future lengths.
     metadata: dict[str, Any] = field(default_factory=dict)
-
-    @property
-    def total_kv_tokens(self) -> int:
-        return self.prefilled_tokens + self.generated_tokens
 
     @property
     def remaining_prompt_tokens(self) -> int:

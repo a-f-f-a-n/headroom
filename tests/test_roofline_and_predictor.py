@@ -77,6 +77,7 @@ def test_roofline_simulator_and_v2_invariants() -> None:
     assert all(r.status == "completed" for r in res.records)
     assert res.peak_kv_occupancy <= 1.0 + 1e-9
     # Online EWMA should have adapted from default 60 tok/s.
+    assert pol.ewma_decode_tok_s != 60.0
     assert 5.0 <= pol.ewma_decode_tok_s <= 250.0
 
 

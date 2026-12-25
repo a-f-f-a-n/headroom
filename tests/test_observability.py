@@ -103,6 +103,17 @@ def test_diagnose_run_and_matrix_audit(tmp_path: Path) -> None:
     entry = next(iter(audit.values()))
     assert entry["equivalent_outputs"] is True
 
+    # Negative case: diverging mean output lengths (>5%) must be flagged.
+    div_dir = tmp_path / "matrix_div"
+    _make_sample_run(div_dir / "w1_a", policy="fcfs_instrumented", with_preempts=False)
+    _make_sample_run(div_dir / "w1_b", policy="headroom_adaptive", with_preempts=False)
+    b_sum = div_dir / "w1_b" / "summary.json"
+    b_meta = json.loads(b_sum.read_text(encoding="utf-8"))
+    b_meta["metrics"]["output_tokens_total"] = 400
+    b_sum.write_text(json.dumps(b_meta), encoding="utf-8")
+    div_audit = audit_matrix_equivalence(div_dir)
+    assert next(iter(div_audit.values()))["equivalent_outputs"] is False
+
 
 def test_observability_charts_generation(tmp_path: Path) -> None:
     mdir = tmp_path / "matrix"

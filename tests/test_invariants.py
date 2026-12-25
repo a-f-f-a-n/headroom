@@ -40,8 +40,12 @@ def test_preemption_resumes_under_tight_memory(policy_name: str) -> None:
     res = sim.run(reqs, make_policy(policy_name))
 
     assert len(res.records) == len(reqs)
-    # Every request either completes or cleanly reports KV capacity exceeded.
-    assert all(r.status in ("completed", "failed") for r in res.records)
+    # Every request either completes or cleanly reports a known capacity/thrash error.
+    for r in res.records:
+        if r.status == "failed":
+            assert r.error in ("kv_capacity_exceeded", "preemption_thrash_limit")
+        else:
+            assert r.status == "completed"
     assert res.peak_kv_occupancy <= 1.0 + 1e-6
 
 

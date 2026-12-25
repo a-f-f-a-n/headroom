@@ -1,9 +1,9 @@
-"""Configurable, deterministic workload generator covering 6 LLM serving regimes."""
+"""Configurable, deterministic workload generator covering 7 LLM serving regimes."""
 
 from __future__ import annotations
 
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -32,9 +32,6 @@ class WorkloadConfig:
     fixed_length: bool = False
     prefix_groups: int = 4
     shared_prefix_tokens: int = 384
-
-    def to_dict(self) -> dict:
-        return asdict(self)
 
 
 def _sample_lognormal_int(

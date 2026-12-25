@@ -28,10 +28,6 @@ class GpuMonitor:
         self._thread: threading.Thread | None = None
         self._available = shutil.which("nvidia-smi") is not None
 
-    @property
-    def available(self) -> bool:
-        return self._available
-
     def _poll_once(self) -> GpuSample | None:
         if not self._available:
             return None
