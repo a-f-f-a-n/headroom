@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-from abc import ABC
 from dataclasses import dataclass, field
 
 from headroom.types import EngineState, RequestPhase, RequestView
@@ -27,7 +26,7 @@ class BatchPlan:
     notes: dict[str, str] = field(default_factory=dict)
 
 
-class SchedulerPolicy(ABC):
+class SchedulerPolicy:
     """Modular iteration-level LLM scheduler interface.
 
     Subclasses can override individual mechanisms independently:

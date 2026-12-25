@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class WorkloadClass(str, Enum):
+class WorkloadClass(StrEnum):
     """High-level request category used for metrics, fairness, and SLO targets."""
 
     INTERACTIVE = "interactive"
@@ -16,7 +16,7 @@ class WorkloadClass(str, Enum):
     LONG_CONTEXT = "long_context"
 
 
-class RequestPhase(str, Enum):
+class RequestPhase(StrEnum):
     """Lifecycle phase of an autoregressive LLM request."""
 
     WAITING = "waiting"

@@ -1,0 +1,17 @@
+{
+  "name": "l4_qwen3_0_6b_uncalibrated",
+  "model_name": "Qwen/Qwen3-0.6B",
+  "gpu_name": "NVIDIA L4 (24GB)",
+  "calibrated": false,
+  "total_kv_blocks": 640,
+  "block_size_tokens": 16,
+  "max_num_seqs": 48,
+  "max_num_batched_tokens": 1024,
+  "enable_prefix_caching": true,
+  "step_overhead_s": 0.0025,
+  "prefill_ms_per_token": 0.035,
+  "decode_ms_per_token": 0.22,
+  "attn_ms_per_1k_kv_tokens": 0.08,
+  "pd_interference_s_per_prefill_tok": 0.000012,
+  "preemption_overhead_s": 0.001
+}
