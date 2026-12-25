@@ -17,5 +17,7 @@ venv/
 *token*.json
 *oauth*.json
 *credentials*.json
-# Large transient scratch files
+# Large transient scratch files & verbose logs
 results/tmp/
+results/sim/records/
+**/stdout_stderr.log
