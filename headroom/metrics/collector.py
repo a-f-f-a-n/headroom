@@ -128,7 +128,10 @@ def compute_metrics(
     if makespan_s is None:
         if completed:
             start = min(r.arrival_time_s for r in records)
-            end = max(r.completion_time_s or r.arrival_time_s for r in completed)
+            end = max(
+                r.completion_time_s if r.completion_time_s is not None else r.arrival_time_s
+                for r in completed
+            )
             makespan_s = max(1e-6, end - start)
         else:
             makespan_s = 1e-6
@@ -139,7 +142,7 @@ def compute_metrics(
     ttfats = [r.ttfat_s for r in completed if r.ttfat_s is not None]
     tpots = [r.tpot_s for r in completed if r.tpot_s is not None]
     e2es = [r.e2e_latency_s for r in completed if r.e2e_latency_s is not None]
-    qwaits = [r.queue_wait_s for r in completed if r.queue_wait_s is not None]
+    qwaits = [r.queue_wait_s for r in records if r.queue_wait_s is not None]
     itls: list[float] = []
     for r in completed:
         itls.extend(r.itls_s)
@@ -149,6 +152,7 @@ def compute_metrics(
     total_cached = sum(r.cached_prefix_tokens for r in completed)
     total_preemptions = sum(r.num_preemptions for r in records)
     total_recomputed = sum(r.recomputed_tokens for r in records)
+    total_tokens_all = sum(r.output_tokens + r.prompt_tokens for r in records)
 
     slo_met = [r for r in completed if is_slo_met(r)]
     slo_rate = len(slo_met) / max(1, len(records))
@@ -198,7 +202,7 @@ def compute_metrics(
         total_preemptions=total_preemptions,
         preemption_rate_per_req=round(total_preemptions / max(1, len(records)), 4),
         recomputed_tokens_total=total_recomputed,
-        recompute_overhead_ratio=round(total_recomputed / max(1, total_out + total_prompt), 4),
+        recompute_overhead_ratio=round(total_recomputed / max(1, total_tokens_all), 4),
         prefix_cache_hit_ratio=round(total_cached / max(1, total_prompt), 4),
         starvation_count=starvation_count,
         class_slo_attainment=class_slo,

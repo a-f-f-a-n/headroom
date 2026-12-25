@@ -48,6 +48,35 @@ def _build_runs(out_root: str, kv_bytes: int, think_end_id: int) -> list[dict[st
     ]
 
 
+def _metric_row(
+    spec: dict[str, Any],
+    status: str,
+    m: dict[str, Any],
+    duration_s: float | None = None,
+) -> dict[str, Any]:
+    row: dict[str, Any] = {
+        "run_id": spec["run_id"],
+        "status": status,
+        "model": spec["model"],
+        "policy": spec["policy"],
+        "seed": spec["seed"],
+        "slo_attainment_rate": m["slo_attainment_rate"],
+        "slo_goodput_tok_per_s": m["slo_goodput_tok_per_s"],
+        "output_tok_per_s": m["output_tok_per_s"],
+        "ttft_p95_s": m["ttft_p95_s"],
+        "e2e_p50_s": m["e2e_p50_s"],
+        "e2e_p95_s": m["e2e_p95_s"],
+        "total_preemptions": m["total_preemptions"],
+        "recomputed_tokens_total": m["recomputed_tokens_total"],
+        "prefix_cache_hit_ratio": m["prefix_cache_hit_ratio"],
+        "class_jain_fairness": m["class_jain_fairness"],
+        "peak_kv_occupancy": m["peak_kv_occupancy"],
+    }
+    if duration_s is not None:
+        row["duration_s"] = duration_s
+    return row
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out-root", default="/content/headroom_m9")
@@ -69,27 +98,7 @@ def main() -> None:
         trace_path = out_dir / "trace.jsonl"
         if args.skip_existing and summary_file.exists():
             meta = json.loads(summary_file.read_text(encoding="utf-8"))
-            m = meta["metrics"]
-            summary_rows.append(
-                {
-                    "run_id": spec["run_id"],
-                    "status": "ok_cached",
-                    "model": spec["model"],
-                    "policy": spec["policy"],
-                    "seed": spec["seed"],
-                    "slo_attainment_rate": m["slo_attainment_rate"],
-                    "slo_goodput_tok_per_s": m["slo_goodput_tok_per_s"],
-                    "output_tok_per_s": m["output_tok_per_s"],
-                    "ttft_p95_s": m["ttft_p95_s"],
-                    "e2e_p50_s": m["e2e_p50_s"],
-                    "e2e_p95_s": m["e2e_p95_s"],
-                    "total_preemptions": m["total_preemptions"],
-                    "recomputed_tokens_total": m["recomputed_tokens_total"],
-                    "prefix_cache_hit_ratio": m["prefix_cache_hit_ratio"],
-                    "class_jain_fairness": m["class_jain_fairness"],
-                    "peak_kv_occupancy": m["peak_kv_occupancy"],
-                }
-            )
+            summary_rows.append(_metric_row(spec, "ok_cached", meta["metrics"]))
             print(f"\n=== [{idx}/{len(runs)}] {spec['run_id']} (skipped existing) ===", flush=True)
             continue
 
@@ -128,25 +137,7 @@ def main() -> None:
         else:
             meta = json.loads(summary_file.read_text(encoding="utf-8"))
             m = meta["metrics"]
-            row = {
-                "run_id": spec["run_id"],
-                "status": "ok",
-                "duration_s": dur,
-                "model": spec["model"],
-                "policy": spec["policy"],
-                "seed": spec["seed"],
-                "slo_attainment_rate": m["slo_attainment_rate"],
-                "slo_goodput_tok_per_s": m["slo_goodput_tok_per_s"],
-                "output_tok_per_s": m["output_tok_per_s"],
-                "ttft_p95_s": m["ttft_p95_s"],
-                "e2e_p50_s": m["e2e_p50_s"],
-                "e2e_p95_s": m["e2e_p95_s"],
-                "total_preemptions": m["total_preemptions"],
-                "recomputed_tokens_total": m["recomputed_tokens_total"],
-                "prefix_cache_hit_ratio": m["prefix_cache_hit_ratio"],
-                "class_jain_fairness": m["class_jain_fairness"],
-                "peak_kv_occupancy": m["peak_kv_occupancy"],
-            }
+            row = _metric_row(spec, "ok", m, duration_s=dur)
             print(
                 f"  -> OK ({dur}s) SLO={m['slo_attainment_rate']:.3f} "
                 f"goodput={m['slo_goodput_tok_per_s']:.1f} "

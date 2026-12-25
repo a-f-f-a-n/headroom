@@ -342,6 +342,7 @@ def _ingest_trace(trace_path: str | Path | None) -> dict[str, Any]:
     cached: dict[str, int] = {}
     kv_usages: list[float] = []
     sched_overhead_s = 0.0
+    has_overhead = False
     num_preempt_events = 0
     seen_real_admit = False
 
@@ -364,6 +365,7 @@ def _ingest_trace(trace_path: str | Path | None) -> dict[str, Any]:
                     kv_usages.append(float(ev["kv_usage"]))
                 if ev.get("overhead_s") is not None:
                     sched_overhead_s += float(ev["overhead_s"])
+                    has_overhead = True
             elif etype == "preempt":
                 if norm_rid.startswith("warmup-"):
                     continue
@@ -388,7 +390,7 @@ def _ingest_trace(trace_path: str | Path | None) -> dict[str, Any]:
         "per_request_cached": cached,
         "peak_kv_occupancy": max(kv_usages) if kv_usages else None,
         "mean_kv_occupancy": (sum(kv_usages) / len(kv_usages)) if kv_usages else None,
-        "scheduler_overhead_ms": sched_overhead_s * 1000.0 if kv_usages else None,
+        "scheduler_overhead_ms": sched_overhead_s * 1000.0 if has_overhead else None,
         "num_trace_steps": len(kv_usages),
         "num_trace_preemptions": num_preempt_events,
     }
@@ -445,7 +447,7 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
 
     # Calibration disables prefix caching so every prompt is fully prefilled.
     if cfg.workload_mode == "calibration":
-        cfg.enable_prefix_caching = False
+        cfg = dataclasses.replace(cfg, enable_prefix_caching=False)
 
     prompts = _build_prompts(cfg)
 

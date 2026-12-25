@@ -164,6 +164,32 @@ def _build_unique_passage(idx: int, target_words: int, rng: random.Random) -> st
     return " ".join(parts)
 
 
+def _make_prompt_entry(
+    request_id: str,
+    arrival_time_s: float,
+    workload_class: str,
+    prompt_text: str,
+    max_tokens: int,
+    enable_thinking: bool,
+    fixed_output_length: bool,
+    regime_phase: int | None = None,
+) -> dict[str, Any]:
+    entry: dict[str, Any] = {
+        "request_id": request_id,
+        "arrival_time_s": round(arrival_time_s, 4),
+        "workload_class": workload_class,
+        "prompt": prompt_text,
+        "max_tokens": max_tokens,
+        "enable_thinking": enable_thinking,
+        "ignore_eos": fixed_output_length,
+        "prefix_group_id": None,
+        "prompt_features": extract_text_prompt_features(prompt_text),
+    }
+    if regime_phase is not None:
+        entry["regime_phase"] = regime_phase
+    return entry
+
+
 def build_diverse_memory_constrained_prompts(
     num_prompts: int,
     arrival_rate_rps: float,
@@ -191,59 +217,36 @@ def build_diverse_memory_constrained_prompts(
         u = rng.random()
         if u < 0.45:
             domain_idx = lng_order[lng_c % len(lng_order)]
+            wrap = lng_c // len(lng_order)
             lng_c += 1
-            passage = _build_unique_passage(domain_idx + (lng_c // len(lng_order)) * 32, rng.randint(430, 620), rng)
+            passage = _build_unique_passage(domain_idx + wrap * len(_DOMAIN_SEEDS), rng.randint(430, 620), rng)
             topic = _DOMAIN_SEEDS[domain_idx][0]
             text = (
                 f"{passage}\n\n"
                 f"Synthesize three engineering or scientific trade-offs specifically highlighted in this {topic} briefing."
             )
             prompts.append(
-                {
-                    "request_id": f"lng-{i:04d}",
-                    "arrival_time_s": round(t, 4),
-                    "workload_class": "long_context",
-                    "prompt": text,
-                    "max_tokens": max_tokens_long_context,
-                    "enable_thinking": False,
-                    "ignore_eos": fixed_output_length,
-                    "prefix_group_id": None,
-                    "prompt_features": extract_text_prompt_features(text),
-                }
+                _make_prompt_entry(
+                    f"lng-{i:04d}", t, "long_context", text, max_tokens_long_context, False, fixed_output_length
+                )
             )
         elif u < 0.80:
             q_idx = rea_order[rea_c % len(rea_order)]
             rea_c += 1
             text = f"Problem {rng.randint(100, 999)}-{i}: {_REASONING_PROBLEMS[q_idx]}"
             prompts.append(
-                {
-                    "request_id": f"rea-{i:04d}",
-                    "arrival_time_s": round(t, 4),
-                    "workload_class": "reasoning",
-                    "prompt": text,
-                    "max_tokens": max_tokens_reasoning,
-                    "enable_thinking": enable_thinking,
-                    "ignore_eos": fixed_output_length,
-                    "prefix_group_id": None,
-                    "prompt_features": extract_text_prompt_features(text),
-                }
+                _make_prompt_entry(
+                    f"rea-{i:04d}", t, "reasoning", text, max_tokens_reasoning, enable_thinking, fixed_output_length
+                )
             )
         else:
             q_idx = int_order[int_c % len(int_order)]
             int_c += 1
             text = f"Topic Q-{rng.randint(100, 999)}-{i}: {_INTERACTIVE_QUESTIONS[q_idx]}"
             prompts.append(
-                {
-                    "request_id": f"int-{i:04d}",
-                    "arrival_time_s": round(t, 4),
-                    "workload_class": "interactive",
-                    "prompt": text,
-                    "max_tokens": max_tokens_interactive,
-                    "enable_thinking": False,
-                    "ignore_eos": fixed_output_length,
-                    "prefix_group_id": None,
-                    "prompt_features": extract_text_prompt_features(text),
-                }
+                _make_prompt_entry(
+                    f"int-{i:04d}", t, "interactive", text, max_tokens_interactive, False, fixed_output_length
+                )
             )
     return prompts
 
@@ -294,35 +297,17 @@ def build_regime_shift_prompts(
             text = f"Brief {phase}.{i}.{rng.randint(10, 99)}: {_INTERACTIVE_QUESTIONS[int_c % len(_INTERACTIVE_QUESTIONS)]}"
             int_c += 1
             prompts.append(
-                {
-                    "request_id": f"int-{i:04d}",
-                    "arrival_time_s": round(t, 4),
-                    "workload_class": "interactive",
-                    "prompt": text,
-                    "max_tokens": max_tokens_interactive,
-                    "enable_thinking": False,
-                    "ignore_eos": fixed_output_length,
-                    "prefix_group_id": None,
-                    "regime_phase": phase,
-                    "prompt_features": extract_text_prompt_features(text),
-                }
+                _make_prompt_entry(
+                    f"int-{i:04d}", t, "interactive", text, max_tokens_interactive, False, fixed_output_length, phase
+                )
             )
         elif wclass == "reasoning":
             text = f"Task {phase}.{i}.{rng.randint(10, 99)}: {_REASONING_PROBLEMS[rea_c % len(_REASONING_PROBLEMS)]}"
             rea_c += 1
             prompts.append(
-                {
-                    "request_id": f"rea-{i:04d}",
-                    "arrival_time_s": round(t, 4),
-                    "workload_class": "reasoning",
-                    "prompt": text,
-                    "max_tokens": max_tokens_reasoning,
-                    "enable_thinking": enable_thinking,
-                    "ignore_eos": fixed_output_length,
-                    "prefix_group_id": None,
-                    "regime_phase": phase,
-                    "prompt_features": extract_text_prompt_features(text),
-                }
+                _make_prompt_entry(
+                    f"rea-{i:04d}", t, "reasoning", text, max_tokens_reasoning, enable_thinking, fixed_output_length, phase
+                )
             )
         else:
             domain_idx = lng_c % len(_DOMAIN_SEEDS)
@@ -331,18 +316,9 @@ def build_regime_shift_prompts(
             topic = _DOMAIN_SEEDS[domain_idx][0]
             text = f"{passage}\n\nSummarize the key {topic} constraints and failure modes."
             prompts.append(
-                {
-                    "request_id": f"lng-{i:04d}",
-                    "arrival_time_s": round(t, 4),
-                    "workload_class": "long_context",
-                    "prompt": text,
-                    "max_tokens": max_tokens_long_context,
-                    "enable_thinking": False,
-                    "ignore_eos": fixed_output_length,
-                    "prefix_group_id": None,
-                    "regime_phase": phase,
-                    "prompt_features": extract_text_prompt_features(text),
-                }
+                _make_prompt_entry(
+                    f"lng-{i:04d}", t, "long_context", text, max_tokens_long_context, False, fixed_output_length, phase
+                )
             )
     return prompts
 
@@ -376,48 +352,24 @@ def build_natural_4b_pressure_prompts(
                 f"Provide a structured technical synthesis of this {topic} report covering governing physics and trade-offs."
             )
             prompts.append(
-                {
-                    "request_id": f"lng-{i:04d}",
-                    "arrival_time_s": round(t, 4),
-                    "workload_class": "long_context",
-                    "prompt": text,
-                    "max_tokens": max_tokens_long_context,
-                    "enable_thinking": False,
-                    "ignore_eos": fixed_output_length,
-                    "prefix_group_id": None,
-                    "prompt_features": extract_text_prompt_features(text),
-                }
+                _make_prompt_entry(
+                    f"lng-{i:04d}", t, "long_context", text, max_tokens_long_context, False, fixed_output_length
+                )
             )
         elif u < 0.80:
             text = f"Analytical Case {rng.randint(100, 999)}-{i}: {_REASONING_PROBLEMS[rea_c % len(_REASONING_PROBLEMS)]}"
             rea_c += 1
             prompts.append(
-                {
-                    "request_id": f"rea-{i:04d}",
-                    "arrival_time_s": round(t, 4),
-                    "workload_class": "reasoning",
-                    "prompt": text,
-                    "max_tokens": max_tokens_reasoning,
-                    "enable_thinking": enable_thinking,
-                    "ignore_eos": fixed_output_length,
-                    "prefix_group_id": None,
-                    "prompt_features": extract_text_prompt_features(text),
-                }
+                _make_prompt_entry(
+                    f"rea-{i:04d}", t, "reasoning", text, max_tokens_reasoning, enable_thinking, fixed_output_length
+                )
             )
         else:
             text = f"Query {rng.randint(100, 999)}-{i}: {_INTERACTIVE_QUESTIONS[int_c % len(_INTERACTIVE_QUESTIONS)]}"
             int_c += 1
             prompts.append(
-                {
-                    "request_id": f"int-{i:04d}",
-                    "arrival_time_s": round(t, 4),
-                    "workload_class": "interactive",
-                    "prompt": text,
-                    "max_tokens": max_tokens_interactive,
-                    "enable_thinking": False,
-                    "ignore_eos": fixed_output_length,
-                    "prefix_group_id": None,
-                    "prompt_features": extract_text_prompt_features(text),
-                }
+                _make_prompt_entry(
+                    f"int-{i:04d}", t, "interactive", text, max_tokens_interactive, False, fixed_output_length
+                )
             )
     return prompts

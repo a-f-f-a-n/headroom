@@ -83,11 +83,12 @@ def diagnose_run(run_dir: str | Path) -> dict[str, Any]:
 
     storms: list[dict[str, Any]] = []
     for bucket, evs in sorted(storm_buckets.items(), key=lambda kv: -len(kv[1]))[:5]:
+        real_evs = [ev for ev in evs if not str(ev.get("request_id", "")).startswith("warmup-")]
+        if not real_evs:
+            continue
         class_counts: Counter[str] = Counter()
-        for ev in evs:
+        for ev in real_evs:
             rid = str(ev.get("request_id", ""))
-            if rid.startswith("warmup-"):
-                continue
             if rid.startswith("int-"):
                 class_counts["interactive"] += 1
             elif rid.startswith("rea-"):
@@ -107,7 +108,7 @@ def diagnose_run(run_dir: str | Path) -> dict[str, Any]:
             {
                 "window_start_s": round(bucket * 2.0, 2),
                 "window_end_s": round((bucket + 1) * 2.0, 2),
-                "num_preemptions": len(evs),
+                "num_preemptions": len(real_evs),
                 "peak_kv_usage": round(max(win_steps), 4) if win_steps else None,
                 "evicted_by_class": dict(class_counts),
             }
@@ -153,8 +154,6 @@ def audit_matrix_equivalence(matrix_dir: str | Path) -> dict[str, Any]:
     mdir = Path(matrix_dir)
     groups: dict[str, dict[str, dict[str, float]]] = defaultdict(dict)
     for summary_file in sorted(mdir.rglob("summary.json")):
-        if summary_file.name == "matrix_summary.json":
-            continue
         meta = json.loads(summary_file.read_text(encoding="utf-8"))
         cfg = meta.get("config", {})
         m = meta.get("metrics", {})
@@ -230,8 +229,6 @@ def main() -> None:
         mdir = Path(args.matrix_dir)
         per_run = {}
         for sf in sorted(mdir.rglob("summary.json")):
-            if sf.name == "matrix_summary.json":
-                continue
             if (sf.parent / "records.jsonl").exists():
                 rel = str(sf.parent.relative_to(mdir))
                 per_run[rel] = diagnose_run(sf.parent)

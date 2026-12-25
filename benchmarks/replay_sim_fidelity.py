@@ -70,8 +70,6 @@ def replay_matrix(
 
     comparisons: list[dict[str, Any]] = []
     for summary_file in sorted(mdir.rglob("summary.json")):
-        if summary_file.name == "matrix_summary.json":
-            continue
         run_dir = summary_file.parent
         rec_file = run_dir / "records.jsonl"
         if not rec_file.exists():
@@ -97,12 +95,13 @@ def replay_matrix(
         # Use exact total_kv_blocks recorded from vLLM trace if available.
         trace_file = run_dir / "trace.jsonl"
         if trace_file.exists():
-            for line in trace_file.open("r", encoding="utf-8"):
-                if '"total_blocks"' in line:
-                    ev = json.loads(line)
-                    if ev.get("total_blocks"):
-                        base_dict["total_kv_blocks"] = int(ev["total_blocks"])
-                        break
+            with trace_file.open("r", encoding="utf-8") as fh:
+                for line in fh:
+                    if '"total_blocks"' in line:
+                        ev = json.loads(line)
+                        if ev.get("total_blocks"):
+                            base_dict["total_kv_blocks"] = int(ev["total_blocks"])
+                            break
 
         sim_cfg = SimulatorConfig(**base_dict)
         records = load_records_jsonl(rec_file)

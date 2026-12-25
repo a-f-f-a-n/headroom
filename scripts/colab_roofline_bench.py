@@ -94,12 +94,10 @@ async def _run_sweep(
     max_model_len: int,
     out_path: Path,
 ) -> dict[str, Any]:
-    from transformers import AutoTokenizer
     from vllm import SamplingParams
     from vllm.engine.arg_utils import AsyncEngineArgs
     from vllm.engine.async_llm_engine import AsyncLLMEngine
 
-    tokenizer = AutoTokenizer.from_pretrained(model)
     field_names = {f.name for f in dataclasses.fields(AsyncEngineArgs)}
     kwargs: dict[str, Any] = {
         "model": model,
@@ -192,22 +190,20 @@ async def _run_sweep(
                 continue
 
             # Steady-state window: after ALL requests have emitted >= 3 tokens, before ANY finishes.
-            start_t = max(ts[2] for ts in req_times.values() if len(ts) >= 4)
-            end_t = min(ts[-2] for ts in req_times.values() if len(ts) >= 4)
-            # Compute per-request ITLs strictly inside [start_t, end_t].
+            eligible = [ts for ts in req_times.values() if len(ts) >= 4]
             itls_ms: list[float] = []
-            for ts in req_times.values():
-                for t_prev, t_cur in zip(ts, ts[1:], strict=False):
-                    if t_prev >= start_t and t_cur <= end_t and t_cur > t_prev:
-                        itls_ms.append((t_cur - t_prev) * 1000.0)
-            if not itls_ms:
-                # Fallback to middle half of each sequence's ITLs.
-                for ts in req_times.values():
-                    lo = max(1, len(ts) // 4)
-                    hi = max(lo + 1, (3 * len(ts)) // 4)
-                    for t_prev, t_cur in zip(ts[lo:hi], ts[lo + 1 : hi + 1], strict=False):
-                        if t_cur > t_prev:
+            if eligible:
+                start_t = max(ts[2] for ts in eligible)
+                end_t = min(ts[-2] for ts in eligible)
+                # Compute per-request ITLs strictly inside [start_t, end_t].
+                for ts in eligible:
+                    for t_prev, t_cur in zip(ts, ts[1:], strict=False):
+                        if t_prev >= start_t and t_cur <= end_t and t_cur > t_prev:
                             itls_ms.append((t_cur - t_prev) * 1000.0)
+            if not itls_ms:
+                print(f"[roofline] SKIP B={b} L={kv_len}: no overlapping steady-state ITLs", flush=True)
+                sweep_points.append({"batch_size": b, "kv_len": kv_len, "error": "no_overlapping_itls"})
+                continue
 
             med_ms = statistics.median(itls_ms)
             p90_ms = sorted(itls_ms)[min(len(itls_ms) - 1, int(0.9 * len(itls_ms)))]
@@ -225,7 +221,6 @@ async def _run_sweep(
                 flush=True,
             )
 
-    _ = tokenizer  # keeps explicit import check for tokenizer availability
     payload = {
         "model": model,
         "dtype": dtype,

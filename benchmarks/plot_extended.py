@@ -59,7 +59,7 @@ def plot_roofline_fidelity() -> None:
     roof_y = [c["simulated"]["output_tok_per_s"] for c in new]
     ax.scatter(real_x, lin_y, color="#dc2626", alpha=0.7, s=36, label=f"Linear (err {np.mean([c['rel_err_tok_s'] for c in old])*100:.1f}%)")
     ax.scatter(real_x, roof_y, color="#059669", alpha=0.85, s=36, label=f"Roofline (err {np.mean([c['rel_err_tok_s'] for c in new])*100:.1f}%)")
-    mx = max(max(real_x), max(roof_y)) * 1.1
+    mx = max(max(real_x), max(lin_y), max(roof_y)) * 1.1
     ax.plot([0, mx], [0, mx], linestyle="--", color="#334155", linewidth=1.0, label="y = x (exact)")
     ax.set_xlim(0, mx)
     ax.set_ylim(0, mx)
@@ -201,7 +201,11 @@ def plot_regime_shift_timeline() -> None:
     fig, axes = plt.subplots(1, 2, figsize=(12.6, 4.5))
     ax_kv = axes[0]
     for p, d in runs:
-        steps = [json.loads(ln) for ln in (d / "trace.jsonl").read_text().splitlines() if '"event": "step"' in ln]
+        steps = [
+            ev
+            for ln in (d / "trace.jsonl").read_text(encoding="utf-8").splitlines()
+            if ln.strip() and (ev := json.loads(ln)).get("event") == "step"
+        ]
         if not steps:
             continue
         t0 = steps[0]["time_s"]
@@ -274,12 +278,13 @@ def plot_qwen3_4b_natural() -> None:
         (axes[2], [r["output_tok_per_s"] for r in runs], "Output Throughput (tok/s)", "{:.1f}"),
     ):
         bars = ax.bar(names, vals, color=cols)
+        max_v = max(vals) if vals else 0.0
         for i, (b, v) in enumerate(zip(bars, vals, strict=True)):
             lbl = fmt.format(v)
             if ax is axes[2]:
                 lbl += f"\n({runs[i]['total_preemptions']}p)"
-            ax.text(b.get_x() + b.get_width() / 2, b.get_height() + max(vals) * 0.02, lbl, ha="center", va="bottom", fontsize=8)
-        ax.set_ylim(0, max(vals) * 1.22)
+            ax.text(b.get_x() + b.get_width() / 2, b.get_height() + max_v * 0.02, lbl, ha="center", va="bottom", fontsize=8)
+        ax.set_ylim(0, max(1e-3, max_v * 1.22))
         ax.set_ylabel(title)
         ax.set_title(title)
         _style_ax(ax)

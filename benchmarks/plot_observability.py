@@ -17,13 +17,18 @@ import numpy as np
 from headroom.metrics.collector import load_records_jsonl
 
 
+def _save_fig(fig: plt.Figure, out_path: Path) -> Path:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+    return out_path
+
+
 def _load_matrix_runs(matrix_dir: Path) -> list[dict[str, Any]]:
     runs: list[dict[str, Any]] = []
     if not matrix_dir.exists():
         return runs
     for sf in sorted(matrix_dir.rglob("summary.json")):
-        if sf.name == "matrix_summary.json":
-            continue
         meta = json.loads(sf.read_text(encoding="utf-8"))
         meta["_dir"] = sf.parent
         meta["_rel"] = str(sf.parent.relative_to(matrix_dir))
@@ -79,6 +84,7 @@ def plot_kv_and_preemptions_timeline(
         events = _load_trace(meta["_dir"] / "trace.jsonl")
         steps = [e for e in events if e.get("event") == "step"]
         preempts = [e for e in events if e.get("event") == "preempt"]
+        ax2 = None
         if steps:
             ts = [float(e.get("time_s", 0.0)) for e in steps]
             kvs = [float(e.get("kv_usage", 0.0)) * 100.0 for e in steps]
@@ -96,14 +102,15 @@ def plot_kv_and_preemptions_timeline(
         ax.set_ylabel("KV %", fontsize=9)
         ax.set_title(f"{pol} — {workload_tag} ({model_substr}, seed={target_seed}) (REAL GPU)", fontsize=10)
         ax.grid(axis="y", linestyle="--", alpha=0.35)
-        ax.legend(loc="upper left", fontsize=8)
+        h1, l1 = ax.get_legend_handles_labels()
+        if ax2 is not None:
+            h2, l2 = ax2.get_legend_handles_labels()
+            h1, l1 = h1 + h2, l1 + l2
+        ax.legend(h1, l1, loc="upper left", fontsize=8)
 
     axes[-1].set_xlabel("Elapsed Time (s)")
     fig.tight_layout()
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=150)
-    plt.close(fig)
-    return out_path
+    return _save_fig(fig, out_path)
 
 
 def plot_gpu_policy_comparison(runs: list[dict[str, Any]], out_path: Path) -> Path | None:
@@ -181,18 +188,21 @@ def plot_class_latency_breakdown(runs: list[dict[str, Any]], out_path: Path) -> 
 
     for ax, mode in zip(axes, modes, strict=True):
         mruns = [r for r in target_runs if r["config"]["workload_mode"] == mode]
+        recs_by_pol = {
+            mr["config"]["policy_label"]: load_records_jsonl(mr["_dir"] / "records.jsonl")
+            for mr in mruns
+        }
         classes = sorted({
             rec.workload_class
-            for mr in mruns
-            for rec in load_records_jsonl(mr["_dir"] / "records.jsonl")
+            for recs in recs_by_pol.values()
+            for rec in recs
             if rec.status == "completed"
         })
-        policies = sorted({mr["config"]["policy_label"] for mr in mruns})
+        policies = sorted(recs_by_pol.keys())
         x = np.arange(len(classes))
         width = 0.8 / max(1, len(policies))
         for i, pol in enumerate(policies):
-            mr = next(r for r in mruns if r["config"]["policy_label"] == pol)
-            recs = load_records_jsonl(mr["_dir"] / "records.jsonl")
+            recs = recs_by_pol[pol]
             vals = []
             for cls in classes:
                 e2es = [rc.e2e_latency_s for rc in recs if rc.workload_class == cls and rc.status == "completed" and rc.e2e_latency_s is not None]
@@ -206,10 +216,7 @@ def plot_class_latency_breakdown(runs: list[dict[str, Any]], out_path: Path) -> 
         ax.legend(fontsize=7)
 
     fig.tight_layout()
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=150)
-    plt.close(fig)
-    return out_path
+    return _save_fig(fig, out_path)
 
 
 def plot_low_load_check(runs: list[dict[str, Any]], out_path: Path) -> Path | None:
@@ -242,10 +249,7 @@ def plot_low_load_check(runs: list[dict[str, Any]], out_path: Path) -> Path | No
     ax2.grid(axis="y", linestyle="--", alpha=0.35)
 
     fig.tight_layout()
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=150)
-    plt.close(fig)
-    return out_path
+    return _save_fig(fig, out_path)
 
 
 def plot_goodput_vs_fairness(runs: list[dict[str, Any]], out_path: Path) -> Path | None:
@@ -269,10 +273,7 @@ def plot_goodput_vs_fairness(runs: list[dict[str, Any]], out_path: Path) -> Path
     ax.set_title("Goodput vs. Cross-Class Fairness (REAL GPU)")
     ax.grid(True, linestyle="--", alpha=0.35)
     fig.tight_layout()
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=150)
-    plt.close(fig)
-    return out_path
+    return _save_fig(fig, out_path)
 
 
 def plot_sim_vs_real_fidelity(fidelity_json: Path, out_path: Path) -> Path | None:
@@ -282,7 +283,6 @@ def plot_sim_vs_real_fidelity(fidelity_json: Path, out_path: Path) -> Path | Non
     comps = data.get("comparisons", [])
     if not comps:
         return None
-    labels = [c["run_id"][:26] for c in comps]
     real_e2e = [c["real"]["e2e_p50_s"] for c in comps]
     sim_e2e = [c["simulated"]["e2e_p50_s"] for c in comps]
     real_tps = [c["real"]["output_tok_per_s"] for c in comps]
@@ -302,14 +302,11 @@ def plot_sim_vs_real_fidelity(fidelity_json: Path, out_path: Path) -> Path | Non
     ax2.plot([0, mx2], [0, mx2], "k--", linewidth=1, alpha=0.6)
     ax2.set_xlabel("Real GPU Throughput (tok/s)")
     ax2.set_ylabel("Simulated Throughput (tok/s)")
-    ax2.set_title(f"Throughput Fidelity across {len(labels)} runs (SIMULATED vs REAL GPU)")
+    ax2.set_title(f"Throughput Fidelity across {len(comps)} runs (SIMULATED vs REAL GPU)")
     ax2.grid(True, linestyle="--", alpha=0.35)
 
     fig.tight_layout()
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=150)
-    plt.close(fig)
-    return out_path
+    return _save_fig(fig, out_path)
 
 
 def plot_calibrated_ablations(ablation_json: Path, out_path: Path) -> Path | None:
@@ -330,8 +327,14 @@ def plot_calibrated_ablations(ablation_json: Path, out_path: Path) -> Path | Non
     x = np.arange(len(variants))
     width = 0.8 / max(1, len(workloads))
     for i, wl in enumerate(workloads):
-        slos = [float(np.mean([r["slo_attainment_rate"] * 100.0 for r in grouped[wl].get(v, [])])) for v in variants]
-        pre = [float(np.mean([r["total_preemptions"] for r in grouped[wl].get(v, [])])) for v in variants]
+        slos = [
+            float(np.mean(vals)) if (vals := [r["slo_attainment_rate"] * 100.0 for r in grouped[wl].get(v, [])]) else 0.0
+            for v in variants
+        ]
+        pre = [
+            float(np.mean(vals)) if (vals := [r["total_preemptions"] for r in grouped[wl].get(v, [])]) else 0.0
+            for v in variants
+        ]
         ax1.bar(x + (i - (len(workloads) - 1) / 2) * width, slos, width, label=wl)
         ax2.bar(x + (i - (len(workloads) - 1) / 2) * width, pre, width, label=wl)
 
@@ -350,10 +353,7 @@ def plot_calibrated_ablations(ablation_json: Path, out_path: Path) -> Path | Non
     ax2.legend(fontsize=8)
 
     fig.tight_layout()
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=150)
-    plt.close(fig)
-    return out_path
+    return _save_fig(fig, out_path)
 
 
 def generate_all_observability_charts(

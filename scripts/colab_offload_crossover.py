@@ -25,7 +25,7 @@ def _bench_pcie_kv_transfer(
     for kv_len in kv_lengths:
         n_bytes = kv_len * bytes_per_token
         # Round up to multiple of 2 bytes for fp16 tensor storage.
-        n_elems = max(1, n_bytes // 2)
+        n_elems = max(1, (n_bytes + 1) // 2)
         gpu_buf = torch.empty(n_elems, dtype=torch.float16, device="cuda")
         cpu_buf = torch.empty(n_elems, dtype=torch.float16, pin_memory=True)
         # Touch memory + warmup transfers
@@ -165,6 +165,7 @@ def main() -> None:
     if args.mode == "pcie":
         import torch
 
+        assert torch.cuda.is_available(), "CUDA GPU required for PCIe KV transfer benchmark"
         data = {
             "gpu": torch.cuda.get_device_name(0),
             "label": args.label,

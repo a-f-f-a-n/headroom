@@ -802,6 +802,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                 if fid_s in self._hr_req_out_tokens:
                     self._hr_telemetry.observe_completion(fid_s, self._hr_req_out_tokens.pop(fid_s))
                 self._hr_admit_cached_tokens.pop(fid_s, None)
+                self._hr_seen_admits.discard(fid_s)
 
             # Log newly admitted requests using true pre-allocation prefix cache hits.
             new_reqs = getattr(output, "scheduled_new_reqs", None) or ()
