@@ -40,3 +40,7 @@
 
 - Added monotonic timestamps alongside wall time and retained utilization samples when power is unavailable. Pilot verification checks source commit, policy, request IDs, output lengths, GPU sample counts and clock order. See [protocol](../docs/protocol.md).
 - CPU fixtures exercise missing samples, wrong IDs, mismatched source and unavailable power. No new allocation or hardware results.
+
+## M23 • GPU dependency resolution
+
+T4 attempts pair03 and pair04 verified source transfer and stopped during installation. Both reported 397.40 CU immediately before and after and 1.32 CU/hour while allocated. M22 added installer diagnostics. The Colab Python version was 3.13.18. Local uv resolution reproduced an incompatible huggingface-hub requirement across vLLM 0.35.0 (>=2) and Transformers 5.16.1 (<2). Pin Transformers 5.25.1 for GPU use. Keep the original M18 CPU evidence attributed to its actual version.

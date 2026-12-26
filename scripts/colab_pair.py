@@ -131,7 +131,7 @@ INSTALL = r"""
 import re
 print('Python', sys.version_info[:3], 'free MiB', shutil.disk_usage('.').free // 2**20)
 result = subprocess.run([sys.executable, '-m', 'pip', '--isolated', 'install',
-                         '--no-cache-dir', '-q', 'vllm==0.35.0', 'transformers==5.16.1'],
+                         '--no-cache-dir', '-q', 'vllm==0.35.0', 'transformers==5.25.1'],
                         capture_output=True, text=True)
 if result.returncode:
     for line in result.stderr.splitlines()[-30:]:
