@@ -28,6 +28,10 @@ def plan(name):
         "elastic_reserve",
     ]
     graded = dict(workload="graded", requests=64, kv_mib=960, interactive=256)
+    if name == "primary":
+        return plan("rates") | plan("heldout") | plan("screen")
+    if name == "generalization":
+        return plan("models") | plan("traffic") | plan("pressure")
     if name == "controls":
         group("serial", ["fcfs", "fcfs"], seqs=1)
         group("expanded", pair, interactive=256, reasoning=6144)
@@ -83,7 +87,7 @@ def command(key, params):
         if v is not True:
             args.append(str(v))
     return f"""
-result=subprocess.run([sys.executable,'-m','benchmarks.pilot']+{args!r},cwd="pilot",capture_output=True,text=True,env=dict(os.environ,VLLM_BATCH_INVARIANT={str(int(params.get("invariant",False)))!r}))
+result=subprocess.run([sys.executable,'-m','benchmarks.pilot']+{args!r},cwd="pilot",capture_output=True,text=True,env=dict(os.environ,VLLM_BATCH_INVARIANT={str(int(params.get("invariant", False)))!r}))
 if result.returncode:
     for line in result.stderr.splitlines()[-25:]:
         if 'Error:' in line and not re.search('token|auth|secret|password|https?',line,re.I):
@@ -117,6 +121,24 @@ def verify_campaign(path, jobs, commit):
                 or any(r["metadata"].get("clock_mismatch") for r in rows)
             ):
                 raise ValueError(f"Incomplete trial {key}")
+            fields = {
+                "rate": "arrival_rate_rps",
+                "requests": "num_prompts",
+                "seqs": "max_num_seqs",
+                "interactive": "max_tokens_interactive",
+                "reasoning": "max_tokens_reasoning",
+                "fixed": "fixed_output_length",
+                "seed": "seed",
+                "workload": "workload_mode",
+            }
+            if any(cfg[field] != params[arg] for arg, field in fields.items() if arg in params):
+                raise ValueError("Trial settings changed")
+            if cfg["model"] != "Qwen/Qwen3-" + params.get("model", "0.6B") or cfg[
+                "kv_cache_memory_bytes"
+            ] != (params.get("kv_mib", 0) * 2**20 or None):
+                raise ValueError("Unexpected model or KV capacity")
+            if m.get("batch_invariant", "0") != str(int(params.get("invariant", False))):
+                raise ValueError("Unexpected batch invariance setting")
             if cfg["scheduler_cls"] and not z.getinfo(key + "/trace.jsonl").file_size:
                 raise ValueError("Missing trace")
             ids = {p["request_id"]: p["max_tokens"] for p in m["prompts"]}

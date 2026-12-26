@@ -35,12 +35,12 @@ def usage():
     return float(balance[1]), float(rate[1])
 
 
-def budget(before, current, spent):
+def budget(before, current, spent, ceiling=1800):
     available = min(25 - spent - max(0, before - current[0]), current[0] - 40)
     if available <= 0 or current[1] <= 0:
         raise RuntimeError("Insufficient balance or unknown consumption rate")
     # Account-wide rate is deliberately conservative. Leave two minutes for cleanup.
-    seconds = min(1800, int(available / current[1] * 3600 * 0.8) - 120)
+    seconds = min(ceiling, int(available / current[1] * 3600 * 0.8) - 120)
     if seconds < 180:
         raise RuntimeError("Insufficient runtime for safe pilot")
     return seconds
@@ -178,7 +178,9 @@ def run(directory, gpu, spent, repeat=False, campaign=None):
     directory.mkdir(parents=True, exist_ok=False)
     source = directory / "pilot.zip"
     commit = snapshot(source)
-    before, _ = usage()
+    before, active = usage()
+    if jobs and active:
+        raise RuntimeError("Wait for other runtimes before a campaign")
     if min(before - 40, 25 - spent) < 1:
         raise RuntimeError("Less than one CU available for pilot")
     name = "headroom-" + uuid.uuid4().hex[:12]
@@ -199,7 +201,8 @@ def run(directory, gpu, spent, repeat=False, campaign=None):
                 break
             time.sleep(5)
             current = usage()
-        duration = budget(before, current, spent)
+        ceiling = 3600 if campaign in ("primary", "generalization") else 1800
+        duration = budget(before, current, spent, ceiling)
         log.update(hourly_rate=current[1], time_limit_s=duration)
         deadline = time.monotonic() + duration
         log["stage"] = "upload"
@@ -230,11 +233,24 @@ def run(directory, gpu, spent, repeat=False, campaign=None):
 
         execute("install", INSTALL)
         try:
+            completed = {}
             for policy in jobs or trials(repeat):
+                if jobs and completed and len(completed) % 6 == 0:
+                    collect()
+                    verify_campaign(target, completed, commit)
+                    remaining = budget(before, usage(), spent, ceiling)
+                    deadline = min(deadline, time.monotonic() + remaining)
+                if jobs and time.monotonic() + 100 > deadline:
+                    raise RuntimeError("Closing before the campaign time limit")
                 execute(policy, command(policy, jobs[policy]) if jobs else remote_policy(policy))
-        except RuntimeError:
+                if jobs:
+                    completed[policy] = jobs[policy]
+                    log["finished"] = list(completed)
+        except (RuntimeError, subprocess.TimeoutExpired, TimeoutError):
             try:
                 collect()
+                if jobs and completed:
+                    verify_campaign(target, completed, commit)
             except (RuntimeError, subprocess.TimeoutExpired):
                 log["partial_download_failed"] = True
             raise

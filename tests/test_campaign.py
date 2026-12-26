@@ -29,3 +29,13 @@ def test_heldout():
             b["arrival_time_s"] > a["arrival_time_s"] for a, b in zip(rows, rows[1:], strict=False)
         )
         assert rows == _build_prompts(cfg)
+
+
+def test_campaign_matrix():
+    primary = plan("primary")
+    assert len(primary) == 26
+    assert len(plan("generalization")) == 14
+    assert sum(j["requests"] for j in primary.values()) == 1984
+    for jobs in (primary, plan("generalization"), plan("invariance")):
+        for key, args in jobs.items():
+            compile(command(key, args), key, "exec")
