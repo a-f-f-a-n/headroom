@@ -14,7 +14,11 @@ def preflight(local, extra=False):
 
     revisions = json.loads(Path("configs/qwen3_revisions.json").read_text())
     cache = {}
-    groups = ("followup",) if extra else ("controls", "primary", "invariance", "generalization")
+    groups = (
+        ("followup", "boundary")
+        if extra
+        else ("controls", "primary", "invariance", "generalization")
+    )
     for group in groups:
         for key, p in plan(group).items():
             size = p.get("model", "0.6B")

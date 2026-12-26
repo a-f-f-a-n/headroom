@@ -28,8 +28,21 @@ def plan(name):
         "elastic_reserve",
     ]
     graded = dict(workload="graded", requests=64, kv_mib=960, interactive=256)
+    if name == "boundary":
+        for seed in range(201, 206):
+            group(
+                f"eval{seed}",
+                adaptive,
+                seed=seed,
+                workload="graded_holdout",
+                requests=96,
+                rate=6,
+                kv_mib=960,
+                interactive=256,
+            )
+        return plan("refine") | jobs
     if name == "followup":
-        return plan("refine") | plan("length") | plan("overhead")
+        return plan("length") | plan("overhead")
     if name == "primary":
         return plan("rates") | plan("heldout") | plan("screen")
     if name == "generalization":

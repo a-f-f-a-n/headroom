@@ -1,34 +1,6 @@
 [
   {
     "group": "followup",
-    "key": "rate4-0",
-    "model": "Qwen/Qwen3-0.6B",
-    "count": 64,
-    "max_context": 1320
-  },
-  {
-    "group": "followup",
-    "key": "rate4-1",
-    "model": "Qwen/Qwen3-0.6B",
-    "count": 64,
-    "max_context": 1320
-  },
-  {
-    "group": "followup",
-    "key": "rate6-0",
-    "model": "Qwen/Qwen3-0.6B",
-    "count": 64,
-    "max_context": 1320
-  },
-  {
-    "group": "followup",
-    "key": "rate6-1",
-    "model": "Qwen/Qwen3-0.6B",
-    "count": 64,
-    "max_context": 1320
-  },
-  {
-    "group": "followup",
     "key": "longer-0",
     "model": "Qwen/Qwen3-0.6B",
     "count": 12,
@@ -110,5 +82,103 @@
     "model": "Qwen/Qwen3-0.6B",
     "count": 12,
     "max_context": 1617
+  },
+  {
+    "group": "boundary",
+    "key": "rate4-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "boundary",
+    "key": "rate4-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "boundary",
+    "key": "rate6-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "boundary",
+    "key": "rate6-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "boundary",
+    "key": "eval201-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "boundary",
+    "key": "eval201-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "boundary",
+    "key": "eval202-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1310
+  },
+  {
+    "group": "boundary",
+    "key": "eval202-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1310
+  },
+  {
+    "group": "boundary",
+    "key": "eval203-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "boundary",
+    "key": "eval203-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "boundary",
+    "key": "eval204-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "boundary",
+    "key": "eval204-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "boundary",
+    "key": "eval205-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "boundary",
+    "key": "eval205-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
   }
 ]

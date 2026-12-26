@@ -39,3 +39,7 @@ Because 6144 reasoning tokens still censored three generations, allow 12288 with
 ## Exploratory additions after the first six rate runs
 
 Both policies passed all deadlines at 2 RPS and missed the 90% target at 8. Add 4 and 6 RPS on the same development seed in a later T4 session. Treat these as follow-up probes. With two strictly formatted answers at 2 RPS, inspection revealed extra prose around correct values. Retain the original exact score and report a secondary retrieval check. It requires completion and the set of all standalone six-digit values to equal the singleton gold value. This can still accept negation, and cannot assess general language quality. Define it before inspecting held-out outcomes.
+
+### Secondary contrast
+
+The 24 RPS parcel experiment was nearly entirely late. Keep that primary result. Before looking at the 4 and 6 RPS refinement, schedule five new paired parcel runs at 6 RPS (seeds 201–205). Keep 96 requests, the 960 MiB cap, 0.6B model, deadline definitions, scoring and bootstrap procedure fixed. This follow-up uses a template already observed at high load. Report separately as exploratory.

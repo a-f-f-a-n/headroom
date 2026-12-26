@@ -107,7 +107,9 @@ def contrasts(runs):
     for k, v in runs.items():
         if k.startswith("eval"):
             by_seed[v["seed"]][v["policy"]] = v
-    if set(by_seed) != set(range(101, 106)) or any(len(g) != 2 for g in by_seed.values()):
+    if set(by_seed) not in (set(range(101, 106)), set(range(201, 206))) or any(
+        len(g) != 2 for g in by_seed.values()
+    ):
         return {}
     return {
         m: paired(

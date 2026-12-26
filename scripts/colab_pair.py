@@ -201,7 +201,9 @@ def run(directory, gpu, spent, repeat=False, campaign=None):
                 break
             time.sleep(5)
             current = usage()
-        ceiling = 3600 if campaign in ("primary", "generalization", "followup") else 1800
+        ceiling = (
+            3600 if campaign in ("primary", "generalization", "followup", "boundary") else 1800
+        )
         duration = budget(before, current, spent, ceiling)
         log.update(hourly_rate=current[1], time_limit_s=duration)
         deadline = time.monotonic() + duration

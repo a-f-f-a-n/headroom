@@ -23,7 +23,7 @@ def replay(root):
     cfg = SimulatorConfig(**json.loads(Path("configs/sim_t4_qwen3_0_6b_roofline.json").read_text()))
     output = []
     with zipfile.ZipFile(path) as z:
-        for seed in range(101, 106):
+        for seed in sorted({v["seed"] for k, v in ledger["jobs"].items() if k.startswith("eval")}):
             keys = [
                 k for k, v in ledger["jobs"].items() if k.startswith("eval") and v["seed"] == seed
             ]
