@@ -39,7 +39,12 @@ def compare(left, right):
 
     def controls(directory):
         d = json.loads((directory / "manifest.json").read_text())
-        return {k: d[k] for k in ("prompts", "gpu", "packages", "revision", "commit", "template")}
+        for k in ("scheduler_cls", "policy_label", "trace_path", "output_dir"):
+            d["config"].pop(k, None)
+        return {
+            k: d[k]
+            for k in ("prompts", "config", "gpu", "packages", "revision", "commit", "template")
+        }
 
     if controls(left) != controls(right):
         raise ValueError("Different inputs or runtime")

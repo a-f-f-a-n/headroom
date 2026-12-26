@@ -256,8 +256,6 @@ class DiscreteEventSimulator:
                 sr.phase = RequestPhase.PREFILL
                 running.append(sr)
                 newly_admitted_ids.append(rid)
-                if trace:
-                    trace.log("admit", now_s, request_id=rid, policy=policy.name)
 
             # Enforce KV memory invariants before executing step.
             run_map = {r.spec.request_id: r for r in running}
@@ -368,6 +366,8 @@ class DiscreteEventSimulator:
                         "preempt",
                         cur_now_s,
                         request_id=victim.spec.request_id,
+                        policy=policy.name,
+                        reason="projected KV capacity exceeded",
                         freed_blocks=freed_blocks,
                         recompute_lost=recompute_lost,
                     )
@@ -405,6 +405,10 @@ class DiscreteEventSimulator:
                 if not _pick_and_preempt_victim():
                     break
 
+            if trace:
+                for rid in newly_admitted_ids:
+                    if rid in run_map:
+                        trace.log("admit", now_s, request_id=rid, policy=policy.name)
             # Calculate iteration compute time.
             num_prefill_tokens = sum(plan.prefill_chunks.values())
             num_decode_tokens = len(plan.decode_ids)

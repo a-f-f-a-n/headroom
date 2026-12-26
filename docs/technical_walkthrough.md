@@ -1,5 +1,7 @@
 # Technical Walkthrough: LLM Inference Scheduling
 
+> Historical M1–M12 material. See [measurement corrections](validation.md) before interpreting SLOs or answer timing.
+
 This document explains how LLM inference works, why scheduling it is fundamentally harder than classic CPU scheduling, how each policy in `headroom` works, how `HeadroomVLLMScheduler` integrates with `vLLM 0.35.0`, and how to defend the engineering trade-offs in technical interviews.
 
 ## 1. How Autoregressive LLM Inference Works

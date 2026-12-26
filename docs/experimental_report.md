@@ -1,5 +1,7 @@
 # Headroom Experimental Report
 
+> Historical M1–M12 material. See [measurement corrections](validation.md) before interpreting SLOs or answer timing.
+
 This report summarizes measured real-GPU (`vLLM 0.35.0` on Google Colab Tesla T4) and CPU discrete-event simulator findings for Milestones M0–M7. All metrics below are taken directly from raw artifacts under `results/gpu_m5/`, `results/gpu_m6/`, and `results/sim/`. Real-GPU and simulated results are strictly separated.
 
 ---

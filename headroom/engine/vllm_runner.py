@@ -443,6 +443,17 @@ def _build_engine_args_kwargs(cfg: VLLMRunConfig, async_engine_args_cls: Any) ->
         from vllm.config import KVTransferConfig
 
         kwargs["kv_transfer_config"] = KVTransferConfig(**cfg.kv_transfer_config)
+    if cfg.revision:
+        missing = set(kwargs) - field_names
+        if cfg.scheduler_cls and "scheduler_cls" not in kwargs:
+            missing.add("scheduler_cls")
+        if (
+            cfg.kv_cache_memory_bytes
+            and not {"kv_cache_memory", "kv_cache_memory_bytes"} & kwargs.keys()
+        ):
+            missing.add("kv_cache_memory_bytes")
+        if missing:
+            raise ValueError(f"Unsupported experiment controls: {sorted(missing)}")
     return {k: v for k, v in kwargs.items() if k in field_names}
 
 
@@ -519,6 +530,8 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
                 enable_thinking=enable_thinking,
             )
         except TypeError:
+            if cfg.revision:
+                raise
             return tokenizer.apply_chat_template(
                 messages, tokenize=False, add_generation_prompt=True
             )
@@ -631,14 +644,15 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
                 )
             )
 
-    if cfg.workload_mode == "calibration":
-        for p in prompts:
-            await handle_one(p)
-    else:
-        await asyncio.gather(*(handle_one(p) for p in prompts))
-
-    makespan = time.monotonic() - t_start
-    monitor.stop()
+    try:
+        if cfg.workload_mode == "calibration":
+            for p in prompts:
+                await handle_one(p)
+        else:
+            await asyncio.gather(*(handle_one(p) for p in prompts))
+        makespan = time.monotonic() - t_start
+    finally:
+        monitor.stop()
 
     # Merge optional scheduler trace data (preemptions, recompute, KV occupancy)
     trace_info = _ingest_trace(cfg.trace_path)
@@ -658,6 +672,12 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
                     else:
                         r.metadata["clock_mismatch"] = True
             r.first_scheduled_time_s = r.metadata.get("first_schedule_s")
+            if (
+                r.first_scheduled_time_s is not None
+                and r.metadata.get("engine_admitted_s", 0) > r.first_scheduled_time_s
+            ):
+                r.metadata["clock_mismatch"] = True
+                r.first_scheduled_time_s = None
             r.num_preemptions = trace_info["per_request_preemptions"].get(r.request_id, 0)
             r.recomputed_tokens = trace_info["per_request_recomputed"].get(r.request_id, 0)
             r.cached_prefix_tokens = trace_info["per_request_cached"].get(r.request_id, 0)

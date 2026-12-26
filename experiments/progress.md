@@ -17,3 +17,8 @@
 ## M16 • Reserve and predictor
 - [Results](../docs/ablation.md) include 105 ablations, eight prediction cells and nine historical GPU cost replays. No new GPU measurement or spend. Elastic reserve improved one mixed regime but remains experimental.
 - Next hardware test should compare v2 and elastic only after stock vs instrumented FCFS, output and overhead checks. Elastic currently exists only in simulation.
+
+## M17 • Reproduction and interview demo
+- Fresh Python 3.12 install from the staged tree passed pip check, Ruff and 80 tests. The audit matched the saved CSV byte for byte. Demo generated 96 rows. The filter logic matched one ID across three policies and isolated 59 misses. Historical M6 directories loaded on separate clock axes. No visual browser review.
+- [Interview guide](../docs/interview.md) and [protocol](../docs/protocol.md) describe controls, raw schemas and remaining checks. No historical results modified. No push or remote CI run. Zero CU.
+- Hardware gates still open: authorized Colab usage, model access, template and termination checks, matched outputs, GPU profiling and instrumentation overhead. Then run paired pilots before extrapolating a compute budget. Independent natural prompt families and third-party benchmark validation remain open.
