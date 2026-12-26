@@ -87,3 +87,10 @@ def test_exploratory_value():
     assert unique_value("Tag 123456. Final 123456", "123456")
     assert not unique_value("123456 or 654321", "123456")
     assert not unique_value("1123456", "123456")
+
+
+def test_tied_pairs():
+    from scripts.campaign_report import paired
+
+    assert paired([0, 1, 1, 1, 0])["sign_flip_p"] == 0.25
+    assert paired([0] * 5)["sign_flip_p"] == 1

@@ -21,6 +21,21 @@
       "preemptions": null,
       "peak_kv": null,
       "failed": 0,
+      "timing_passes": {
+        "ttft": 1,
+        "ttfat": 1,
+        "tpot": 12,
+        "e2e": 2
+      },
+      "timing_eligible": {
+        "ttft": 12,
+        "ttfat": 12,
+        "tpot": 12,
+        "e2e": 12
+      },
+      "scheduler_ms": null,
+      "ttfat_p95_s": 128.5254,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
       "ttft_p50_s": 37.2963,
       "ttft_p95_s": 122.7605,
       "ttft_p99_s": 128.044,
@@ -57,6 +72,21 @@
       "preemptions": null,
       "peak_kv": null,
       "failed": 0,
+      "timing_passes": {
+        "ttft": 1,
+        "ttfat": 1,
+        "tpot": 12,
+        "e2e": 2
+      },
+      "timing_eligible": {
+        "ttft": 12,
+        "ttfat": 12,
+        "tpot": 12,
+        "e2e": 12
+      },
+      "scheduler_ms": null,
+      "ttfat_p95_s": 130.7108,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
       "ttft_p50_s": 39.1026,
       "ttft_p95_s": 124.9188,
       "ttft_p99_s": 130.1851,
@@ -93,6 +123,21 @@
       "preemptions": null,
       "peak_kv": null,
       "failed": 0,
+      "timing_passes": {
+        "ttft": 12,
+        "ttfat": 8,
+        "tpot": 12,
+        "e2e": 10
+      },
+      "timing_eligible": {
+        "ttft": 12,
+        "ttfat": 12,
+        "tpot": 12,
+        "e2e": 12
+      },
+      "scheduler_ms": null,
+      "ttfat_p95_s": 52.9205,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
       "ttft_p50_s": 0.0301,
       "ttft_p95_s": 0.0413,
       "ttft_p99_s": 0.0418,
@@ -129,6 +174,21 @@
       "preemptions": 0,
       "peak_kv": 0.1334,
       "failed": 0,
+      "timing_passes": {
+        "ttft": 12,
+        "ttfat": 7,
+        "tpot": 12,
+        "e2e": 10
+      },
+      "timing_eligible": {
+        "ttft": 12,
+        "ttfat": 12,
+        "tpot": 12,
+        "e2e": 12
+      },
+      "scheduler_ms": 100.822,
+      "ttfat_p95_s": 24.2921,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
       "ttft_p50_s": 0.0336,
       "ttft_p95_s": 0.0569,
       "ttft_p99_s": 0.0638,
@@ -165,6 +225,21 @@
       "preemptions": null,
       "peak_kv": null,
       "failed": 0,
+      "timing_passes": {
+        "ttft": 12,
+        "ttfat": 8,
+        "tpot": 12,
+        "e2e": 6
+      },
+      "timing_eligible": {
+        "ttft": 12,
+        "ttfat": 12,
+        "tpot": 12,
+        "e2e": 12
+      },
+      "scheduler_ms": null,
+      "ttfat_p95_s": 27.5555,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
       "ttft_p50_s": 0.0387,
       "ttft_p95_s": 0.0573,
       "ttft_p99_s": 0.0589,
@@ -192,6 +267,21 @@
       "preemptions": 0,
       "peak_kv": 0.0891,
       "failed": 0,
+      "timing_passes": {
+        "ttft": 12,
+        "ttfat": 7,
+        "tpot": 12,
+        "e2e": 6
+      },
+      "timing_eligible": {
+        "ttft": 12,
+        "ttfat": 12,
+        "tpot": 12,
+        "e2e": 12
+      },
+      "scheduler_ms": 27.379,
+      "ttfat_p95_s": 26.7226,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
       "ttft_p50_s": 0.0372,
       "ttft_p95_s": 0.0617,
       "ttft_p99_s": 0.0663,

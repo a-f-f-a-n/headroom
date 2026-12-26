@@ -43,3 +43,32 @@ Both policies passed all deadlines at 2 RPS and missed the 90% target at 8. Add 
 ### Secondary contrast
 
 The 24 RPS parcel experiment was nearly entirely late. Keep that primary result. Before looking at the 4 and 6 RPS refinement, schedule five new paired parcel runs at 6 RPS (seeds 201–205). Keep 96 requests, the 960 MiB cap, 0.6B model, deadline definitions, scoring and bootstrap procedure fixed. This follow-up uses a template already observed at high load. Report separately as exploratory.
+
+## M34 • Primary T4 experiment
+
+[Raw archive](../results/gpu_primary/artifacts.zip) · [Trial metrics and contrasts](../results/gpu_primary/report.json) · [Simulation replay](../results/gpu_primary/replay.json) · [Usage](../results/gpu_primary/usage.json)
+
+On a T4 at 24 requests/s neither policy served this mix within the target. All 960 answers terminated normally. The 96 requests per seed covered about four seconds of arrivals and took about 10.7 seconds to drain from the start. All but one of 480 paired token sequences matched. The controls included the same 960 MiB KV cap, vLLM 0.35.0, model revision, chat template and arrival offsets. Stock ran first on four of five seeds despite randomized order. Timing differences may include order effects.
+
+| Parcel lookup, five seeds | Stock FCFS | Adaptive v2 |
+| --- | ---: | ---: |
+| First token within deadline | 134/480 | 259/480 |
+| First answer within deadline | 134/480 | 259/480 |
+| Time per output token within deadline | 25/480 | 27/480 |
+| End to end within deadline | 394/480 | 480/480 |
+| All deadlines met | 0/480 | 3/480 |
+| Strict format and correct | 0/480 | 0/480 |
+| Exploratory value retrieval | 425/480 | 426/480 |
+| Mean P95 first token | 5.918 s | 5.654 s |
+| Mean change in requests awaiting first token | +25.6 | +11.2 |
+| Mean sampled GPU utilization across runs | 94.8% | 94.2% |
+
+Adaptive minus stock goodput averaged +0.0578 requests/s. The paired bootstrap interval was [+0.0177, +0.0980]. Only three seeds had nonzero differences. A two-sided exact sign-flip sensitivity check across the five pairs gave p = 0.25 under exchangeable signs. The bootstrap resamples only the five observed differences, all nonnegative. Its positive lower bound is weak evidence here. Strictly correct deadline goodput was zero throughout. The data do not support a dependable operational improvement.
+
+At 8 RPS on the station template, stock met 23/64 combined deadlines and adaptive v2 met 6/64. Stock passed the per-token deadline 23 times and adaptive seven. At 24 RPS none of eight schedulers passed more than one combined deadline on the 64-request screen. The observed low first-token tail for PASCAL-inspired scheduling (4.149 s vs 4.289 s stock) is a single-run observation. Only instrumented policies expose preemptions. Instrumented FCFS recorded two and adaptive v2 recorded zero in that screen.
+
+The change in requests awaiting a first token counts outstanding requests just before the 25% and 75% arrival indices. It includes prefill, so it is a proxy for backlog rather than a direct scheduler queue count. Each goodput denominator includes initial idle time and drain. Utilization is sampled through nvidia-smi and cannot isolate individual operators.
+
+### Simulator check
+
+Replaying the ten observed length traces against the frozen T4 roofline model yielded 46.03% mean absolute percentage error in makespan and 4.551 seconds mean absolute error in P95 first-token latency. Each pair used the adaptive trace's observed 137 blocks of 64 tokens for both policies. The replay conditions on observed generation lengths. It cannot assess length prediction. These errors limit quantitative use of the original simulated load estimates.

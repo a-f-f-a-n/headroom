@@ -6,7 +6,7 @@ import json
 import re
 import zipfile
 from collections import defaultdict
-from itertools import combinations
+from itertools import combinations, product
 from pathlib import Path
 
 import numpy as np
@@ -19,10 +19,13 @@ from scripts.pilot_report import decoded_boundary, summarize
 
 def paired(deltas):
     values = np.array(deltas, dtype=float)
-    if len(values) < 5:
+    if len(values) != 5:
         raise ValueError("Require five independent paired seeds")
     means = np.random.default_rng(2026).choice(values, size=(10000, len(values))).mean(axis=1)
+    flips = np.array(list(product([-1, 1], repeat=len(values))))
+    null = np.abs((flips * values).mean(axis=1))
     return dict(
+        sign_flip_p=float(np.mean(null >= abs(values.mean()) - 1e-12)),
         deltas=values.tolist(),
         mean=float(values.mean()),
         ci95=np.percentile(means, [2.5, 97.5]).tolist(),
@@ -77,6 +80,11 @@ def measure(rows, manifest, summary, tok):
         preemptions=meta["total_preemptions"] if config["scheduler_cls"] else None,
         peak_kv=meta["peak_kv_occupancy"],
         failed=meta["num_failed"],
+        timing_passes=meta["timing_passes"],
+        timing_eligible=meta["timing_eligible"],
+        scheduler_ms=meta["scheduler_overhead_ms"],
+        ttfat_p95_s=meta["ttfat_p95_s"],
+        gpu_type=manifest["gpu"].splitlines()[-1],
         **{
             k: meta[k]
             for k in ("ttft_p50_s", "ttft_p95_s", "ttft_p99_s", "e2e_p95_s", "tpot_p95_s")

@@ -60,3 +60,7 @@ All 30 commits were rewritten to `a-f-f-a-n <affangazi0@gmail.com>`. Raw immutab
 ## M26–M30 • Reproducibility controls and preregistration
 
 [Design, CPU checks and T4 controls](../docs/campaign.md). Verified the downloaded archive before shutdown. Serial stock repeats matched, but continuous batching still showed variation. The extended limits missed the 5% truncation target. The three remaining stops shared one underlying question. Separate the controlled decode experiment from natural goodput.
+
+## M31–M34 • GPU primary comparison
+
+Completed 26 T4 trials and 1984 requests under 0.6B, including 960 held-out executions. Three adaptive requests and zero stock requests passed all deadlines on the five paired seeds. No strict quality-adjusted gain. The T4 simulator had 46% makespan error on these traces. [Analysis and evidence](../docs/campaign.md).
