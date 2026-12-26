@@ -67,6 +67,10 @@ def snapshot(out):
     return commit
 
 
+class OutputDivergence(RuntimeError):
+    """The transfer and configuration checks passed but generation differed."""
+
+
 def trials(repeat):
     return ("fcfs", "fcfs_instrumented") + (("fcfs_repeat",) if repeat else ())
 
@@ -118,7 +122,7 @@ def verify(path, digest, commit, repeat=False):
             }
             if any(mismatches.values()):
                 counts = {k: len(v) for k, v in mismatches.items()}
-                raise RuntimeError(f"Output divergence vs stock {counts}")
+                raise OutputDivergence(f"Output divergence vs stock {counts}")
 
 
 def remote_setup(digest, commit):

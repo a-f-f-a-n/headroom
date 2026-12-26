@@ -1,0 +1,13 @@
+{
+  "session": "headroom-9f74f4e002b2",
+  "commit": "35457c389e8582605cf9f5730e375ac11a8bf9fd",
+  "gpu": "T4",
+  "before": 397.19,
+  "prior_spend": 0.35,
+  "stage": "verify",
+  "hourly_rate": 1.32,
+  "time_limit_s": 1800,
+  "sha256": "c0ce87583927e4099defe1bce0b9c971fcd2b799d6b9476cca4c18611b6cadf4",
+  "stop_requested": true,
+  "after": 397.0
+}

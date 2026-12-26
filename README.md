@@ -7,7 +7,8 @@ How much traffic can an inference scheduler serve within latency deadlines when 
 - **Simulated load limits.** Across five held-out Azure conversation windows, all four policies met the 90% target through 0.30 requests/s at 384 KV blocks. At 192 blocks the limits were 0.25–0.30. One request changed the cutoff. These short replays use a T4-calibrated 0.6B cost model.
 - **Tail latency.** At 192 blocks and 0.50 requests/s, adaptive v2 reduced mean window P95 time to first token from 4.90 s (FCFS) to 1.22 s. Neither met the attainment target. The paired goodput interval included zero.
 - **Reserve trade-off.** In five synthetic memory-pressure runs per variant, dropping the reserve increased mean goodput from 0.153 to 0.202 compliant requests/s and preemptions from 7.6 to 53.4 per run. The elastic alternative remains experimental.
-- **Historical GPU evidence.** The old metric omitted two deadlines. Among 1,393 GPU records, 317 report an answer despite unfinished thinking. Missing finish reasons prevent exact corrected goodput. No new GPU result is claimed.
+- **Historical GPU evidence.** The old metric omitted two deadlines. Among 1,393 GPU records, 317 report an answer despite unfinished thinking. Missing finish reasons prevent exact corrected goodput.
+- **[T4 pilot](docs/t4_pilot.md).** Stock and instrumented FCFS each completed seven answers in 12 requests. Five token sequences differed. The timing comparison failed the output control.
 
 [Load curves and controls](docs/protocol.md) · [Ablations and prediction](docs/ablation.md) · [Metric audit](docs/validation.md) · [Progress](experiments/progress.md)
 

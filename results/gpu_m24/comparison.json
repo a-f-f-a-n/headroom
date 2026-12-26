@@ -1,0 +1,116 @@
+{
+  "parity": false,
+  "runs": {
+    "fcfs": {
+      "requests": 12,
+      "completed_answers": 7,
+      "slo_passes": 4,
+      "grouped_streams": 8,
+      "clock_errors": [],
+      "output_tokens": 12066,
+      "length_stops": [
+        "int-0005",
+        "int-0006",
+        "rea-0007",
+        "rea-0008",
+        "int-0011"
+      ],
+      "decoded_boundary_errors": []
+    },
+    "fcfs_instrumented": {
+      "requests": 12,
+      "completed_answers": 7,
+      "slo_passes": 4,
+      "grouped_streams": 3,
+      "clock_errors": [],
+      "output_tokens": 12068,
+      "length_stops": [
+        "int-0005",
+        "int-0006",
+        "rea-0007",
+        "rea-0008",
+        "int-0011"
+      ],
+      "decoded_boundary_errors": []
+    }
+  },
+  "differences": {
+    "fcfs vs fcfs_instrumented": {
+      "rea-0000": {
+        "first_difference_zero_based": 1210,
+        "lengths": [
+          1235,
+          1240
+        ],
+        "termination": [
+          "stop",
+          "stop"
+        ],
+        "answer_tokens": [
+          190,
+          195
+        ]
+      },
+      "rea-0001": {
+        "first_difference_zero_based": 1241,
+        "lengths": [
+          1461,
+          1454
+        ],
+        "termination": [
+          "stop",
+          "stop"
+        ],
+        "answer_tokens": [
+          100,
+          100
+        ]
+      },
+      "rea-0003": {
+        "first_difference_zero_based": 1159,
+        "lengths": [
+          1457,
+          1461
+        ],
+        "termination": [
+          "stop",
+          "stop"
+        ],
+        "answer_tokens": [
+          100,
+          100
+        ]
+      },
+      "int-0005": {
+        "first_difference_zero_based": 62,
+        "lengths": [
+          96,
+          96
+        ],
+        "termination": [
+          "length",
+          "length"
+        ],
+        "answer_tokens": [
+          96,
+          96
+        ]
+      },
+      "rea-0008": {
+        "first_difference_zero_based": 131,
+        "lengths": [
+          3072,
+          3072
+        ],
+        "termination": [
+          "length",
+          "length"
+        ],
+        "answer_tokens": [
+          176,
+          0
+        ]
+      }
+    }
+  }
+}

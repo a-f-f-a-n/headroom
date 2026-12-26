@@ -48,3 +48,7 @@ T4 attempts pair03 and pair04 verified source transfer and stopped during instal
 ## M24 • First paired T4 inference
 
 [Verified transfer](../results/gpu_m24/usage.json) and [raw results](../results/gpu_m24/artifacts.zip) at 096eeee. The [5.25.1 CPU preflight](qwen_preflight_525.json) reproduced the 288 input checks. Both 12-request runs had seven completed answers, five length stops and four combined SLO passes. Five outputs diverged. Timing cannot isolate instrumentation overhead. The runtime stopped and the account read 397.30 CU with zero assignments. Next control adds a second stock run after the instrumented process with identical parameters.
+
+## M25 • Stock repeat and decoding audit
+
+[Results and limitations](../docs/t4_pilot.md). T4 control at 35457c3. Seven of twelve stock outputs changed between repeats. All 60 records across M24 and M25 passed clock ordering and decoded boundary checks. Exact parity failed, so policy ranking and instrumentation overhead remain unresolved. Both archives were downloaded and digest checked. Final live query showed 397.00 CU, 0.00 CU/hour and zero assignments.

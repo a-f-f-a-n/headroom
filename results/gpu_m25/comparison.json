@@ -1,0 +1,316 @@
+{
+  "parity": false,
+  "runs": {
+    "fcfs": {
+      "requests": 12,
+      "completed_answers": 7,
+      "slo_passes": 2,
+      "grouped_streams": 0,
+      "clock_errors": [],
+      "output_tokens": 11685,
+      "length_stops": [
+        "int-0005",
+        "int-0006",
+        "rea-0007",
+        "rea-0008",
+        "int-0011"
+      ],
+      "decoded_boundary_errors": []
+    },
+    "fcfs_instrumented": {
+      "requests": 12,
+      "completed_answers": 7,
+      "slo_passes": 4,
+      "grouped_streams": 0,
+      "clock_errors": [],
+      "output_tokens": 11769,
+      "length_stops": [
+        "int-0005",
+        "int-0006",
+        "rea-0007",
+        "rea-0008",
+        "int-0011"
+      ],
+      "decoded_boundary_errors": []
+    },
+    "fcfs_repeat": {
+      "requests": 12,
+      "completed_answers": 7,
+      "slo_passes": 4,
+      "grouped_streams": 0,
+      "clock_errors": [],
+      "output_tokens": 11765,
+      "length_stops": [
+        "int-0005",
+        "int-0006",
+        "rea-0007",
+        "rea-0008",
+        "int-0011"
+      ],
+      "decoded_boundary_errors": []
+    }
+  },
+  "differences": {
+    "fcfs vs fcfs_instrumented": {
+      "rea-0000": {
+        "first_difference_zero_based": 293,
+        "lengths": [
+          957,
+          934
+        ],
+        "termination": [
+          "stop",
+          "stop"
+        ],
+        "answer_tokens": [
+          185,
+          183
+        ]
+      },
+      "rea-0001": {
+        "first_difference_zero_based": 1241,
+        "lengths": [
+          1454,
+          1461
+        ],
+        "termination": [
+          "stop",
+          "stop"
+        ],
+        "answer_tokens": [
+          100,
+          100
+        ]
+      },
+      "rea-0003": {
+        "first_difference_zero_based": 1241,
+        "lengths": [
+          1454,
+          1461
+        ],
+        "termination": [
+          "stop",
+          "stop"
+        ],
+        "answer_tokens": [
+          100,
+          100
+        ]
+      },
+      "rea-0007": {
+        "first_difference_zero_based": 138,
+        "lengths": [
+          3072,
+          3072
+        ],
+        "termination": [
+          "length",
+          "length"
+        ],
+        "answer_tokens": [
+          0,
+          0
+        ]
+      },
+      "rea-0008": {
+        "first_difference_zero_based": 2697,
+        "lengths": [
+          3072,
+          3072
+        ],
+        "termination": [
+          "length",
+          "length"
+        ],
+        "answer_tokens": [
+          0,
+          0
+        ]
+      },
+      "rea-0010": {
+        "first_difference_zero_based": 367,
+        "lengths": [
+          1295,
+          1388
+        ],
+        "termination": [
+          "stop",
+          "stop"
+        ],
+        "answer_tokens": [
+          197,
+          202
+        ]
+      }
+    },
+    "fcfs vs fcfs_repeat": {
+      "rea-0000": {
+        "first_difference_zero_based": 293,
+        "lengths": [
+          957,
+          934
+        ],
+        "termination": [
+          "stop",
+          "stop"
+        ],
+        "answer_tokens": [
+          185,
+          183
+        ]
+      },
+      "rea-0001": {
+        "first_difference_zero_based": 1159,
+        "lengths": [
+          1454,
+          1457
+        ],
+        "termination": [
+          "stop",
+          "stop"
+        ],
+        "answer_tokens": [
+          100,
+          100
+        ]
+      },
+      "rea-0003": {
+        "first_difference_zero_based": 1241,
+        "lengths": [
+          1454,
+          1461
+        ],
+        "termination": [
+          "stop",
+          "stop"
+        ],
+        "answer_tokens": [
+          100,
+          100
+        ]
+      },
+      "int-0005": {
+        "first_difference_zero_based": 62,
+        "lengths": [
+          96,
+          96
+        ],
+        "termination": [
+          "length",
+          "length"
+        ],
+        "answer_tokens": [
+          96,
+          96
+        ]
+      },
+      "rea-0007": {
+        "first_difference_zero_based": 614,
+        "lengths": [
+          3072,
+          3072
+        ],
+        "termination": [
+          "length",
+          "length"
+        ],
+        "answer_tokens": [
+          0,
+          0
+        ]
+      },
+      "rea-0008": {
+        "first_difference_zero_based": 297,
+        "lengths": [
+          3072,
+          3072
+        ],
+        "termination": [
+          "length",
+          "length"
+        ],
+        "answer_tokens": [
+          0,
+          0
+        ]
+      },
+      "rea-0010": {
+        "first_difference_zero_based": 367,
+        "lengths": [
+          1295,
+          1388
+        ],
+        "termination": [
+          "stop",
+          "stop"
+        ],
+        "answer_tokens": [
+          197,
+          202
+        ]
+      }
+    },
+    "fcfs_instrumented vs fcfs_repeat": {
+      "rea-0001": {
+        "first_difference_zero_based": 1159,
+        "lengths": [
+          1461,
+          1457
+        ],
+        "termination": [
+          "stop",
+          "stop"
+        ],
+        "answer_tokens": [
+          100,
+          100
+        ]
+      },
+      "int-0005": {
+        "first_difference_zero_based": 62,
+        "lengths": [
+          96,
+          96
+        ],
+        "termination": [
+          "length",
+          "length"
+        ],
+        "answer_tokens": [
+          96,
+          96
+        ]
+      },
+      "rea-0007": {
+        "first_difference_zero_based": 138,
+        "lengths": [
+          3072,
+          3072
+        ],
+        "termination": [
+          "length",
+          "length"
+        ],
+        "answer_tokens": [
+          0,
+          0
+        ]
+      },
+      "rea-0008": {
+        "first_difference_zero_based": 297,
+        "lengths": [
+          3072,
+          3072
+        ],
+        "termination": [
+          "length",
+          "length"
+        ],
+        "answer_tokens": [
+          0,
+          0
+        ]
+      }
+    }
+  }
+}
