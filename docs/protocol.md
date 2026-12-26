@@ -38,3 +38,15 @@ For additional baselines, [SGLang's scheduling source](https://github.com/sgl-pr
 [Snapshot pins](../configs/qwen3_revisions.json) refer to the public Qwen model repositories on Hugging Face. [CPU checks](../experiments/qwen_preflight.json) used Transformers 5.16.1 with the pinned tokenizer.json, tokenizer_config.json and config.json files. To repeat without downloading weights, use a separate environment with transformers==5.16.1 and Jinja2 and run `python -m benchmarks.tokenizer_check` from the checkout. Each of the three tokenizers recognized 151668 as the closing delimiter and respected thinking mode. The boundary test used constructed partial, whitespace-only and answered continuations. It cannot establish that a generated answer is correct. The 288 template checks reuse 12 prompts per mode across eight modes and three sizes. The largest combined length including generation allowance was 3,154 tokens.
 
 After paired stock and instrumented FCFS passes, compare `--policy headroom_adaptive_v2` and `--policy elastic_reserve` with identical settings. The experimental vLLM hook halves the integer reserve below 0.1 preemption pressure and records reserve_blocks at each sampled step. CPU tests compare this specific rule with the simulator. Full engine parity and speed remain unmeasured.
+
+## M19 • Paired Colab pilot
+
+From a clean repository root, authenticate the official Colab CLI and verify that a second `colab usage` process returns a balance. Ensure the same keyring is available to child processes. With CLI 0.8.1 on PATH, the following command **allocates a paid runtime**. Set `PRIOR_CU` to total follow-up spend from the ledger, including failed attempts. Use a new ignored output directory each time.
+
+```bash
+python -m scripts.colab_pair --gpu T4 --spent "${PRIOR_CU:?Set prior CU spend}" --output results/tmp/pair01
+```
+
+The runner archives committed source, validates the transfer, installs pinned vLLM and Transformers on the runtime, and starts separate stock and instrumented processes. Both use the pinned 0.6B revision, seed 42 and twelve heterogeneous requests. It checks the downloaded ZIP digest and compares full token sequences, termination, answer counts and controls. Inspect the manifest, records, summaries, trace and GPU samples in artifacts.zip. Check usage.json and confirm termination with `colab sessions`. If interrupted outside Python, use `colab stop -s NAME` only for the unique name from that run. Never use a global stop.
+
+The runner uses a 30-minute maximum execution window, the observed account hourly rate and 80% of remaining headroom under the 25 CU cap and 40 CU reserve, less two minutes for cleanup. This estimate cannot enforce a provider-side spending limit. Reconcile the actual before/after account delta against concurrent workloads. A single pair tests instrumentation and output parity only. The automated runner has local tests with a simulated service. A real GPU run remains pending.

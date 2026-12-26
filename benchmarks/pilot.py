@@ -121,7 +121,7 @@ def main():
         ):
             raise ValueError("Prompt exceeds context")
     manifest = dict(
-        commit=command("git", "rev-parse", "HEAD"),
+        commit=os.environ.get("HEADROOM_ARCHIVE_COMMIT") or command("git", "rev-parse", "HEAD"),
         revision=a.revision,
         gpu=command("nvidia-smi", "--query-gpu=name,driver_version,memory.total", "--format=csv"),
         packages=command(sys.executable, "-m", "pip", "list", "--format=json"),

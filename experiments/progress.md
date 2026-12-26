@@ -26,3 +26,6 @@
 ## M18 • Model and scheduler preflight
 - Verified all three pinned Qwen3 tokenizers on CPU. Ran 288 input checks, plus answer boundary probes. Extended the GPU pilot with the experimental reserve rule and verified reserve/admission behavior on CPU. Ruff and 81 tests passed.
 - The first Colab login returned 397.40 CU and 0.00 CU/hour. It did not persist across processes. A subsequent usage query required authorization. No allocation or GPU measurements. Always recheck live balance.
+
+## M19 • Paired pilot automation
+- Staged a bounded stock vs instrumented FCFS pilot for the official Colab CLI. Local tests exercise budget rejection, paired output checks, upload failure, digest mismatch and named-session cleanup. Live balance must be available across CLI processes before starting the GPU run. No additional CU used.
