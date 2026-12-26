@@ -44,3 +44,7 @@
 ## M23 • GPU dependency resolution
 
 T4 attempts pair03 and pair04 verified source transfer and stopped during installation. Both reported 397.40 CU immediately before and after and 1.32 CU/hour while allocated. M22 added installer diagnostics. The Colab Python version was 3.13.18. Local uv resolution reproduced an incompatible huggingface-hub requirement across vLLM 0.35.0 (>=2) and Transformers 5.16.1 (<2). Pin Transformers 5.25.1 for GPU use. Keep the original M18 CPU evidence attributed to its actual version.
+
+## M24 • First paired T4 inference
+
+[Verified transfer](../results/gpu_m24/usage.json) and [raw results](../results/gpu_m24/artifacts.zip) at 096eeee. The [5.25.1 CPU preflight](qwen_preflight_525.json) reproduced the 288 input checks. Both 12-request runs had seven completed answers, five length stops and four combined SLO passes. Five outputs diverged. Timing cannot isolate instrumentation overhead. The runtime stopped and the account read 397.30 CU with zero assignments. Next control adds a second stock run after the instrumented process with identical parameters.

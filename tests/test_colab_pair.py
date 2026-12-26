@@ -18,7 +18,19 @@ def test_budget():
 
 @pytest.mark.parametrize(
     "fail",
-    [None, "upload", "source", "install", "fcfs", "digest", "compare", "ids", "samples", "commit"],
+    [
+        None,
+        "upload",
+        "source",
+        "install",
+        "fcfs",
+        "digest",
+        "compare",
+        "repeat",
+        "ids",
+        "samples",
+        "commit",
+    ],
 )
 def test_session_cleanup(tmp_path, monkeypatch, fail):
     calls = []
@@ -49,10 +61,10 @@ def test_session_cleanup(tmp_path, monkeypatch, fail):
 
     source = tmp_path / "fixture.zip"
     with zipfile.ZipFile(source, "w") as z:
-        for p in ("fcfs", "fcfs_instrumented"):
+        for p in pair.trials(True):
             manifest = dict(
                 prompts=[dict(request_id="x" if fail == "ids" else "r")],
-                config={"policy_label": p},
+                config={"policy_label": pair.label(p)},
                 gpu="T4",
                 packages=[],
                 revision="rev",
@@ -72,7 +84,12 @@ def test_session_cleanup(tmp_path, monkeypatch, fail):
                 first_answer_token_time_s=0.1,
                 completion_time_s=0.1,
                 metadata=dict(
-                    output_ids=[2 if fail == "compare" and p == "fcfs" else 1],
+                    output_ids=[
+                        2
+                        if (fail == "compare" and p == "fcfs")
+                        or (fail == "repeat" and p == "fcfs_repeat")
+                        else 1
+                    ],
                     finish_reason="stop",
                     answer_tokens=1,
                 ),
@@ -93,14 +110,15 @@ def test_session_cleanup(tmp_path, monkeypatch, fail):
     monkeypatch.setattr(pair, "cli", invoke)
     if fail:
         with pytest.raises(RuntimeError, match="benchmark" if fail == "fcfs" else None):
-            pair.run(tmp_path / "pilot", "T4", 0)
+            pair.run(tmp_path / "pilot", "T4", 0, repeat=True)
     else:
-        pair.run(tmp_path / "pilot", "T4", 0)
+        pair.run(tmp_path / "pilot", "T4", 0, repeat=True)
     ledger = json.loads((tmp_path / "pilot/usage.json").read_text())
     assert ledger["stage"] == {
         None: "complete",
         "digest": "download",
         "compare": "verify",
+        "repeat": "verify",
         "ids": "verify",
         "samples": "verify",
         "commit": "verify",

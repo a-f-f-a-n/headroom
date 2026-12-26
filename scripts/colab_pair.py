@@ -67,13 +67,21 @@ def snapshot(out):
     return commit
 
 
-def verify(path, digest, commit):
+def trials(repeat):
+    return ("fcfs", "fcfs_instrumented") + (("fcfs_repeat",) if repeat else ())
+
+
+def label(trial):
+    return "fcfs" if trial == "fcfs_repeat" else trial
+
+
+def verify(path, digest, commit, repeat=False):
     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         raise RuntimeError("Download digest mismatch")
     with zipfile.ZipFile(path) as z:
         if z.testzip() is not None:
             raise RuntimeError("Corrupt pilot archive")
-        for policy in ("fcfs", "fcfs_instrumented"):
+        for policy in trials(repeat):
             manifest = json.loads(z.read(f"{policy}/manifest.json"))
             summary = json.loads(z.read(f"{policy}/summary.json"))
             records = [json.loads(line) for line in z.read(f"{policy}/records.jsonl").splitlines()]
@@ -86,7 +94,7 @@ def verify(path, digest, commit):
                 or any(b <= a for a, b in zip(stamps, stamps[1:], strict=False))
             ):
                 raise RuntimeError("Missing or inconsistent GPU sampling")
-            if manifest["commit"] != commit or manifest["config"]["policy_label"] != policy:
+            if manifest["commit"] != commit or manifest["config"]["policy_label"] != label(policy):
                 raise RuntimeError("Unexpected source or policy")
             if (
                 not records
@@ -101,13 +109,16 @@ def verify(path, digest, commit):
             raise RuntimeError("Missing scheduler trace")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for policy in ("fcfs", "fcfs_instrumented"):
+            for policy in trials(repeat):
                 (root / policy).mkdir()
                 for name in ("manifest.json", "records.jsonl"):
                     (root / policy / name).write_bytes(z.read(f"{policy}/{name}"))
-            mismatches = compare(root / "fcfs", root / "fcfs_instrumented")
-            if mismatches:
-                raise RuntimeError(f"Output divergence on {len(mismatches)} requests")
+            mismatches = {
+                trial: compare(root / "fcfs", root / trial) for trial in trials(repeat)[1:]
+            }
+            if any(mismatches.values()):
+                counts = {k: len(v) for k, v in mismatches.items()}
+                raise RuntimeError(f"Output divergence vs stock {counts}")
 
 
 def remote_setup(digest, commit):
@@ -143,7 +154,7 @@ if result.returncode:
 
 def remote_policy(policy):
     return f"""
-subprocess.run([sys.executable, '-m', 'benchmarks.pilot', '--policy', {policy!r},
+subprocess.run([sys.executable, '-m', 'benchmarks.pilot', '--policy', {label(policy)!r},
                 '--output', 'runs/' + {policy!r}], cwd='pilot', check=True)
 """
 
@@ -155,7 +166,7 @@ print('DIGEST=' + hashlib.sha256(archive.read_bytes()).hexdigest())
 """
 
 
-def run(directory, gpu, spent):
+def run(directory, gpu, spent, repeat=False):
     if not 0 <= spent < 25 or gpu not in ("T4", "L4"):
         raise ValueError("Invalid prior spend or GPU")
     directory.mkdir(parents=True, exist_ok=False)
@@ -211,7 +222,7 @@ def run(directory, gpu, spent):
 
         execute("install", INSTALL)
         try:
-            for policy in ("fcfs", "fcfs_instrumented"):
+            for policy in trials(repeat):
                 execute(policy, remote_policy(policy))
         except RuntimeError:
             try:
@@ -222,7 +233,7 @@ def run(directory, gpu, spent):
         log["stage"] = "download"
         collect()
         log["stage"] = "verify"
-        verify(target, log["sha256"], commit)
+        verify(target, log["sha256"], commit, repeat)
         log["stage"] = "complete"
     finally:
         try:
@@ -243,8 +254,9 @@ def main():
         "--spent", required=True, type=float, help="Prior follow-up CU including other sessions"
     )
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--repeat-stock", action="store_true")
     args = parser.parse_args()
-    run(args.output, args.gpu, args.spent)
+    run(args.output, args.gpu, args.spent, args.repeat_stock)
 
 
 if __name__ == "__main__":
