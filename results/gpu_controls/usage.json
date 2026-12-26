@@ -1,0 +1,52 @@
+{
+  "session": "headroom-dfd0407691d8",
+  "commit": "0e0942cc2c17d6f7bfbee0513f254fa2548322c2",
+  "gpu": "T4",
+  "before": 397.0,
+  "prior_spend": 0.65,
+  "stage": "complete",
+  "campaign": "controls",
+  "jobs": {
+    "serial-0": {
+      "policy": "fcfs",
+      "seed": 42,
+      "seqs": 1
+    },
+    "serial-1": {
+      "policy": "fcfs",
+      "seed": 42,
+      "seqs": 1
+    },
+    "expanded-0": {
+      "policy": "fcfs",
+      "seed": 42,
+      "interactive": 256,
+      "reasoning": 6144
+    },
+    "expanded-1": {
+      "policy": "fcfs_instrumented",
+      "seed": 42,
+      "interactive": 256,
+      "reasoning": 6144
+    },
+    "fixed-0": {
+      "policy": "fcfs",
+      "seed": 42,
+      "interactive": 96,
+      "reasoning": 1536,
+      "fixed": true
+    },
+    "fixed-1": {
+      "policy": "fcfs_instrumented",
+      "seed": 42,
+      "interactive": 96,
+      "reasoning": 1536,
+      "fixed": true
+    }
+  },
+  "hourly_rate": 1.32,
+  "time_limit_s": 1800,
+  "sha256": "57d6ef39d8fc334fb151574ef09b31e067ddc25ed9ee652073461e08e33c39c0",
+  "stop_requested": true,
+  "after": 396.52
+}

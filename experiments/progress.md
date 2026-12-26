@@ -56,3 +56,7 @@ T4 attempts pair03 and pair04 verified source transfer and stopped during instal
 ## History rewrite note
 
 All 30 commits were rewritten to `a-f-f-a-n <affangazi0@gmail.com>`. Raw immutable GPU archives in `results/gpu_m24/` and `results/gpu_m25/` retain their original commit IDs inside `usage.json` and `artifacts.zip` so `scripts.pilot_report` verification stays exact (`096eeee` → `eee32e1`, `35457c3` → `a6cae0e`).
+
+## M26–M30 • Reproducibility controls and preregistration
+
+[Design, CPU checks and T4 controls](../docs/campaign.md). Verified the downloaded archive before shutdown. Serial stock repeats matched, but continuous batching still showed variation. The extended limits missed the 5% truncation target. The three remaining stops shared one underlying question. Separate the controlled decode experiment from natural goodput.

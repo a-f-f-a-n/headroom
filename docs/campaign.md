@@ -15,3 +15,19 @@ Use fresh processes per policy with four warmups. Preserve the same model revisi
 Run `python -m benchmarks.campaign_preflight` with Transformers 5.25.1 to reproduce [the context audit](../experiments/campaign_preflight.json). All 2504 scheduled prompt executions across 50 processes fit in 8192 tokens including their generation allowances. The largest total was 6236. Repeated inputs are included in these counts.
 
 Run `python -m benchmarks.oracle_sweep` for [220 simulated oracle replays](../experiments/oracle.csv). These use the same windows and scoring as [the original sweep](../experiments/sweep.csv). At 192 blocks and 0.50 RPS, FCFS, adaptive v2, oracle SJF and oracle SRPT averaged 0.3143, 0.3282, 0.3259 and 0.3259 SLO-compliant departures/s. Mean window P95 first-token times were 4.90, 1.22, 1.06 and 0.91 seconds. The oracle schedulers receive target output lengths. Their objectives differ from maximizing deadline goodput, so they provide references without a guaranteed upper bound.
+
+## M30 • Serial and batched T4 controls
+
+[Archive](../results/gpu_controls/artifacts.zip) · [Run report](../results/gpu_controls/report.json) · [Ledger](../results/gpu_controls/usage.json)
+
+| Control | Stock | Comparison | Changed token sequences |
+| --- | ---: | ---: | ---: |
+| One sequence, original limits | 136.20 s | 138.34 s, stock repeat | 0/12 |
+| Up to 32 sequences, larger limits | 147.45 s | 178.50 s, instrumented | 6/12 |
+| Up to 32 sequences, forced lengths | 39.80 s | 40.27 s, instrumented | 4/12 |
+
+Serial execution also matched all termination reasons. In [M25](t4_pilot.md) stock repeats at 32 sequences changed seven outputs. The new observation is consistent with a batching effect. Shape, timing and kernel choices can all change with concurrency. This experiment cannot isolate the mechanism.
+
+With 256 interactive and 6144 reasoning tokens, stock completed 11 answers and passed eight combined deadlines. Instrumented FCFS completed ten and passed seven. All three length stops came from the same underlying KV reserve question repeated with two ID prefixes. None of these three streams reached a visible answer. Censoring fell from 5/12 per run to 3/24 pooled, still above the exploratory target. These are paired reruns of one small prompt mix.
+
+Forced lengths produced 9792 output tokens per process. The 0.4708 s increase (1.18%) is descriptive and includes run variation. A single pair cannot separate instrumentation cost from run order or timing noise. Forced continuations include tokens after natural termination and are excluded from answer and quality comparisons.
