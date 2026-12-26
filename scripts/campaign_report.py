@@ -135,7 +135,7 @@ def contrasts(runs):
     }
 
 
-def report(root, local=None):
+def report(root, local=None, partial=False):
     from transformers import AutoTokenizer
 
     data = json.loads((root / "usage.json").read_text())
@@ -143,6 +143,10 @@ def report(root, local=None):
     if hashlib.sha256(path.read_bytes()).hexdigest() != data["sha256"]:
         raise ValueError("Archive hash mismatch")
     jobs = data["jobs"]
+    if partial:
+        jobs = {key: jobs[key] for key in data["finished"]}
+        if not jobs:
+            raise ValueError("No finished trials")
     verify_campaign(path, jobs, data["commit"])
     tokenizers = {}
     runs = {}
@@ -170,6 +174,9 @@ def report(root, local=None):
         for a, b in combinations(g, 2)
     }
     out = dict(runs=runs, changed_sequences=changed, heldout_adaptive_minus_stock=contrasts(runs))
+    if partial:
+        out["partial"] = True
+        out["missing_trials"] = sorted(set(data["jobs"]) - set(jobs))
     forced = []
     for name, g in sorted(groups.items()):
         if name.startswith("forced"):
@@ -184,5 +191,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
     parser.add_argument("--local", type=Path)
+    parser.add_argument(
+        "--partial",
+        action="store_true",
+        help="Report only finished trials from an interrupted campaign",
+    )
     args = parser.parse_args()
-    print(json.dumps(report(args.root, args.local), indent=2, allow_nan=False))
+    print(json.dumps(report(args.root, args.local, args.partial), indent=2, allow_nan=False))

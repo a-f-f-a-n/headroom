@@ -1,0 +1,115 @@
+{
+  "runs": {
+    "default-0": {
+      "policy": "fcfs",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload": "heterogeneous",
+      "seed": 42,
+      "n": 12,
+      "seconds": 32.5468,
+      "output_tokens": 11769,
+      "tokens_per_s": 361.6,
+      "awaiting_first_token_change": 0,
+      "gpu": {
+        "num_samples": 140,
+        "gpu_util_mean_pct": 83.16,
+        "gpu_util_max_pct": 88.0,
+        "gpu_mem_peak_mb": 17878.0,
+        "gpu_mem_total_mb": 23034.0
+      },
+      "grouped_streams": 0,
+      "preemptions": null,
+      "peak_kv": null,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 12,
+        "ttfat": 10,
+        "tpot": 12,
+        "e2e": 12
+      },
+      "timing_eligible": {
+        "ttft": 12,
+        "ttfat": 12,
+        "tpot": 12,
+        "e2e": 12
+      },
+      "scheduler_ms": null,
+      "ttfat_p95_s": 11.3488,
+      "gpu_type": "NVIDIA L4, 580.82.07, 23034 MiB",
+      "ttft_p50_s": 0.0212,
+      "ttft_p95_s": 0.0301,
+      "ttft_p99_s": 0.0303,
+      "e2e_p95_s": 27.3311,
+      "tpot_p95_s": 0.00889,
+      "answers": 7,
+      "truncated": 5,
+      "slo_passes": 7,
+      "goodput": 0.2150749075177898,
+      "slo_token_goodput": 163.98,
+      "by_class": {
+        "interactive": 0.5,
+        "reasoning": 0.6667
+      }
+    },
+    "default-1": {
+      "policy": "fcfs",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload": "heterogeneous",
+      "seed": 42,
+      "n": 12,
+      "seconds": 32.7063,
+      "output_tokens": 11661,
+      "tokens_per_s": 356.54,
+      "awaiting_first_token_change": 0,
+      "gpu": {
+        "num_samples": 141,
+        "gpu_util_mean_pct": 82.67,
+        "gpu_util_max_pct": 88.0,
+        "gpu_mem_peak_mb": 17878.0,
+        "gpu_mem_total_mb": 23034.0
+      },
+      "grouped_streams": 0,
+      "preemptions": null,
+      "peak_kv": null,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 12,
+        "ttfat": 10,
+        "tpot": 12,
+        "e2e": 12
+      },
+      "timing_eligible": {
+        "ttft": 12,
+        "ttfat": 12,
+        "tpot": 12,
+        "e2e": 12
+      },
+      "scheduler_ms": null,
+      "ttfat_p95_s": 11.344,
+      "gpu_type": "NVIDIA L4, 580.82.07, 23034 MiB",
+      "ttft_p50_s": 0.0203,
+      "ttft_p95_s": 0.028,
+      "ttft_p99_s": 0.0283,
+      "e2e_p95_s": 27.4849,
+      "tpot_p95_s": 0.00894,
+      "answers": 7,
+      "truncated": 5,
+      "slo_passes": 7,
+      "goodput": 0.2140260439120292,
+      "slo_token_goodput": 159.88,
+      "by_class": {
+        "interactive": 0.5,
+        "reasoning": 0.6667
+      }
+    }
+  },
+  "changed_sequences": {
+    "default-0 vs default-1": 5
+  },
+  "heldout_adaptive_minus_stock": {},
+  "partial": true,
+  "missing_trials": [
+    "invariant-0",
+    "invariant-1"
+  ]
+}

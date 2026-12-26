@@ -60,6 +60,9 @@ def plan(name):
     elif name == "overhead":
         for seed in range(51, 56):
             group(f"forced{seed}", pair, seed=seed, interactive=96, reasoning=1536, fixed=True)
+    elif name == "invariant_first":
+        group("invariant", stock * 2, invariant=True)
+        group("default", stock * 2)
     elif name == "invariance":
         group("default", stock * 2)
         group("invariant", stock * 2, invariant=True)
