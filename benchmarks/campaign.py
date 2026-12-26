@@ -29,7 +29,7 @@ def plan(name):
     ]
     graded = dict(workload="graded", requests=64, kv_mib=960, interactive=256)
     if name == "followup":
-        return plan("length") | plan("overhead")
+        return plan("refine") | plan("length") | plan("overhead")
     if name == "primary":
         return plan("rates") | plan("heldout") | plan("screen")
     if name == "generalization":
@@ -46,6 +46,9 @@ def plan(name):
     elif name == "invariance":
         group("default", stock * 2)
         group("invariant", stock * 2, invariant=True)
+    elif name == "refine":
+        for r in (4, 6):
+            group(f"rate{r}", adaptive, rate=r, **graded)
     elif name == "rates":
         for r in (2, 8, 24, 48):
             group(f"rate{r}", adaptive, rate=r, **graded)

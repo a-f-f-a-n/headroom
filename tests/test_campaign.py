@@ -53,6 +53,7 @@ def test_paired_seeds():
                 policy=policy,
                 goodput=x,
                 correct_goodput=x,
+                retrieval_goodput=x,
                 accuracy=x,
                 ttft_p95_s=x,
                 e2e_p95_s=x,
@@ -78,3 +79,11 @@ def test_real_controls_verified():
     jobs["serial-0"]["seqs"] = 2
     with pytest.raises(ValueError, match="settings"):
         verify_campaign(root / "artifacts.zip", jobs, commit)
+
+
+def test_exploratory_value():
+    from scripts.campaign_report import unique_value
+
+    assert unique_value("Tag 123456. Final 123456", "123456")
+    assert not unique_value("123456 or 654321", "123456")
+    assert not unique_value("1123456", "123456")

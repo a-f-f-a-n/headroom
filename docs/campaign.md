@@ -35,3 +35,7 @@ Forced lengths produced 9792 output tokens per process. The 0.4708 s increase (1
 ## Additional calibration after M30
 
 Because 6144 reasoning tokens still censored three generations, allow 12288 with 16384 context on the same mixed prompts. Keep interactive generation at 256. Estimate fixed-work overhead on new seeds 51–55 at the original forced limits. Randomize the order within each seed and bootstrap the five paired relative makespan changes. [Additional context checks](../experiments/extra_preflight.json) use `python -m benchmarks.campaign_preflight --extra`.
+
+## Exploratory additions after the first six rate runs
+
+Both policies passed all deadlines at 2 RPS and missed the 90% target at 8. Add 4 and 6 RPS on the same development seed in a later T4 session. Treat these as follow-up probes. With two strictly formatted answers at 2 RPS, inspection revealed extra prose around correct values. Retain the original exact score and report a secondary retrieval check. It requires completion and the set of all standalone six-digit values to equal the singleton gold value. This can still accept negation, and cannot assess general language quality. Define it before inspecting held-out outcomes.

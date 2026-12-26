@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import re
 import zipfile
 from collections import defaultdict
 from itertools import combinations
@@ -28,6 +29,11 @@ def paired(deltas):
     )
 
 
+def unique_value(answer, gold):
+    """Exploratory check. Ignore prose, reject conflicting six-digit values."""
+    return set(re.findall(r"(?<!\d)\d{6}(?!\d)", answer)) == {gold}
+
+
 def measure(rows, manifest, summary, tok):
     config = manifest["config"]
     prompts = {p["request_id"]: p for p in manifest["prompts"]}
@@ -41,11 +47,14 @@ def measure(rows, manifest, summary, tok):
         raise ValueError("Time ordering or answer boundary mismatch")
     graded = all("gold" in p for p in prompts.values())
     correct = []
+    retrieved = []
     if graded and not fixed:
         for r in rows:
             answer = tok.decode(r.metadata["output_ids"], skip_special_tokens=True).strip()
             if answer_complete(r) and answer == prompts[r.request_id]["gold"]:
                 correct.append(r)
+            if answer_complete(r) and unique_value(answer, prompts[r.request_id]["gold"]):
+                retrieved.append(r)
     rows = sorted(rows, key=lambda r: r.arrival_time_s)
 
     def waiting(t):
@@ -84,6 +93,8 @@ def measure(rows, manifest, summary, tok):
         )
         if graded:
             result.update(
+                retrieved=len(retrieved),
+                retrieval_goodput=sum(map(is_slo_met, retrieved)) / duration,
                 correct=len(correct),
                 accuracy=len(correct) / len(rows),
                 correct_goodput=sum(map(is_slo_met, correct)) / duration,
@@ -105,6 +116,7 @@ def contrasts(runs):
         for m in (
             "goodput",
             "correct_goodput",
+            "retrieval_goodput",
             "accuracy",
             "ttft_p95_s",
             "e2e_p95_s",
@@ -147,7 +159,15 @@ def report(root, local=None):
         for g in groups.values()
         for a, b in combinations(g, 2)
     }
-    return dict(runs=runs, changed_sequences=changed, heldout_adaptive_minus_stock=contrasts(runs))
+    out = dict(runs=runs, changed_sequences=changed, heldout_adaptive_minus_stock=contrasts(runs))
+    forced = []
+    for name, g in sorted(groups.items()):
+        if name.startswith("forced"):
+            durations = {runs[k]["policy"]: runs[k]["seconds"] for k in g}
+            forced.append(100 * (durations["fcfs_instrumented"] / durations["fcfs"] - 1))
+    if len(forced) == 5:
+        out["instrumentation_delta_pct"] = paired(forced)
+    return out
 
 
 if __name__ == "__main__":
