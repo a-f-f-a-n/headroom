@@ -3,6 +3,8 @@
 How much traffic can an inference scheduler serve within latency deadlines when the KV cache is constrained? Headroom compares admission, ordering and preemption policies with paired CPU replays and an optional vLLM runner for Qwen3.
 
 ## Findings
+- **[Paired T4 evaluation](docs/campaign.md).** At 6 requests/s on parcel lookups, adaptive v2 averaged 4.724 compliant answers/s vs 4.737 for stock FCFS across five paired seeds. Neither reached 90% attainment. Time per output token was the dominant constraint.
+
 
 - **Simulated load limits.** Across five held-out Azure conversation windows, all four policies met the 90% target through 0.30 requests/s at 384 KV blocks. At 192 blocks the limits were 0.25–0.30. One request changed the cutoff. These short replays use a T4-calibrated 0.6B cost model.
 - **Tail latency.** At 192 blocks and 0.50 requests/s, adaptive v2 reduced mean window P95 time to first token from 4.90 s (FCFS) to 1.22 s. Neither met the attainment target. The paired goodput interval included zero.

@@ -72,3 +72,17 @@ The change in requests awaiting a first token counts outstanding requests just b
 ### Simulator check
 
 Replaying the ten observed length traces against the frozen T4 roofline model yielded 46.03% mean absolute percentage error in makespan and 4.551 seconds mean absolute error in P95 first-token latency. Each pair used the adaptive trace's observed 137 blocks of 64 tokens for both policies. The replay conditions on observed generation lengths. It cannot assess length prediction. These errors limit quantitative use of the original simulated load estimates.
+
+## M35 • Boundary probes and second five-seed experiment
+
+[Archive](../results/gpu_boundary/artifacts.zip) · [Measurements](../results/gpu_boundary/report.json) · [Simulator check](../results/gpu_boundary/replay.json) · [Usage](../results/gpu_boundary/usage.json)
+
+![T4 station lookup load sweep and parcel lookup paired goodput changes](t4_campaign.png)
+
+On the development seed the highest contiguous passing grid points were 4 requests/s under stock and 6 under adaptive v2. The next tested points, 6 and 8 respectively, failed. Both policies showed zero growth in outstanding pre-first-token requests on this seed at 2 through 8 RPS. The 4 and 6 measurements ran in a later T4 allocation. The single-seed difference did not carry over to the parcel tasks.
+
+At 6 RPS over seeds 201–205, stock passed 386/480 requests (80.4%) and adaptive passed 385/480 (80.2%). Mean goodput was 4.737 and 4.724 answers/s respectively. The paired difference was −0.013 answers/s, with 95% bootstrap interval [−0.076, +0.037]. Only one generated sequence changed between policies. Each policy passed 386 per-token deadlines. Stock met all 480 first-token deadlines and adaptive met 479. All 960 generations reached natural termination. Both retrieved 420/480 values under the exploratory rule and zero met the strict answer format. Neither policy achieved the target.
+
+The replay makespan error dropped to 6.41% here, while P95 first-token mean absolute error remained 1.267 s. At lower load, arrival times dominate elapsed duration. This is weak evidence of timing fidelity. A controlled follow-up should vary prefill token budget and isolate stalls between streamed chunks. No preemptions were observed for adaptive v2 in these five lower-rate runs.
+
+Run `python -m benchmarks.plot_campaign` after installing the analysis extra to regenerate the figure.
