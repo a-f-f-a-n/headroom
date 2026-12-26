@@ -11,3 +11,21 @@ def test_controls():
             assert v["seqs"] == 1 and v["policy"] == "fcfs"
     rows = _build_prompts(VLLMRunConfig(fixed_output_length=True, num_prompts=12))
     assert all(r["ignore_eos"] for r in rows)
+
+
+def test_heldout():
+    assert plan("heldout") == plan("heldout")
+    assert len(plan("heldout")) == 10
+    for seed in range(101, 106):
+        jobs = [j for j in plan("heldout").values() if j["seed"] == seed]
+        assert {j["policy"] for j in jobs} == {"fcfs", "headroom_adaptive_v2"}
+        cfg = VLLMRunConfig(
+            workload_mode="graded_holdout", num_prompts=96, seed=seed, arrival_rate_rps=24
+        )
+        rows = _build_prompts(cfg)
+        assert len(rows) == 96 and all(r["gold"] in r["prompt"] for r in rows)
+        assert all("Parcel" in r["prompt"] for r in rows)
+        assert all(
+            b["arrival_time_s"] > a["arrival_time_s"] for a, b in zip(rows, rows[1:], strict=False)
+        )
+        assert rows == _build_prompts(cfg)

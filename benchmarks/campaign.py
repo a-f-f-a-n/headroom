@@ -15,10 +15,62 @@ def plan(name):
             jobs[f"{key}-{i}"] = dict(policy=p, seed=seed, **kw)
 
     pair = ["fcfs", "fcfs_instrumented"]
+    stock = ["fcfs"]
+    adaptive = ["fcfs", "headroom_adaptive_v2"]
+    screening = [
+        "fcfs",
+        "fcfs_instrumented",
+        "priority",
+        "nested_wait",
+        "pascal_phase",
+        "headroom_adaptive",
+        "headroom_adaptive_v2",
+        "elastic_reserve",
+    ]
+    graded = dict(workload="graded", requests=64, kv_mib=960, interactive=256)
     if name == "controls":
         group("serial", ["fcfs", "fcfs"], seqs=1)
         group("expanded", pair, interactive=256, reasoning=6144)
         group("fixed", pair, interactive=96, reasoning=1536, fixed=True)
+    elif name == "invariance":
+        group("default", stock * 2)
+        group("invariant", stock * 2, invariant=True)
+    elif name == "rates":
+        for r in (2, 8, 24, 48):
+            group(f"rate{r}", adaptive, rate=r, **graded)
+    elif name == "screen":
+        group("schedulers", screening, rate=24, **graded)
+    elif name == "traffic":
+        for mode in ("low_load", "bursty", "shared_prefix", "regime_shift"):
+            group(mode, adaptive, workload=mode, requests=12, interactive=256, reasoning=6144)
+    elif name == "models":
+        for size in ("1.7B", "4B"):
+            group(
+                size, adaptive, model=size, requests=64, workload="graded", rate=24, interactive=256
+            )
+    elif name == "pressure":
+        group(
+            "natural",
+            adaptive,
+            model="4B",
+            requests=24,
+            workload="natural_4b_pressure",
+            rate=4,
+            interactive=256,
+            reasoning=6144,
+        )
+    elif name == "heldout":
+        for seed in range(101, 106):
+            group(
+                f"eval{seed}",
+                adaptive,
+                seed=seed,
+                workload="graded_holdout",
+                requests=96,
+                rate=24,
+                kv_mib=960,
+                interactive=256,
+            )
     else:
         raise ValueError(name)
     return jobs
@@ -31,7 +83,7 @@ def command(key, params):
         if v is not True:
             args.append(str(v))
     return f"""
-result=subprocess.run([sys.executable,'-m','benchmarks.pilot']+{args!r},cwd='pilot',capture_output=True,text=True)
+result=subprocess.run([sys.executable,'-m','benchmarks.pilot']+{args!r},cwd="pilot",capture_output=True,text=True,env=dict(os.environ,VLLM_BATCH_INVARIANT={str(int(params.get("invariant",False)))!r}))
 if result.returncode:
     for line in result.stderr.splitlines()[-25:]:
         if 'Error:' in line and not re.search('token|auth|secret|password|https?',line,re.I):

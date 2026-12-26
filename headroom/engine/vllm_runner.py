@@ -27,6 +27,8 @@ from headroom.profiling.gpu_monitor import GpuMonitor
 from headroom.types import RequestRecord
 
 WORKLOAD_MODES = (
+    "graded",
+    "graded_holdout",
     "calibration",
     "heterogeneous",
     "memory_constrained",
@@ -90,6 +92,10 @@ def _build_prompts(cfg: VLLMRunConfig) -> list[dict[str, Any]]:
             f"Unknown workload_mode {cfg.workload_mode!r}. Expected one of {WORKLOAD_MODES}."
         )
 
+    if cfg.workload_mode in ("graded", "graded_holdout"):
+        from headroom.workloads.graded import graded
+
+        return graded(cfg)
     if cfg.workload_mode == "diverse_memory_constrained":
         from headroom.workloads.diverse_prompts import build_diverse_memory_constrained_prompts
 

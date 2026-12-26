@@ -66,6 +66,7 @@ def main():
     parser.add_argument("--seqs", type=int, default=32)
     parser.add_argument("--interactive", type=int, default=96)
     parser.add_argument("--reasoning", type=int, default=3072)
+    parser.add_argument("--invariant", action="store_true")
     parser.add_argument("--fixed", action="store_true")
     parser.add_argument("--kv-mib", type=int)
     parser.add_argument("--output", type=Path, required=True)
@@ -78,6 +79,8 @@ def main():
         a.revision = json.loads(Path("configs/qwen3_revisions.json").read_text())[model]
     if not re.fullmatch("[0-9a-f]{40}", a.revision):
         parser.error("Use a full model SHA")
+    if a.invariant:
+        os.environ["VLLM_BATCH_INVARIANT"] = "1"
     import vllm
     from transformers import AutoTokenizer
 
@@ -130,6 +133,7 @@ def main():
         ):
             raise ValueError("Prompt exceeds context")
     manifest = dict(
+        batch_invariant=os.environ.get("VLLM_BATCH_INVARIANT", "0"),
         commit=os.environ.get("HEADROOM_ARCHIVE_COMMIT") or command("git", "rev-parse", "HEAD"),
         revision=a.revision,
         gpu=command("nvidia-smi", "--query-gpu=name,driver_version,memory.total", "--format=csv"),

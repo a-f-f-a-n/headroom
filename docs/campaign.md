@@ -1,0 +1,11 @@
+# Follow-up GPU campaign
+
+## Design frozen before the load sweep
+
+Use fresh processes per policy with four warmups. Preserve the same model revision, workload, seed, arrival offsets, KV cap and token limits inside each group. Shuffle policy order with a deterministic group seed. Use the full drain time for run-level goodput and track queue growth in the middle of each trace. Record physical GPU identity per run. Compare only within matched groups.
+
+- Controls use the original seed 42 and twelve heterogeneous prompts. Test stock twice at one sequence. Increase natural interactive and reasoning limits from 96 and 3072 to 256 and 6144. Target less than 5% length termination. Use separate forced lengths of 96 and 1536 for the matched-work comparison. Ignore answer metrics for forced lengths.
+- Test batch invariance independently on L4. [vLLM 0.35.0 requirements](https://github.com/vllm-project/vllm/blob/v0.35.0/docs/features/batch_invariance.md) exclude T4. Compare repeated greedy stock generation in both settings.
+- Screen stock and adaptive v2 on 64 graded requests at 2, 8, 24 and 48 RPS. Use a 960 MiB KV budget on 0.6B, enough for one 8192-token context. The prompts mix short and long table lookups. One independent jitter per arrival slot preserves offered rate. Accuracy requires a complete answer and the exact six digits after trimming surrounding whitespace. This tests retrieval and format following. General answer quality remains outside this test.
+- Screen eight schedulers at 24 RPS. Native vLLM priority favors the short interactive class. Screen burst, regime, shared prefix and low load separately. Use uncapped comparisons on larger models.
+- Freeze stock and adaptive v2 for primary evaluation regardless of screening results. Use a separate parcel-tag template at 24 RPS, 96 requests per seed, seeds 101 through 105. Use paired seed bootstrap intervals with 10000 resamples. The primary contrast is adaptive minus stock completed-answer SLO goodput. Also report quality-adjusted goodput, tails, queue growth, accuracy, failures and preemptions. Report the largest contiguous 90% pass rate with nonincreasing queue and zero failures as an exploratory bracket only. Short traces cannot establish a sustainable limit.
