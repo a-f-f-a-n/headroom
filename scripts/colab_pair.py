@@ -12,6 +12,7 @@ import uuid
 import zipfile
 from pathlib import Path
 
+from benchmarks.campaign import command, plan, verify_campaign
 from benchmarks.pilot import compare
 
 
@@ -170,7 +171,8 @@ print('DIGEST=' + hashlib.sha256(archive.read_bytes()).hexdigest())
 """
 
 
-def run(directory, gpu, spent, repeat=False):
+def run(directory, gpu, spent, repeat=False, campaign=None):
+    jobs = plan(campaign) if campaign else {}
     if not 0 <= spent < 25 or gpu not in ("T4", "L4"):
         raise ValueError("Invalid prior spend or GPU")
     directory.mkdir(parents=True, exist_ok=False)
@@ -185,6 +187,8 @@ def run(directory, gpu, spent, repeat=False):
     log = dict(
         session=name, commit=commit, gpu=gpu, before=before, prior_spend=spent, stage="allocate"
     )
+    if jobs:
+        log.update(campaign=campaign, jobs=jobs)
     record = directory / "usage.json"
     record.write_text(json.dumps(log, indent=2))
     try:
@@ -226,8 +230,8 @@ def run(directory, gpu, spent, repeat=False):
 
         execute("install", INSTALL)
         try:
-            for policy in trials(repeat):
-                execute(policy, remote_policy(policy))
+            for policy in jobs or trials(repeat):
+                execute(policy, command(policy, jobs[policy]) if jobs else remote_policy(policy))
         except RuntimeError:
             try:
                 collect()
@@ -237,7 +241,10 @@ def run(directory, gpu, spent, repeat=False):
         log["stage"] = "download"
         collect()
         log["stage"] = "verify"
-        verify(target, log["sha256"], commit, repeat)
+        if jobs:
+            verify_campaign(target, jobs, commit)
+        else:
+            verify(target, log["sha256"], commit, repeat)
         log["stage"] = "complete"
     finally:
         try:
@@ -259,8 +266,9 @@ def main():
     )
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--repeat-stock", action="store_true")
+    parser.add_argument("--campaign")
     args = parser.parse_args()
-    run(args.output, args.gpu, args.spent, args.repeat_stock)
+    run(args.output, args.gpu, args.spent, args.repeat_stock, args.campaign)
 
 
 if __name__ == "__main__":

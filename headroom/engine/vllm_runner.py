@@ -422,6 +422,8 @@ def _build_engine_args_kwargs(cfg: VLLMRunConfig, async_engine_args_cls: Any) ->
         "seed": cfg.seed,
         "enforce_eager": cfg.enforce_eager,
     }
+    if cfg.policy_label == "priority":
+        kwargs["scheduling_policy"] = "priority"
     if cfg.revision:
         if not {"revision", "tokenizer_revision"} <= field_names:
             raise ValueError("Engine cannot pin revisions")
@@ -561,7 +563,14 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
         final_text = ""
 
         try:
-            async for output in engine.generate(rendered, sp, request_id=item["request_id"]):
+            priority = (
+                int(item["workload_class"] != "interactive")
+                if cfg.policy_label == "priority"
+                else 0
+            )
+            async for output in engine.generate(
+                rendered, sp, request_id=item["request_id"], priority=priority
+            ):
                 now = time.monotonic() - t_start
                 out = output.outputs[0]
                 token_ids = list(out.token_ids)

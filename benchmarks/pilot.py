@@ -56,11 +56,17 @@ def compare(left, right):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", choices=["0.6B", "1.7B", "4B"], default="0.6B")
-    parser.add_argument("--policy", choices=["fcfs", *SUPPORTED_VLLM_POLICIES], default="fcfs")
+    parser.add_argument(
+        "--policy", choices=["fcfs", "priority", *SUPPORTED_VLLM_POLICIES], default="fcfs"
+    )
     parser.add_argument("--workload", choices=WORKLOAD_MODES, default="heterogeneous")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--rate", type=float, default=1.5)
     parser.add_argument("--requests", type=int, default=12)
+    parser.add_argument("--seqs", type=int, default=32)
+    parser.add_argument("--interactive", type=int, default=96)
+    parser.add_argument("--reasoning", type=int, default=3072)
+    parser.add_argument("--fixed", action="store_true")
     parser.add_argument("--kv-mib", type=int)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--revision", help="Override the pinned HF commit for model and tokenizer")
@@ -82,7 +88,7 @@ def main():
     a.output.mkdir(parents=True, exist_ok=False)
     trace = None
     scheduler = None
-    if a.policy != "fcfs":
+    if a.policy not in ("fcfs", "priority"):
         trace = str(a.output.resolve() / "trace.jsonl")
         scheduler = "headroom.engine.vllm_scheduler.HeadroomVLLMScheduler"
         os.environ.update(
@@ -96,7 +102,10 @@ def main():
         revision=a.revision,
         dtype="float16",
         max_model_len=8192,
-        max_tokens_reasoning=3072,
+        max_tokens_reasoning=a.reasoning,
+        max_tokens_interactive=a.interactive,
+        max_num_seqs=a.seqs,
+        fixed_output_length=a.fixed,
         policy_label=a.policy,
         workload_mode=a.workload,
         num_prompts=a.requests,
