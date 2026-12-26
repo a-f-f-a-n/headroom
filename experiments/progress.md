@@ -35,3 +35,8 @@
 - Attempt pair02 used commit `7e41b08` on a T4 at 1.32 CU/hour. Both immediate readings were 397.40 CU. Recheck for delayed billing before the next allocation. Colab acknowledged unassignment with HTTP 204.
 - The Contents API accepted the source upload (HTTP 201). The kernel raised FileNotFoundError for `pilot.zip` before installation. Neither policy ran. There are no measurement artifacts from this attempt.
 - The runner now locates the source by digest across the filesystem root, /content and kernel working directory. It writes results beside that source for download. Separate stages identify failures and preserve the original benchmark error when partial collection fails. Local tests cover different roots, a stale archive, failed setup, failed installation, missing partial results and scoped shutdown. Live validation is pending.
+
+## M21 • GPU measurement checks
+
+- Added monotonic timestamps alongside wall time and retained utilization samples when power is unavailable. Pilot verification checks source commit, policy, request IDs, output lengths, GPU sample counts and clock order. See [protocol](../docs/protocol.md).
+- CPU fixtures exercise missing samples, wrong IDs, mismatched source and unavailable power. No new allocation or hardware results.

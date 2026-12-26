@@ -16,6 +16,7 @@ class GpuSample:
     memory_used_mb: float
     memory_total_mb: float
     power_w: float | None = None
+    monotonic_s: float | None = None
 
 
 class GpuMonitor:
@@ -48,9 +49,14 @@ class GpuMonitor:
             util = float(parts[0])
             mem_used = float(parts[1])
             mem_total = float(parts[2])
-            power = float(parts[3]) if len(parts) > 3 and parts[3] not in ("", "[N/A]") else None
+            try:
+                power = float(parts[3]) if len(parts) > 3 else None
+            except ValueError:
+                # Power telemetry is optional on some virtual GPUs.
+                power = None
             return GpuSample(
                 timestamp_s=time.time(),
+                monotonic_s=time.monotonic(),
                 utilization_pct=util,
                 memory_used_mb=mem_used,
                 memory_total_mb=mem_total,

@@ -16,7 +16,10 @@ def test_budget():
             pair.budget(120, current, spent)
 
 
-@pytest.mark.parametrize("fail", [None, "upload", "source", "install", "fcfs", "digest", "compare"])
+@pytest.mark.parametrize(
+    "fail",
+    [None, "upload", "source", "install", "fcfs", "digest", "compare", "ids", "samples", "commit"],
+)
 def test_session_cleanup(tmp_path, monkeypatch, fail):
     calls = []
 
@@ -48,12 +51,12 @@ def test_session_cleanup(tmp_path, monkeypatch, fail):
     with zipfile.ZipFile(source, "w") as z:
         for p in ("fcfs", "fcfs_instrumented"):
             manifest = dict(
-                prompts=["test"],
-                config={},
+                prompts=[dict(request_id="x" if fail == "ids" else "r")],
+                config={"policy_label": p},
                 gpu="T4",
                 packages=[],
                 revision="rev",
-                commit="commit",
+                commit="bad" if fail == "commit" else "b" * 40,
                 template="template",
             )
             row = dict(
@@ -75,7 +78,14 @@ def test_session_cleanup(tmp_path, monkeypatch, fail):
                 ),
             )
             z.writestr(p + "/manifest.json", json.dumps(manifest))
-            z.writestr(p + "/summary.json", json.dumps(dict(metrics=dict(num_failed=0))))
+            z.writestr(
+                p + "/summary.json",
+                json.dumps(dict(metrics=dict(num_failed=0), gpu=dict(num_samples=1))),
+            )
+            z.writestr(
+                p + "/gpu_samples.json",
+                json.dumps([] if fail == "samples" else [dict(monotonic_s=1.0)]),
+            )
             z.writestr(p + "/records.jsonl", json.dumps(row))
         z.writestr("fcfs_instrumented/trace.jsonl", "{}")
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
@@ -87,9 +97,14 @@ def test_session_cleanup(tmp_path, monkeypatch, fail):
     else:
         pair.run(tmp_path / "pilot", "T4", 0)
     ledger = json.loads((tmp_path / "pilot/usage.json").read_text())
-    assert ledger["stage"] == {None: "complete", "digest": "download", "compare": "verify"}.get(
-        fail, fail
-    )
+    assert ledger["stage"] == {
+        None: "complete",
+        "digest": "download",
+        "compare": "verify",
+        "ids": "verify",
+        "samples": "verify",
+        "commit": "verify",
+    }.get(fail, fail)
     assert ledger["stop_requested"]
     if fail in ("source", "install"):
         assert not any(cmd == "download" for cmd, _ in calls)
@@ -121,3 +136,15 @@ def test_separate_contents_and_kernel_roots(tmp_path, monkeypatch):
     with zipfile.ZipFile(tmp_path / "artifacts.zip") as z:
         assert z.read("result") == b"output"
     assert not Path("artifacts.zip").exists()
+
+
+def test_gpu_clock_without_power(monkeypatch):
+    from headroom.profiling import gpu_monitor
+
+    monkeypatch.setattr(gpu_monitor.shutil, "which", lambda _: "/fake/nvidia-smi")
+    monkeypatch.setattr(
+        gpu_monitor.subprocess, "check_output", lambda *a, **kw: "50, 200, 1000, N/A"
+    )
+    sample = gpu_monitor.GpuMonitor()._poll_once()
+    assert sample.power_w is None and sample.utilization_pct == 50
+    assert sample.monotonic_s is not None

@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import re
 import subprocess
 import tempfile
@@ -66,7 +67,7 @@ def snapshot(out):
     return commit
 
 
-def verify(path, digest):
+def verify(path, digest, commit):
     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         raise RuntimeError("Download digest mismatch")
     with zipfile.ZipFile(path) as z:
@@ -75,10 +76,24 @@ def verify(path, digest):
         for policy in ("fcfs", "fcfs_instrumented"):
             manifest = json.loads(z.read(f"{policy}/manifest.json"))
             summary = json.loads(z.read(f"{policy}/summary.json"))
-            records = z.read(f"{policy}/records.jsonl").splitlines()
+            records = [json.loads(line) for line in z.read(f"{policy}/records.jsonl").splitlines()]
+            samples = json.loads(z.read(f"{policy}/gpu_samples.json"))
+            stamps = [s["monotonic_s"] for s in samples]
+            if (
+                not stamps
+                or len(stamps) != summary["gpu"]["num_samples"]
+                or not all(math.isfinite(t) for t in stamps)
+                or any(b <= a for a, b in zip(stamps, stamps[1:], strict=False))
+            ):
+                raise RuntimeError("Missing or inconsistent GPU sampling")
+            if manifest["commit"] != commit or manifest["config"]["policy_label"] != policy:
+                raise RuntimeError("Unexpected source or policy")
             if (
                 not records
                 or len(records) != len(manifest["prompts"])
+                or {r["request_id"] for r in records}
+                != {p["request_id"] for p in manifest["prompts"]}
+                or any(r["output_tokens"] != len(r["metadata"]["output_ids"]) for r in records)
                 or summary["metrics"]["num_failed"]
             ):
                 raise RuntimeError("Incomplete pilot")
@@ -199,7 +214,7 @@ def run(directory, gpu, spent):
         log["stage"] = "download"
         collect()
         log["stage"] = "verify"
-        verify(target, log["sha256"])
+        verify(target, log["sha256"], commit)
         log["stage"] = "complete"
     finally:
         try:
