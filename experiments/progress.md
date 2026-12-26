@@ -9,3 +9,7 @@
 ## M14 • Trace controls and pilot
 - [Protocol](../docs/protocol.md) fixes held-out windows, rates, scoring and hardware controls. 75 tests passed. A CPU pilot exposed preemption restarting generation and duplicating timestamps. The engine now replays emitted history as prefill, retains output and timestamps, and timestamps first actual work after admission rollback.
 - Official Colab CLI requested interactive Google authorization. HF model API returned 403 on this host. Pilot CLI and CPU input pairing tested. Qwen tokenizer, GPU lifecycle, output equivalence and cost remain unverified. Zero CU spent.
+
+## M15 • Saturation
+- 440 paired CPU runs complete. See protocol for grid refinement and limits. Replay and Pareto tests passed. No hardware capacity claim. Zero CU.
+- Adaptive v2 missed the 192-block cutoff by one request at 0.30. Investigate whether excessive reserve hurts light-load admission. Freeze Azure evaluation and test changes on separate synthetic seeds.
