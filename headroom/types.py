@@ -98,6 +98,7 @@ class RequestView:
     recomputed_tokens: int
     service_time_s: float
     in_reasoning_phase: bool
+    replay_tokens: int = 0
     quantum_used_tokens: int = 0
     last_run_time_s: float = 0.0
     # Strictly None unless the policy explicitly declares oracle=True.
@@ -108,7 +109,7 @@ class RequestView:
 
     @property
     def remaining_prompt_tokens(self) -> int:
-        return max(0, self.prompt_tokens - self.prefilled_tokens)
+        return max(0, self.prompt_tokens + self.replay_tokens - self.prefilled_tokens)
 
 
 @dataclass

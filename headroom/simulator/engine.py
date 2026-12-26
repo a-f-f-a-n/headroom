@@ -23,6 +23,7 @@ class _SimRequest:
 
     spec: RequestSpec
     phase: RequestPhase = RequestPhase.WAITING
+    replay_tokens: int = 0
     prefilled_tokens: int = 0
     cached_prefix_tokens: int = 0
     generated_tokens: int = 0
@@ -41,7 +42,7 @@ class _SimRequest:
 
     @property
     def kv_tokens(self) -> int:
-        return self.prefilled_tokens + self.generated_tokens
+        return self.prefilled_tokens + self.generated_tokens - self.replay_tokens
 
     def kv_blocks(self, block_size: int) -> int:
         return blocks_for_tokens(self.kv_tokens, block_size)
@@ -60,6 +61,7 @@ class _SimRequest:
             arrival_time_s=self.spec.arrival_time_s,
             prompt_tokens=self.spec.prompt_tokens,
             cached_prefix_tokens=self.cached_prefix_tokens,
+            replay_tokens=self.replay_tokens,
             prefilled_tokens=self.prefilled_tokens,
             generated_tokens=self.generated_tokens,
             phase=self.phase,
@@ -249,8 +251,6 @@ class DiscreteEventSimulator:
                     waiting.remove(sr)
                 if sr in preempted:
                     preempted.remove(sr)
-                if sr.first_scheduled_time_s is None:
-                    sr.first_scheduled_time_s = now_s
                 if sr.prefilled_tokens == 0 and sr.cached_prefix_tokens > 0:
                     sr.prefilled_tokens = sr.cached_prefix_tokens
                 sr.phase = RequestPhase.PREFILL
@@ -345,10 +345,11 @@ class DiscreteEventSimulator:
                 recompute_lost = (
                     max(0, victim.prefilled_tokens - victim.cached_prefix_tokens)
                     + victim.generated_tokens
+                    - victim.replay_tokens
                 )
                 victim.recomputed_tokens += recompute_lost
                 victim.prefilled_tokens = 0
-                victim.generated_tokens = 0
+                victim.replay_tokens = victim.generated_tokens
                 victim.quantum_used_tokens = 0
                 victim.num_preemptions += 1
                 step_preemptions += 1
@@ -422,16 +423,20 @@ class DiscreteEventSimulator:
             if num_prefill_tokens == 0 and num_decode_tokens == 0:
                 if running:
                     first = running[0]
-                    is_prefill = first.prefilled_tokens < first.spec.prompt_tokens
+                    is_prefill = first.prefilled_tokens < (
+                        first.spec.prompt_tokens + first.replay_tokens
+                    )
                     if is_prefill:
                         chunk = min(
-                            first.spec.prompt_tokens - first.prefilled_tokens,
+                            (first.spec.prompt_tokens + first.replay_tokens)
+                            - first.prefilled_tokens,
                             cfg.max_num_batched_tokens,
                         )
                         first_tok = (
                             1
                             if first.generated_tokens == 0
-                            and first.prefilled_tokens + chunk >= first.spec.prompt_tokens
+                            and first.prefilled_tokens + chunk
+                            >= (first.spec.prompt_tokens + first.replay_tokens)
                             else 0
                         )
                         needed = blocks_for_tokens(
@@ -466,6 +471,10 @@ class DiscreteEventSimulator:
 
             now_s += dt
             num_iterations += 1
+            for rid in (*plan.prefill_chunks, *plan.decode_ids):
+                active = run_map.get(rid)
+                if active and active.first_scheduled_time_s is None:
+                    active.first_scheduled_time_s = now_s - dt
             policy.on_step_complete(dt, num_prefill_tokens, num_decode_tokens, step_preemptions)
 
             # Advance prefill chunks.
@@ -473,11 +482,21 @@ class DiscreteEventSimulator:
                 sr = run_map.get(rid)
                 if sr is None:
                     continue
-                sr.prefilled_tokens = min(sr.spec.prompt_tokens, sr.prefilled_tokens + chunk)
+                sr.prefilled_tokens = min(
+                    sr.spec.prompt_tokens + sr.replay_tokens, sr.prefilled_tokens + chunk
+                )
                 sr.service_time_s += dt
                 sr.last_run_time_s = now_s
                 sr.quantum_used_tokens += chunk
-                if sr.prefilled_tokens >= sr.spec.prompt_tokens:
+                if sr.prefilled_tokens >= sr.spec.prompt_tokens + sr.replay_tokens:
+                    if sr.replay_tokens:
+                        sr.prefilled_tokens -= sr.replay_tokens
+                        sr.replay_tokens = 0
+                        sr.phase = (
+                            RequestPhase.REASONING
+                            if sr.generated_tokens <= sr.spec.reasoning_tokens
+                            else RequestPhase.ANSWERING
+                        )
                     if (
                         cfg.enable_prefix_caching
                         and sr.spec.prefix_group_id

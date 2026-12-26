@@ -1,0 +1,153 @@
+"""One fresh GPU process per policy. Never allocates a remote runtime."""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+from headroom.engine.vllm_runner import (
+    WORKLOAD_MODES,
+    VLLMRunConfig,
+    _build_prompts,
+    run_vllm_baseline,
+)
+from headroom.engine.vllm_scheduler import SUPPORTED_VLLM_POLICIES
+from headroom.metrics.collector import load_records_jsonl
+
+
+def command(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+def compare(left, right):
+    def load(directory):
+        rows = load_records_jsonl(directory / "records.jsonl")
+        index = {
+            r.request_id: (
+                r.metadata["output_ids"],
+                r.metadata["finish_reason"],
+                r.metadata["answer_tokens"],
+            )
+            for r in rows
+        }
+        if not index or len(index) != len(rows):
+            raise ValueError("Missing or duplicate records")
+        return index
+
+    def controls(directory):
+        d = json.loads((directory / "manifest.json").read_text())
+        return {k: d[k] for k in ("prompts", "gpu", "packages", "revision", "commit", "template")}
+
+    if controls(left) != controls(right):
+        raise ValueError("Different inputs or runtime")
+    a, b = load(left), load(right)
+    return sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", choices=["0.6B", "1.7B", "4B"], default="0.6B")
+    parser.add_argument("--policy", choices=["fcfs", *SUPPORTED_VLLM_POLICIES], default="fcfs")
+    parser.add_argument("--workload", choices=WORKLOAD_MODES, default="heterogeneous")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--rate", type=float, default=1.5)
+    parser.add_argument("--requests", type=int, default=12)
+    parser.add_argument("--kv-mib", type=int)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--revision", required=True, help="Immutable HF commit for both model and tokenizer"
+    )
+    a = parser.parse_args()
+    import re
+
+    if not re.fullmatch("[0-9a-f]{40}", a.revision):
+        parser.error("Use a full model SHA")
+    import vllm
+    from transformers import AutoTokenizer
+
+    if vllm.__version__ != "0.35.0":
+        raise RuntimeError("Expected vllm 0.35.0")
+    model = "Qwen/Qwen3-" + a.model
+    tokenizer = AutoTokenizer.from_pretrained(model, revision=a.revision)
+    ids = tokenizer.encode("</think>", add_special_tokens=False)
+    if len(ids) != 1 or tokenizer.decode(ids) != "</think>":
+        raise ValueError("Invalid Qwen thinking delimiter")
+    a.output.mkdir(parents=True, exist_ok=False)
+    trace = None
+    scheduler = None
+    if a.policy != "fcfs":
+        trace = str(a.output.resolve() / "trace.jsonl")
+        scheduler = "headroom.engine.vllm_scheduler.HeadroomVLLMScheduler"
+        os.environ.update(
+            HEADROOM_VLLM_POLICY=a.policy,
+            HEADROOM_VLLM_TRACE_PATH=trace,
+            HEADROOM_VLLM_THINK_END_TOKEN_ID=str(ids[0]),
+            HEADROOM_VLLM_TRACE_INTERVAL="1",
+        )
+    cfg = VLLMRunConfig(
+        model=model,
+        revision=a.revision,
+        dtype="float16",
+        max_model_len=8192,
+        max_tokens_reasoning=3072,
+        policy_label=a.policy,
+        workload_mode=a.workload,
+        num_prompts=a.requests,
+        seed=a.seed,
+        arrival_rate_rps=a.rate,
+        trace_path=trace,
+        scheduler_cls=scheduler,
+        output_dir=str(a.output),
+        kv_cache_memory_bytes=a.kv_mib * 1024**2 if a.kv_mib else None,
+    )
+    prompts = _build_prompts(cfg)
+    for item in prompts:
+        prompt = tokenizer.apply_chat_template(
+            [dict(role="user", content=item["prompt"])],
+            add_generation_prompt=True,
+            enable_thinking=item["enable_thinking"],
+            tokenize=False,
+        )
+        if (
+            len(tokenizer.encode(prompt, add_special_tokens=False)) + item["max_tokens"]
+            > cfg.max_model_len
+        ):
+            raise ValueError("Prompt exceeds context")
+    manifest = dict(
+        commit=command("git", "rev-parse", "HEAD"),
+        revision=a.revision,
+        gpu=command("nvidia-smi", "--query-gpu=name,driver_version,memory.total", "--format=csv"),
+        packages=command(sys.executable, "-m", "pip", "list", "--format=json"),
+        template=tokenizer.chat_template,
+        prompts=prompts,
+        config=cfg.to_dict(),
+        started=datetime.now(UTC).isoformat(),
+    )
+    path = a.output / "manifest.json"
+    path.write_text(json.dumps(manifest, indent=2))
+    summary = run_vllm_baseline(cfg)
+    manifest.update(
+        ended=datetime.now(UTC).isoformat(), artifacts=sorted(p.name for p in a.output.iterdir())
+    )
+    path.write_text(json.dumps(manifest, indent=2))
+    rows = load_records_jsonl(a.output / "records.jsonl")
+    if (
+        len(rows) != a.requests
+        or summary["metrics"]["num_failed"]
+        or (
+            scheduler
+            and any(
+                r.first_scheduled_time_s is None or "engine_admitted_s" not in r.metadata
+                for r in rows
+            )
+        )
+    ):
+        raise RuntimeError("Incomplete GPU pilot or missing instrumentation")
+    print(summary["metrics"])
+
+
+if __name__ == "__main__":
+    main()
