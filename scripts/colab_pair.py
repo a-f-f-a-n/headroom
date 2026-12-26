@@ -194,7 +194,9 @@ def run(directory, gpu, spent, repeat=False, campaign=None):
     record = directory / "usage.json"
     record.write_text(json.dumps(log, indent=2))
     try:
-        cli("new", *session, "--gpu", gpu)
+        # The official CLI can spend 70 seconds in assignment backoff alone.
+        cli("new", *session, "--gpu", gpu, timeout=240)
+        log["stage"] = "assigned"
         current = usage()
         for _ in range(3):
             if current[1] > 0:
@@ -272,7 +274,12 @@ def run(directory, gpu, spent, repeat=False, campaign=None):
             try:
                 cli("stop", *session)
             except (RuntimeError, subprocess.TimeoutExpired):
-                cli("stop", *session)
+                if log["stage"] == "allocate" and re.search(
+                    r"Active assignments: 0\b", cli("usage")
+                ):
+                    log["confirmed_no_assignments"] = True
+                else:
+                    cli("stop", *session)
             log["stop_requested"] = True
             log["after"] = usage()[0]
         finally:

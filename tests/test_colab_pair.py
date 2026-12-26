@@ -166,3 +166,20 @@ def test_gpu_clock_without_power(monkeypatch):
     sample = gpu_monitor.GpuMonitor()._poll_once()
     assert sample.power_w is None and sample.utilization_pct == 50
     assert sample.monotonic_s is not None
+
+
+def test_unavailable_gpu_preserves_failure(tmp_path, monkeypatch):
+    def unavailable(cmd, *args, **kwargs):
+        if cmd == "usage":
+            return (
+                "Current balance: 200.00 compute units\nUsage rate: 0.00/hr\nActive assignments: 0"
+            )
+        if cmd == "new":
+            raise RuntimeError("capacity unavailable")
+        raise RuntimeError("runtime absent")
+
+    monkeypatch.setattr(pair, "snapshot", lambda path: "a" * 40)
+    monkeypatch.setattr(pair, "cli", unavailable)
+    with pytest.raises(RuntimeError, match="capacity unavailable"):
+        pair.run(tmp_path / "trial", "L4", 4)
+    assert json.loads((tmp_path / "trial/usage.json").read_text())["confirmed_no_assignments"]
