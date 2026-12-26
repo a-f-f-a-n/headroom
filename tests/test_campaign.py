@@ -39,3 +39,25 @@ def test_campaign_matrix():
     for jobs in (primary, plan("generalization"), plan("invariance")):
         for key, args in jobs.items():
             compile(command(key, args), key, "exec")
+
+
+def test_paired_seeds():
+    from scripts.campaign_report import contrasts
+
+    rows = {}
+    for seed in range(101, 106):
+        for policy in ("fcfs", "headroom_adaptive_v2"):
+            x = seed + (policy != "fcfs")
+            rows[f"eval{seed}-{policy}"] = dict(
+                seed=seed,
+                policy=policy,
+                goodput=x,
+                correct_goodput=x,
+                accuracy=x,
+                ttft_p95_s=x,
+                e2e_p95_s=x,
+                awaiting_first_token_change=x,
+            )
+    assert contrasts(rows)["goodput"]["ci95"] == [1.0, 1.0]
+    rows.popitem()
+    assert contrasts(rows) == {}

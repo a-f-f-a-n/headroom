@@ -1,0 +1,57 @@
+"""CPU-only check of the exact campaign prompts against pinned chat templates."""
+
+import argparse
+import json
+from pathlib import Path
+
+from benchmarks.campaign import plan
+from benchmarks.tokenizer_check import validate
+from headroom.engine.vllm_runner import VLLMRunConfig, _build_prompts
+
+
+def preflight(local):
+    from transformers import AutoTokenizer
+
+    revisions = json.loads(Path("configs/qwen3_revisions.json").read_text())
+    cache = {}
+    for group in ("controls", "primary", "invariance", "generalization"):
+        for key, p in plan(group).items():
+            size = p.get("model", "0.6B")
+            model = "Qwen/Qwen3-" + size
+            cfg = VLLMRunConfig(
+                model=model,
+                revision=revisions[model],
+                max_model_len=8192,
+                seed=p["seed"],
+                num_prompts=p.get("requests", 12),
+                arrival_rate_rps=p.get("rate", 1.5),
+                workload_mode=p.get("workload", "heterogeneous"),
+                fixed_output_length=p.get("fixed", False),
+                max_tokens_interactive=p.get("interactive", 96),
+                max_tokens_reasoning=p.get("reasoning", 3072),
+            )
+            if size not in cache:
+                cache[size] = AutoTokenizer.from_pretrained(
+                    local / size if local else model, revision=cfg.revision
+                )
+                validate(cache[size])
+            tok = cache[size]
+            rows = _build_prompts(cfg)
+            lengths = []
+            for r in rows:
+                text = tok.apply_chat_template(
+                    [dict(role="user", content=r["prompt"])],
+                    add_generation_prompt=True,
+                    enable_thinking=r["enable_thinking"],
+                    tokenize=False,
+                )
+                lengths.append(len(tok.encode(text, add_special_tokens=False)) + r["max_tokens"])
+            if len(rows) != cfg.num_prompts or max(lengths) > cfg.max_model_len:
+                raise ValueError(key)
+            yield dict(group=group, key=key, model=model, count=len(rows), max_context=max(lengths))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--local", type=Path)
+    print(json.dumps(list(preflight(parser.parse_args().local)), indent=2))

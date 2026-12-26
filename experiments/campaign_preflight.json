@@ -1,0 +1,352 @@
+[
+  {
+    "group": "controls",
+    "key": "serial-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 3135
+  },
+  {
+    "group": "controls",
+    "key": "serial-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 3135
+  },
+  {
+    "group": "controls",
+    "key": "expanded-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 6207
+  },
+  {
+    "group": "controls",
+    "key": "expanded-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 6207
+  },
+  {
+    "group": "controls",
+    "key": "fixed-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 1599
+  },
+  {
+    "group": "controls",
+    "key": "fixed-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 1599
+  },
+  {
+    "group": "primary",
+    "key": "rate2-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "rate2-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "rate8-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "rate8-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "rate24-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "rate24-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "rate48-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "rate48-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "eval101-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "primary",
+    "key": "eval101-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "primary",
+    "key": "eval102-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "primary",
+    "key": "eval102-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "primary",
+    "key": "eval103-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "primary",
+    "key": "eval103-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "primary",
+    "key": "eval104-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1310
+  },
+  {
+    "group": "primary",
+    "key": "eval104-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1310
+  },
+  {
+    "group": "primary",
+    "key": "eval105-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "primary",
+    "key": "eval105-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "primary",
+    "key": "schedulers-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "schedulers-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "schedulers-2",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "schedulers-3",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "schedulers-4",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "schedulers-5",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "schedulers-6",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "primary",
+    "key": "schedulers-7",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "invariance",
+    "key": "default-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 3135
+  },
+  {
+    "group": "invariance",
+    "key": "default-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 3135
+  },
+  {
+    "group": "invariance",
+    "key": "invariant-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 3135
+  },
+  {
+    "group": "invariance",
+    "key": "invariant-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 3135
+  },
+  {
+    "group": "generalization",
+    "key": "1.7B-0",
+    "model": "Qwen/Qwen3-1.7B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "generalization",
+    "key": "1.7B-1",
+    "model": "Qwen/Qwen3-1.7B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "generalization",
+    "key": "4B-0",
+    "model": "Qwen/Qwen3-4B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "generalization",
+    "key": "4B-1",
+    "model": "Qwen/Qwen3-4B",
+    "count": 64,
+    "max_context": 1320
+  },
+  {
+    "group": "generalization",
+    "key": "low_load-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 6207
+  },
+  {
+    "group": "generalization",
+    "key": "low_load-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 6207
+  },
+  {
+    "group": "generalization",
+    "key": "bursty-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 6207
+  },
+  {
+    "group": "generalization",
+    "key": "bursty-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 6207
+  },
+  {
+    "group": "generalization",
+    "key": "shared_prefix-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 822
+  },
+  {
+    "group": "generalization",
+    "key": "shared_prefix-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 822
+  },
+  {
+    "group": "generalization",
+    "key": "regime_shift-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 6215
+  },
+  {
+    "group": "generalization",
+    "key": "regime_shift-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 12,
+    "max_context": 6215
+  },
+  {
+    "group": "generalization",
+    "key": "natural-0",
+    "model": "Qwen/Qwen3-4B",
+    "count": 24,
+    "max_context": 6236
+  },
+  {
+    "group": "generalization",
+    "key": "natural-1",
+    "model": "Qwen/Qwen3-4B",
+    "count": 24,
+    "max_context": 6236
+  }
+]
