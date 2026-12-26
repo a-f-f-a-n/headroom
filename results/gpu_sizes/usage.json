@@ -1,0 +1,80 @@
+{
+  "session": "headroom-73bcf7d4da9d",
+  "commit": "90d81fec76248fe7972b9a6e01f42829fb4cbec9",
+  "gpu": "T4",
+  "before": 198.08,
+  "prior_spend": 5.85,
+  "stage": "complete",
+  "campaign": "sizes",
+  "jobs": {
+    "1.7B-0": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 42,
+      "model": "1.7B",
+      "requests": 64,
+      "workload": "graded",
+      "rate": 24,
+      "interactive": 256
+    },
+    "1.7B-1": {
+      "policy": "fcfs",
+      "seed": 42,
+      "model": "1.7B",
+      "requests": 64,
+      "workload": "graded",
+      "rate": 24,
+      "interactive": 256
+    },
+    "4B-0": {
+      "policy": "fcfs",
+      "seed": 42,
+      "model": "4B",
+      "requests": 64,
+      "workload": "graded",
+      "rate": 24,
+      "interactive": 256
+    },
+    "4B-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 42,
+      "model": "4B",
+      "requests": 64,
+      "workload": "graded",
+      "rate": 24,
+      "interactive": 256
+    },
+    "natural-0": {
+      "policy": "fcfs",
+      "seed": 42,
+      "model": "4B",
+      "requests": 24,
+      "workload": "natural_4b_pressure",
+      "rate": 4,
+      "interactive": 256,
+      "reasoning": 6144
+    },
+    "natural-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 42,
+      "model": "4B",
+      "requests": 24,
+      "workload": "natural_4b_pressure",
+      "rate": 4,
+      "interactive": 256,
+      "reasoning": 6144
+    }
+  },
+  "hourly_rate": 1.32,
+  "time_limit_s": 3600,
+  "finished": [
+    "1.7B-0",
+    "1.7B-1",
+    "4B-0",
+    "4B-1",
+    "natural-0",
+    "natural-1"
+  ],
+  "sha256": "553d828ca6137118d9223ec37fb380a303e63432e4bcd2cfae89281880dc19b4",
+  "stop_requested": true,
+  "after": 197.37
+}
