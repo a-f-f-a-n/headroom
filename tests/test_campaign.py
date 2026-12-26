@@ -94,3 +94,13 @@ def test_tied_pairs():
 
     assert paired([0, 1, 1, 1, 0])["sign_flip_p"] == 0.25
     assert paired([0] * 5)["sign_flip_p"] == 1
+
+
+def test_kernel_overlap():
+    from headroom.profiling.kernel_summary import summarize_events
+
+    events = [dict(ph="X", cat="kernel", name="k", ts=t, dur=5) for t in (0, 3, 10)]
+    stats = summarize_events(events)
+    assert stats["kernel_union_us"] == 13
+    assert stats["summed_kernel_us"] == 15
+    assert stats["kernel_count"] == 3

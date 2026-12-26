@@ -45,6 +45,10 @@ def plan(name):
         return plan("length") | plan("overhead")
     if name == "primary":
         return plan("rates") | plan("heldout") | plan("screen")
+    if name == "diagnostics":
+        return plan("traffic") | plan("profile")
+    if name == "sizes":
+        return plan("models") | plan("pressure")
     if name == "generalization":
         return plan("models") | plan("traffic") | plan("pressure")
     if name == "controls":
@@ -75,6 +79,17 @@ def plan(name):
             group(
                 size, adaptive, model=size, requests=64, workload="graded", rate=24, interactive=256
             )
+    elif name == "profile":
+        group(
+            "profile",
+            ["fcfs_instrumented"],
+            profile=True,
+            workload="graded",
+            requests=16,
+            kv_mib=960,
+            rate=8,
+            interactive=256,
+        )
     elif name == "pressure":
         group(
             "natural",

@@ -61,6 +61,7 @@ class VLLMRunConfig:
     workload_mode: str = "heterogeneous"
     policy_label: str = "vllm_default_fcfs"
     trace_path: str | None = None
+    profile: bool = False
     fixed_output_length: bool = False
     num_prompts: int = 24
     arrival_rate_rps: float = 1.5
@@ -505,7 +506,21 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
     prompts = _build_prompts(cfg)
 
     engine_kwargs = _build_engine_args_kwargs(cfg, AsyncEngineArgs)
-    engine_args = AsyncEngineArgs(**engine_kwargs)
+    if cfg.profile:
+        from vllm.config import ProfilerConfig
+
+        profile_dir = out_dir.resolve() / "profile"
+        profile_dir.mkdir()
+        profiler = ProfilerConfig(
+            profiler="torch",
+            torch_profiler_dir=str(profile_dir),
+            torch_profiler_with_stack=False,
+            torch_profiler_record_shapes=False,
+            torch_profiler_use_gzip=True,
+        )
+        engine_args = AsyncEngineArgs(**engine_kwargs, profiler_config=profiler)
+    else:
+        engine_args = AsyncEngineArgs(**engine_kwargs)
     engine = AsyncLLMEngine.from_engine_args(engine_args)
 
     # Warm-up across prompt lengths to compile Triton unified-attention shapes before timing.
@@ -522,6 +537,8 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
 
     await asyncio.gather(*(_warmup_one(i, w) for i, w in enumerate(warmup_lengths)))
 
+    if cfg.profile:
+        await engine.start_profile()
     monitor = GpuMonitor(interval_s=0.2)
     monitor.start()
     t_start = time.monotonic()
@@ -668,6 +685,13 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
         makespan = time.monotonic() - t_start
     finally:
         monitor.stop()
+        if cfg.profile:
+            await engine.stop_profile()
+            from headroom.profiling.kernel_summary import summarize_profiles
+
+            (out_dir / "kernel_summary.json").write_text(
+                json.dumps(summarize_profiles(profile_dir), indent=2)
+            )
 
     # Merge optional scheduler trace data (preemptions, recompute, KV occupancy)
     trace_info = _ingest_trace(cfg.trace_path)

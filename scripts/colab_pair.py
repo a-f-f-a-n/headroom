@@ -202,7 +202,10 @@ def run(directory, gpu, spent, repeat=False, campaign=None):
             time.sleep(5)
             current = usage()
         ceiling = (
-            3600 if campaign in ("primary", "generalization", "followup", "boundary") else 1800
+            3600
+            if campaign
+            in ("primary", "generalization", "followup", "boundary", "sizes", "diagnostics")
+            else 1800
         )
         duration = budget(before, current, spent, ceiling)
         log.update(hourly_rate=current[1], time_limit_s=duration)
