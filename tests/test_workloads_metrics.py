@@ -53,6 +53,7 @@ def test_metrics_computation_and_calibration() -> None:
                 token_timestamps_s=[ttft + 0.01 * k for k in range(o)],
                 is_simulated=False,
                 policy_name="test",
+                metadata={"finish_reason": "stop"},
             )
         )
 

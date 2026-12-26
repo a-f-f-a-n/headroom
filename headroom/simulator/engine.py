@@ -142,9 +142,7 @@ class DiscreteEventSimulator:
         bs = self.config.block_size_tokens
         return sum(r.kv_blocks(bs) for r in running)
 
-    def _maybe_refresh_prefix_hit(
-        self, req: _SimRequest, cached_prefix_groups: set[str]
-    ) -> None:
+    def _maybe_refresh_prefix_hit(self, req: _SimRequest, cached_prefix_groups: set[str]) -> None:
         if (
             self.config.enable_prefix_caching
             and req.spec.prefix_group_id
@@ -289,7 +287,9 @@ class DiscreteEventSimulator:
 
             # First back out newly admitted requests from this iteration before preempting
             # established running work (prevents admit-then-evict livelock).
-            while projected_blocks() > cfg.total_kv_blocks and newly_admitted_ids and len(running) > 1:
+            while (
+                projected_blocks() > cfg.total_kv_blocks and newly_admitted_ids and len(running) > 1
+            ):
                 cancel_id = newly_admitted_ids.pop()
                 sr = run_map.pop(cancel_id, None)
                 if sr is None:
@@ -298,7 +298,9 @@ class DiscreteEventSimulator:
                 plan.prefill_chunks.pop(cancel_id, None)
                 plan.decode_ids = [d for d in plan.decode_ids if d != cancel_id]
                 sr.prefilled_tokens = 0
-                sr.phase = RequestPhase.PREEMPTED if sr.num_preemptions > 0 else RequestPhase.WAITING
+                sr.phase = (
+                    RequestPhase.PREEMPTED if sr.num_preemptions > 0 else RequestPhase.WAITING
+                )
                 if sr.num_preemptions > 0:
                     preempted.append(sr)
                 else:
@@ -315,7 +317,9 @@ class DiscreteEventSimulator:
                     running.remove(sr)
                 current_run_map.pop(sr.spec.request_id, None)
                 current_plan.prefill_chunks.pop(sr.spec.request_id, None)
-                current_plan.decode_ids = [d for d in current_plan.decode_ids if d != sr.spec.request_id]
+                current_plan.decode_ids = [
+                    d for d in current_plan.decode_ids if d != sr.spec.request_id
+                ]
                 sr.phase = RequestPhase.FAILED
                 sr.error = error
                 sr.completion_time_s = cur_now_s
@@ -333,7 +337,9 @@ class DiscreteEventSimulator:
                 running.remove(victim)
                 current_run_map.pop(victim.spec.request_id, None)
                 current_plan.prefill_chunks.pop(victim.spec.request_id, None)
-                current_plan.decode_ids = [d for d in current_plan.decode_ids if d != victim.spec.request_id]
+                current_plan.decode_ids = [
+                    d for d in current_plan.decode_ids if d != victim.spec.request_id
+                ]
 
                 freed_blocks = victim.kv_blocks(cfg.block_size_tokens)
                 recompute_lost = (
@@ -402,7 +408,8 @@ class DiscreteEventSimulator:
             num_prefill_tokens = sum(plan.prefill_chunks.values())
             num_decode_tokens = len(plan.decode_ids)
             total_batch_kv = sum(
-                r.kv_tokens for r in running
+                r.kv_tokens
+                for r in running
                 if r.spec.request_id in plan.prefill_chunks or r.spec.request_id in plan.decode_ids
             )
             dt = preempt_penalty_s + cfg.estimate_step_time_s(
@@ -427,7 +434,9 @@ class DiscreteEventSimulator:
                             and first.prefilled_tokens + chunk >= first.spec.prompt_tokens
                             else 0
                         )
-                        needed = blocks_for_tokens(first.kv_tokens + chunk + first_tok, cfg.block_size_tokens)
+                        needed = blocks_for_tokens(
+                            first.kv_tokens + chunk + first_tok, cfg.block_size_tokens
+                        )
                     else:
                         chunk = 0
                         needed = blocks_for_tokens(first.kv_tokens + 1, cfg.block_size_tokens)
@@ -469,7 +478,11 @@ class DiscreteEventSimulator:
                 sr.last_run_time_s = now_s
                 sr.quantum_used_tokens += chunk
                 if sr.prefilled_tokens >= sr.spec.prompt_tokens:
-                    if cfg.enable_prefix_caching and sr.spec.prefix_group_id and sr.spec.shared_prefix_tokens > 0:
+                    if (
+                        cfg.enable_prefix_caching
+                        and sr.spec.prefix_group_id
+                        and sr.spec.shared_prefix_tokens > 0
+                    ):
                         cached_prefix_groups.add(sr.spec.prefix_group_id)
                     # Prefill produces the first output token.
                     if sr.generated_tokens == 0:
@@ -500,7 +513,9 @@ class DiscreteEventSimulator:
                     if sr.first_answer_token_time_s is None:
                         sr.first_answer_token_time_s = now_s
                         if trace:
-                            trace.log("phase_transition", now_s, request_id=rid, to_phase="answering")
+                            trace.log(
+                                "phase_transition", now_s, request_id=rid, to_phase="answering"
+                            )
                     sr.phase = RequestPhase.ANSWERING
                 if sr.generated_tokens >= sr.spec.target_output_tokens:
                     self._complete_request(sr, now_s, running, finished, policy, cfg, trace)
@@ -537,12 +552,12 @@ class DiscreteEventSimulator:
     ) -> None:
         sr.phase = RequestPhase.COMPLETED
         sr.completion_time_s = now_s
-        if sr.first_answer_token_time_s is None:
-            sr.first_answer_token_time_s = sr.first_token_time_s
         if sr in running:
             running.remove(sr)
         finished.append(sr)
-        policy.on_request_complete(sr.to_view(cfg.block_size_tokens, policy.oracle), sr.generated_tokens)
+        policy.on_request_complete(
+            sr.to_view(cfg.block_size_tokens, policy.oracle), sr.generated_tokens
+        )
         if trace:
             trace.log(
                 "complete",

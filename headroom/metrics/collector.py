@@ -91,22 +91,51 @@ class AggregateMetrics:
     mean_kv_occupancy: float | None = None
     scheduler_overhead_ms: float | None = None
     oracle: bool = False
+    metric_version: int = 2
+    timing_passes: dict[str, int] = field(default_factory=dict)
+    timing_eligible: dict[str, int] = field(default_factory=dict)
+    answer_completion_rate: float = 0
+    truncation_rate: float = 0
+    termination_coverage: float = 0
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
+def timing_checks(r: RequestRecord) -> dict[str, bool]:
+    pairs = {"ttft": (r.ttft_s, r.ttft_slo_s), "e2e": (r.e2e_latency_s, r.e2e_slo_s)}
+    if r.ttfat_slo_s is not None:
+        pairs["ttfat"] = (r.ttfat_s, r.ttfat_slo_s)
+    if r.output_tokens > 1:
+        pairs["tpot"] = (r.tpot_s, r.tpot_slo_s)
+    return {k: value is not None and value <= deadline for k, (value, deadline) in pairs.items()}
+
+
+def answer_complete(r: RequestRecord) -> bool:
+    m = r.metadata
+    if (
+        r.status != "completed"
+        or r.error
+        or r.output_tokens <= r.reasoning_tokens
+        or r.ttfat_s is None
+        or r.e2e_latency_s is None
+        or r.ttft_s is None
+    ):
+        return False
+    if r.is_simulated:
+        return True
+    return (
+        m.get("finish_reason") == "stop"
+        and not m.get("truncated")
+        and (
+            not m.get("enable_thinking", r.reasoning_tokens > 0)
+            or m.get("completed_thinking") is True
+        )
+    )
+
+
 def is_slo_met(r: RequestRecord) -> bool:
-    """Return True iff completed request satisfies E2E and TPOT SLOs."""
-    if r.status != "completed":
-        return False
-    e2e = r.e2e_latency_s
-    if e2e is None or e2e > r.e2e_slo_s:
-        return False
-    tpot = r.tpot_s
-    if tpot is not None and tpot > r.tpot_slo_s * 1.5:
-        return False
-    return True
+    return answer_complete(r) and all(timing_checks(r).values())
 
 
 def compute_metrics(
@@ -130,7 +159,7 @@ def compute_metrics(
             start = min(r.arrival_time_s for r in records)
             end = max(
                 r.completion_time_s if r.completion_time_s is not None else r.arrival_time_s
-                for r in completed
+                for r in records
             )
             makespan_s = max(1e-6, end - start)
         else:
@@ -170,7 +199,18 @@ def compute_metrics(
 
     starvation_count = sum(1 for w in qwaits if w >= starvation_threshold_s)
 
+    checks = [timing_checks(r) for r in records]
+    keys = ("ttft", "ttfat", "tpot", "e2e")
+    n = max(1, len(records))
     return AggregateMetrics(
+        timing_passes={k: sum(c.get(k, False) for c in checks) for k in keys},
+        timing_eligible={k: sum(k in c for c in checks) for k in keys},
+        answer_completion_rate=sum(map(answer_complete, records)) / n,
+        truncation_rate=sum(r.metadata.get("finish_reason") == "length" for r in records) / n,
+        termination_coverage=sum(
+            r.is_simulated or bool(r.metadata.get("finish_reason")) for r in records
+        )
+        / n,
         policy_name=policy_name,
         workload=workload,
         is_simulated=is_simulated,
@@ -209,7 +249,9 @@ def compute_metrics(
         class_jain_fairness=round(fairness, 4),
         peak_kv_occupancy=round(peak_kv_occupancy, 4) if peak_kv_occupancy is not None else None,
         mean_kv_occupancy=round(mean_kv_occupancy, 4) if mean_kv_occupancy is not None else None,
-        scheduler_overhead_ms=round(scheduler_overhead_ms, 3) if scheduler_overhead_ms is not None else None,
+        scheduler_overhead_ms=round(scheduler_overhead_ms, 3)
+        if scheduler_overhead_ms is not None
+        else None,
         oracle=oracle,
     )
 

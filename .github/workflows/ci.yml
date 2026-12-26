@@ -17,7 +17,7 @@ jobs:
       - name: Install package and dev dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -c requirements-dev.txt -e ".[dev]"
       - name: Lint with ruff
         run: ruff check headroom benchmarks tests scripts
       - name: Run unit and invariant tests

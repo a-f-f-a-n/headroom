@@ -42,6 +42,7 @@ WORKLOAD_MODES = (
 @dataclass
 class VLLMRunConfig:
     model: str = "Qwen/Qwen3-0.6B"
+    revision: str | None = None
     gpu_memory_utilization: float = 0.80
     kv_cache_memory_bytes: int | None = None
     scheduler_cls: str | None = None
@@ -173,11 +174,18 @@ def _build_prompts(cfg: VLLMRunConfig) -> list[dict[str, Any]]:
     if cfg.workload_mode == "calibration":
         # 12 sequential points spanning prompt lengths & output lengths (zero concurrency)
         specs = [
-            (64, 32), (64, 64), (64, 128),
-            (192, 32), (192, 128),
-            (384, 32), (384, 128),
-            (768, 64), (768, 128),
-            (1280, 32), (1280, 64), (1280, 256),
+            (64, 32),
+            (64, 64),
+            (64, 128),
+            (192, 32),
+            (192, 128),
+            (384, 32),
+            (384, 128),
+            (768, 64),
+            (768, 128),
+            (1280, 32),
+            (1280, 64),
+            (1280, 256),
         ]
         for i, (prompt_tokens_approx, out_toks) in enumerate(specs):
             target_words = max(16, int(prompt_tokens_approx * 0.72))
@@ -337,6 +345,7 @@ def _ingest_trace(trace_path: str | Path | None) -> dict[str, Any]:
     if not p.exists():
         return empty
 
+    lifecycle = {"enqueue": {}, "admit": {}}
     preemptions: dict[str, int] = {}
     recomputed: dict[str, int] = {}
     cached: dict[str, int] = {}
@@ -358,6 +367,8 @@ def _ingest_trace(trace_path: str | Path | None) -> dict[str, Any]:
             etype = ev.get("event")
             raw_rid = ev.get("request_id")
             norm_rid = _normalize_vllm_req_id(str(raw_rid)) if raw_rid else ""
+            if etype in lifecycle and norm_rid and "monotonic_s" in ev:
+                lifecycle[etype].setdefault(norm_rid, ev["monotonic_s"])
             if etype == "step":
                 if not seen_real_admit:
                     continue
@@ -385,6 +396,7 @@ def _ingest_trace(trace_path: str | Path | None) -> dict[str, Any]:
 
     return {
         "has_trace": True,
+        "lifecycle": lifecycle,
         "per_request_preemptions": preemptions,
         "per_request_recomputed": recomputed,
         "per_request_cached": cached,
@@ -410,6 +422,10 @@ def _build_engine_args_kwargs(cfg: VLLMRunConfig, async_engine_args_cls: Any) ->
         "seed": cfg.seed,
         "enforce_eager": cfg.enforce_eager,
     }
+    if cfg.revision:
+        if not {"revision", "tokenizer_revision"} <= field_names:
+            raise ValueError("Engine cannot pin revisions")
+        kwargs.update(revision=cfg.revision, tokenizer_revision=cfg.revision)
     if cfg.kv_cache_memory_bytes is not None:
         if "kv_cache_memory_bytes" in field_names:
             kwargs["kv_cache_memory_bytes"] = cfg.kv_cache_memory_bytes
@@ -430,6 +446,19 @@ def _build_engine_args_kwargs(cfg: VLLMRunConfig, async_engine_args_cls: Any) ->
     return {k: v for k, v in kwargs.items() if k in field_names}
 
 
+def answer_boundary(ids, observations, tokenizer, thinking, delimiter):
+    """Map the first visible answer to the chunk that delivered it."""
+    if thinking and delimiter not in ids:
+        return len(ids), False, None, 0
+    start = ids.index(delimiter) + 1 if thinking else 0
+    visible = [i for i in range(start, len(ids)) if ids[i] not in tokenizer.all_special_ids]
+    for i in visible:
+        if tokenizer.decode(ids[i : i + 1], skip_special_tokens=True).strip():
+            stamp = next(t for count, t in observations if count > i)
+            return start, True if thinking else None, stamp, len(visible)
+    return start, True if thinking else None, None, 0
+
+
 async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
     import vllm
     from transformers import AutoTokenizer
@@ -440,10 +469,15 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
     out_dir = Path(cfg.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    tokenizer = AutoTokenizer.from_pretrained(cfg.model)
+    tokenizer = AutoTokenizer.from_pretrained(cfg.model, revision=cfg.revision)
     think_end_id = tokenizer.convert_tokens_to_ids("</think>")
     if not isinstance(think_end_id, int) or think_end_id < 0:
-        think_end_id = None
+        raise ValueError("Missing thinking delimiter")
+    if (
+        tokenizer.encode("</think>", add_special_tokens=False) != [think_end_id]
+        or think_end_id == tokenizer.unk_token_id
+    ):
+        raise ValueError("Unexpected thinking delimiter encoding")
 
     # Calibration disables prefix caching so every prompt is fully prefilled.
     if cfg.workload_mode == "calibration":
@@ -471,7 +505,7 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
 
     monitor = GpuMonitor(interval_s=0.2)
     monitor.start()
-    t_start = time.perf_counter()
+    t_start = time.monotonic()
 
     records: list[RequestRecord] = []
 
@@ -492,7 +526,7 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
     async def handle_one(item: dict[str, Any]) -> None:
         delay = item["arrival_time_s"]
         if delay > 0 and cfg.workload_mode != "calibration":
-            await asyncio.sleep(delay)
+            await asyncio.sleep(max(0, t_start + delay - time.monotonic()))
 
         rendered = _render_prompt(item["prompt"], item["enable_thinking"])
         prompt_tok_len = len(tokenizer.encode(rendered, add_special_tokens=False))
@@ -503,11 +537,11 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
         )
         ttft_slo, ttfat_slo, tpot_slo, e2e_slo = _slo_for_class(item["workload_class"])
 
-        arr = time.perf_counter() - t_start
+        arr = time.monotonic() - t_start
         first_tok: float | None = None
         first_ans: float | None = None
-        saw_think_end_tok = not item["enable_thinking"]
-        think_end_idx: int | None = None
+        observations = []
+        finish = None
         tok_times: list[float] = []
         last_len = 0
         final_token_ids: list[int] = []
@@ -515,7 +549,7 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
 
         try:
             async for output in engine.generate(rendered, sp, request_id=item["request_id"]):
-                now = time.perf_counter() - t_start
+                now = time.monotonic() - t_start
                 out = output.outputs[0]
                 token_ids = list(out.token_ids)
                 cur_len = len(token_ids)
@@ -524,56 +558,44 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
                 if cur_len > last_len:
                     if first_tok is None:
                         first_tok = now
-                    tok_times.extend([now] * (cur_len - last_len))
+                    tok_times.append(now)
+                    observations.append((cur_len, now))
                     last_len = cur_len
-                if not saw_think_end_tok and think_end_id is not None and think_end_id in token_ids:
-                    saw_think_end_tok = True
-                    think_end_idx = token_ids.index(think_end_id)
-                    if cur_len > think_end_idx + 1:
-                        first_ans = now
-                elif saw_think_end_tok and item["enable_thinking"] and first_ans is None and think_end_idx is not None and cur_len > think_end_idx + 1:
-                    first_ans = now
+                finish = out.finish_reason
 
-            comp = time.perf_counter() - t_start
-            completed_thinking: bool | None = None
-            reasoning_toks = 0
-            if item["enable_thinking"]:
-                if think_end_id is not None and think_end_id in final_token_ids:
-                    idx_end = final_token_ids.index(think_end_id)
-                    reasoning_toks = idx_end + 1
-                    completed_thinking = True
-                    if first_ans is None:
-                        first_ans = comp
-                else:
-                    reasoning_toks = len(final_token_ids)
-                    completed_thinking = False
-                    first_ans = None
-            else:
-                first_ans = first_tok
-
+            comp = time.monotonic() - t_start
+            reasoning_toks, completed_thinking, first_ans, answer_tokens = answer_boundary(
+                final_token_ids, observations, tokenizer, item["enable_thinking"], think_end_id
+            )
             records.append(
                 RequestRecord(
                     request_id=item["request_id"],
                     workload_class=item["workload_class"],
-                    arrival_time_s=arr,
+                    arrival_time_s=arr if cfg.workload_mode == "calibration" else delay,
                     prompt_tokens=prompt_tok_len,
                     cached_prefix_tokens=0,
                     output_tokens=last_len,
                     reasoning_tokens=reasoning_toks,
-                    first_scheduled_time_s=first_tok,
+                    first_scheduled_time_s=None,
                     first_token_time_s=first_tok,
                     first_answer_token_time_s=first_ans,
                     completion_time_s=comp,
-                    token_timestamps_s=tok_times,
+                    token_timestamps_s=tok_times if last_len == len(tok_times) else [],
                     ttft_slo_s=ttft_slo,
                     ttfat_slo_s=ttfat_slo,
                     tpot_slo_s=tpot_slo,
                     e2e_slo_s=e2e_slo,
-                    status="completed",
+                    status="completed" if finish in ("length", "stop") else "failed",
                     is_simulated=False,
                     policy_name=cfg.policy_label,
                     metadata={
                         "enable_thinking": item["enable_thinking"],
+                        "submitted_s": arr,
+                        "finish_reason": finish,
+                        "truncated": finish == "length",
+                        "answer_tokens": answer_tokens,
+                        "stream_chunks": observations,
+                        "output_ids": final_token_ids,
                         "completed_thinking": completed_thinking,
                         "prefix_group_id": item.get("prefix_group_id"),
                         "regime_phase": item.get("regime_phase"),
@@ -588,21 +610,22 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
                 RequestRecord(
                     request_id=item["request_id"],
                     workload_class=item["workload_class"],
-                    arrival_time_s=arr,
+                    arrival_time_s=arr if cfg.workload_mode == "calibration" else delay,
                     prompt_tokens=prompt_tok_len,
                     cached_prefix_tokens=0,
                     output_tokens=last_len,
                     reasoning_tokens=0,
-                    first_scheduled_time_s=first_tok,
+                    first_scheduled_time_s=None,
                     first_token_time_s=first_tok,
                     first_answer_token_time_s=first_ans,
-                    completion_time_s=time.perf_counter() - t_start,
+                    completion_time_s=time.monotonic() - t_start,
                     ttft_slo_s=ttft_slo,
                     ttfat_slo_s=ttfat_slo,
                     tpot_slo_s=tpot_slo,
                     e2e_slo_s=e2e_slo,
                     status="failed",
                     error=str(exc),
+                    metadata={"submitted_s": arr, "enable_thinking": item["enable_thinking"]},
                     is_simulated=False,
                     policy_name=cfg.policy_label,
                 )
@@ -614,13 +637,27 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
     else:
         await asyncio.gather(*(handle_one(p) for p in prompts))
 
-    makespan = time.perf_counter() - t_start
+    makespan = time.monotonic() - t_start
     monitor.stop()
 
     # Merge optional scheduler trace data (preemptions, recompute, KV occupancy)
     trace_info = _ingest_trace(cfg.trace_path)
     if trace_info["has_trace"]:
         for r in records:
+            # Linux processes on this host share CLOCK_MONOTONIC.
+            for event, key in (("enqueue", "engine_admitted_s"), ("admit", "first_schedule_s")):
+                stamp = trace_info["lifecycle"][event].get(r.request_id)
+                if stamp is not None:
+                    offset = stamp - t_start
+                    if (
+                        r.metadata["submitted_s"]
+                        <= offset
+                        <= (r.first_token_time_s or r.completion_time_s)
+                    ):
+                        r.metadata[key] = offset
+                    else:
+                        r.metadata["clock_mismatch"] = True
+            r.first_scheduled_time_s = r.metadata.get("first_schedule_s")
             r.num_preemptions = trace_info["per_request_preemptions"].get(r.request_id, 0)
             r.recomputed_tokens = trace_info["per_request_recomputed"].get(r.request_id, 0)
             r.cached_prefix_tokens = trace_info["per_request_cached"].get(r.request_id, 0)
@@ -638,6 +675,7 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
         scheduler_overhead_ms=trace_info["scheduler_overhead_ms"],
     )
     payload = {
+        "monotonic_origin_s": t_start,
         "vllm_version": getattr(vllm, "__version__", "unknown"),
         "think_end_token_id": think_end_id,
         "engine_args_passed": engine_kwargs,
@@ -651,7 +689,9 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
         "metrics": summary.to_dict(),
     }
     (out_dir / "summary.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    (out_dir / "gpu_samples.json").write_text(json.dumps(monitor.to_dicts(), indent=2), encoding="utf-8")
+    (out_dir / "gpu_samples.json").write_text(
+        json.dumps(monitor.to_dicts(), indent=2), encoding="utf-8"
+    )
     return payload
 
 

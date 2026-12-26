@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
@@ -56,9 +57,7 @@ class RequestSpec:
         if self.prompt_tokens <= 0:
             raise ValueError(f"prompt_tokens must be > 0, got {self.prompt_tokens}")
         if self.target_output_tokens <= 0:
-            raise ValueError(
-                f"target_output_tokens must be > 0, got {self.target_output_tokens}"
-            )
+            raise ValueError(f"target_output_tokens must be > 0, got {self.target_output_tokens}")
         if self.reasoning_tokens < 0 or self.reasoning_tokens > self.target_output_tokens:
             raise ValueError(
                 f"reasoning_tokens ({self.reasoning_tokens}) must be in [0, {self.target_output_tokens}]"
@@ -144,31 +143,49 @@ class RequestRecord:
     def queue_wait_s(self) -> float | None:
         if self.first_scheduled_time_s is None:
             return None
-        return max(0.0, self.first_scheduled_time_s - self.arrival_time_s)
+        delta = self.first_scheduled_time_s - self.arrival_time_s
+        return delta if math.isfinite(delta) and delta >= 0 else None
 
     @property
     def ttft_s(self) -> float | None:
         if self.first_token_time_s is None:
             return None
-        return max(0.0, self.first_token_time_s - self.arrival_time_s)
+        delta = self.first_token_time_s - self.arrival_time_s
+        return delta if math.isfinite(delta) and delta >= 0 else None
 
     @property
     def ttfat_s(self) -> float | None:
-        if self.first_answer_token_time_s is None:
+        if (
+            self.metadata.get("completed_thinking") is False
+            or self.first_answer_token_time_s is None
+            or self.first_token_time_s is None
+            or self.first_answer_token_time_s < self.first_token_time_s
+            or (
+                self.completion_time_s is not None
+                and self.first_answer_token_time_s > self.completion_time_s
+            )
+        ):
             return None
-        return max(0.0, self.first_answer_token_time_s - self.arrival_time_s)
+        delta = self.first_answer_token_time_s - self.arrival_time_s
+        return delta if math.isfinite(delta) and delta >= 0 else None
 
     @property
     def e2e_latency_s(self) -> float | None:
         if self.completion_time_s is None:
             return None
-        return max(0.0, self.completion_time_s - self.arrival_time_s)
+        delta = self.completion_time_s - self.arrival_time_s
+        return delta if math.isfinite(delta) and delta >= 0 else None
 
     @property
     def tpot_s(self) -> float | None:
-        if self.output_tokens <= 1 or self.first_token_time_s is None or self.completion_time_s is None:
+        if (
+            self.output_tokens <= 1
+            or self.first_token_time_s is None
+            or self.completion_time_s is None
+        ):
             return None
-        return max(0.0, (self.completion_time_s - self.first_token_time_s) / (self.output_tokens - 1))
+        delta = self.completion_time_s - self.first_token_time_s
+        return delta / (self.output_tokens - 1) if math.isfinite(delta) and delta >= 0 else None
 
     @property
     def itls_s(self) -> list[float]:

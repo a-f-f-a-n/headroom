@@ -8,7 +8,6 @@ version = "0.1.0"
 description = "Research-driven LLM inference scheduling, simulation, and benchmarking under memory and latency constraints."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
 authors = [{ name = "Headroom Contributors" }]
 dependencies = [
     "numpy>=1.26,<3.0",
@@ -19,7 +18,7 @@ analysis = [
     "matplotlib>=3.8,<4.0",
 ]
 gpu = [
-    "vllm>=0.8.5",
+    "vllm==0.35.0",
     "torch>=2.5",
     "transformers>=4.51",
 ]
@@ -31,7 +30,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["headroom*"]
+include = ["headroom*", "benchmarks*", "scripts*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

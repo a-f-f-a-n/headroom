@@ -76,7 +76,9 @@ class HeadroomVLLMConfig:
             starvation_threshold_s=float(os.environ.get("HEADROOM_VLLM_STARVATION_S", "6.0")),
             starvation_slo_frac=float(os.environ.get("HEADROOM_VLLM_STARVATION_SLO_FRAC", "0.55")),
             v2_max_reserve_frac=float(os.environ.get("HEADROOM_VLLM_V2_MAX_RESERVE_FRAC", "0.14")),
-            v2_preempt_reserve_boost=float(os.environ.get("HEADROOM_VLLM_V2_PREEMPT_BOOST", "0.06")),
+            v2_preempt_reserve_boost=float(
+                os.environ.get("HEADROOM_VLLM_V2_PREEMPT_BOOST", "0.06")
+            ),
             reasoning_demotion_tokens=int(os.environ.get("HEADROOM_VLLM_REASONING_CAP", "512")),
             est_prefill_tok_s=float(os.environ.get("HEADROOM_VLLM_EST_PREFILL_TOK_S", "4000.0")),
             est_decode_tok_s=float(os.environ.get("HEADROOM_VLLM_EST_DECODE_TOK_S", "100.0")),
@@ -130,9 +132,8 @@ class OnlineEngineTelemetry:
         if num_decode_reqs > 0 and num_prefill_tokens == 0:
             inst_decode = max(5.0, min(250.0, 1.0 / dt_s))
             self.ewma_decode_tok_s = (
-                (1.0 - self.decode_alpha) * self.ewma_decode_tok_s
-                + self.decode_alpha * inst_decode
-            )
+                1.0 - self.decode_alpha
+            ) * self.ewma_decode_tok_s + self.decode_alpha * inst_decode
         elif num_prefill_tokens >= 64:
             # Prefill-dominated or mixed step: update prefill speed estimate conservatively.
             est_decode_overhead = 0.0
@@ -141,9 +142,8 @@ class OnlineEngineTelemetry:
             eff_prefill_dt = max(1e-4, dt_s - est_decode_overhead)
             inst_prefill = max(500.0, min(25000.0, num_prefill_tokens / eff_prefill_dt))
             self.ewma_prefill_tok_s = (
-                (1.0 - self.prefill_alpha) * self.ewma_prefill_tok_s
-                + self.prefill_alpha * inst_prefill
-            )
+                1.0 - self.prefill_alpha
+            ) * self.ewma_prefill_tok_s + self.prefill_alpha * inst_prefill
 
     def observe_completion(self, request_id: str, output_tokens: int) -> None:
         """Update per-class output-length EWMA after a request completes."""
@@ -152,8 +152,8 @@ class OnlineEngineTelemetry:
         wclass, _ = infer_class_and_slo(request_id)
         prev = self.class_output_ewma.get(wclass, float(output_tokens))
         self.class_output_ewma[wclass] = (
-            (1.0 - self.output_alpha) * prev + self.output_alpha * float(output_tokens)
-        )
+            1.0 - self.output_alpha
+        ) * prev + self.output_alpha * float(output_tokens)
 
     def estimate_remaining_output(self, request_id: str, generated_tokens: int) -> float:
         wclass, _ = infer_class_and_slo(request_id)
@@ -314,8 +314,14 @@ def _latency_budget_s(
     else:
         uncached = max(0, prompt_tokens - cached_tokens)
     use_live = cfg.policy == "headroom_adaptive_v2" and telemetry is not None
-    prefill_rate = telemetry.ewma_prefill_tok_s if use_live and telemetry is not None else cfg.est_prefill_tok_s
-    decode_rate = telemetry.ewma_decode_tok_s if use_live and telemetry is not None else cfg.est_decode_tok_s
+    prefill_rate = (
+        telemetry.ewma_prefill_tok_s
+        if use_live and telemetry is not None
+        else cfg.est_prefill_tok_s
+    )
+    decode_rate = (
+        telemetry.ewma_decode_tok_s if use_live and telemetry is not None else cfg.est_decode_tok_s
+    )
     est_out = _est_output_tokens(
         wclass,
         generated_tokens,
@@ -323,8 +329,7 @@ def _latency_budget_s(
         request_id=request_id,
     )
     est_rem = (
-        uncached / max(1.0, prefill_rate)
-        + est_out / max(1.0, decode_rate)
+        uncached / max(1.0, prefill_rate) + est_out / max(1.0, decode_rate)
     ) * cfg.uncertainty_margin
     return e2e_slo_s - elapsed - est_rem
 
@@ -477,7 +482,7 @@ def victim_eviction_score(
     preempts = int(info.get("num_preemptions", 0))
     prompt_toks = int(info.get("prompt_tokens", 1))
     n_comp = int(info.get("num_computed_tokens", 0))
-    progress_penalty = (1.0 + 0.015 * (prompt_toks + gen)) * (2.5 ** preempts)
+    progress_penalty = (1.0 + 0.015 * (prompt_toks + gen)) * (2.5**preempts)
     phase_protect = 1.6 if (in_rea and gen < cfg.reasoning_demotion_tokens) else 1.0
     budget = _latency_budget_s(
         rid,
@@ -528,7 +533,10 @@ class _JsonlTraceLogger:
     def log(self, event: str, **fields: Any) -> None:
         if self._fh is None:
             return
-        self._fh.write(json.dumps({"event": event, **fields}, default=str) + "\n")
+        self._fh.write(
+            json.dumps({"event": event, "monotonic_s": time.monotonic(), **fields}, default=str)
+            + "\n"
+        )
         self._fh.flush()
 
     def close(self) -> None:
@@ -581,7 +589,9 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             )
 
         def _hr_kv_state(self) -> tuple[float, int, int]:
-            total = self._hr_total_blocks or int(getattr(self.cache_config, "num_gpu_blocks", 0) or 0)
+            total = self._hr_total_blocks or int(
+                getattr(self.cache_config, "num_gpu_blocks", 0) or 0
+            )
             try:
                 usage = float(self.kv_cache_manager.usage)
             except Exception:
@@ -651,6 +661,11 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                 "in_reasoning": self._hr_in_reasoning(req),
             }
 
+        def add_request(self, request: Any, *args: Any, **kwargs: Any) -> Any:
+            result = super().add_request(request, *args, **kwargs)
+            self._hr_trace.log("enqueue", request_id=str(request.request_id))
+            return result
+
         def _preempt_request(
             self, request: Any, timestamp: float, drop_stale_output: bool = False
         ) -> None:
@@ -707,7 +722,11 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     scored = []
                     for r in items:
                         info = self._hr_req_info(r)
-                        if self._hr_prefix_caching_enabled and info["request_id"] and info["num_computed_tokens"] == 0:
+                        if (
+                            self._hr_prefix_caching_enabled
+                            and info["request_id"]
+                            and info["num_computed_tokens"] == 0
+                        ):
                             pre_cached_map[info["request_id"]] = info["cached_tokens"]
                         key = score_waiting_request(
                             request_id=info["request_id"],
