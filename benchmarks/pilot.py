@@ -63,6 +63,7 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--rate", type=float, default=1.5)
     parser.add_argument("--requests", type=int, default=12)
+    parser.add_argument("--context", type=int, default=8192)
     parser.add_argument("--seqs", type=int, default=32)
     parser.add_argument("--interactive", type=int, default=96)
     parser.add_argument("--reasoning", type=int, default=3072)
@@ -104,7 +105,7 @@ def main():
         model=model,
         revision=a.revision,
         dtype="float16",
-        max_model_len=8192,
+        max_model_len=a.context,
         max_tokens_reasoning=a.reasoning,
         max_tokens_interactive=a.interactive,
         max_num_seqs=a.seqs,

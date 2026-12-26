@@ -28,6 +28,8 @@ def plan(name):
         "elastic_reserve",
     ]
     graded = dict(workload="graded", requests=64, kv_mib=960, interactive=256)
+    if name == "followup":
+        return plan("length") | plan("overhead")
     if name == "primary":
         return plan("rates") | plan("heldout") | plan("screen")
     if name == "generalization":
@@ -36,6 +38,11 @@ def plan(name):
         group("serial", ["fcfs", "fcfs"], seqs=1)
         group("expanded", pair, interactive=256, reasoning=6144)
         group("fixed", pair, interactive=96, reasoning=1536, fixed=True)
+    elif name == "length":
+        group("longer", pair, context=16384, interactive=256, reasoning=12288)
+    elif name == "overhead":
+        for seed in range(51, 56):
+            group(f"forced{seed}", pair, seed=seed, interactive=96, reasoning=1536, fixed=True)
     elif name == "invariance":
         group("default", stock * 2)
         group("invariant", stock * 2, invariant=True)
@@ -125,6 +132,7 @@ def verify_campaign(path, jobs, commit):
                 "rate": "arrival_rate_rps",
                 "requests": "num_prompts",
                 "seqs": "max_num_seqs",
+                "context": "max_model_len",
                 "interactive": "max_tokens_interactive",
                 "reasoning": "max_tokens_reasoning",
                 "fixed": "fixed_output_length",

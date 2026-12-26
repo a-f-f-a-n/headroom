@@ -61,3 +61,20 @@ def test_paired_seeds():
     assert contrasts(rows)["goodput"]["ci95"] == [1.0, 1.0]
     rows.popitem()
     assert contrasts(rows) == {}
+
+
+def test_real_controls_verified():
+    import json
+    from pathlib import Path
+
+    import pytest
+
+    from benchmarks.campaign import verify_campaign
+
+    root = Path(__file__).resolve().parents[1] / "results/gpu_controls"
+    commit = json.loads((root / "usage.json").read_text())["commit"]
+    jobs = plan("controls")
+    verify_campaign(root / "artifacts.zip", jobs, commit)
+    jobs["serial-0"]["seqs"] = 2
+    with pytest.raises(ValueError, match="settings"):
+        verify_campaign(root / "artifacts.zip", jobs, commit)

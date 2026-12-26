@@ -31,3 +31,7 @@ Serial execution also matched all termination reasons. In [M25](t4_pilot.md) sto
 With 256 interactive and 6144 reasoning tokens, stock completed 11 answers and passed eight combined deadlines. Instrumented FCFS completed ten and passed seven. All three length stops came from the same underlying KV reserve question repeated with two ID prefixes. None of these three streams reached a visible answer. Censoring fell from 5/12 per run to 3/24 pooled, still above the exploratory target. These are paired reruns of one small prompt mix.
 
 Forced lengths produced 9792 output tokens per process. The 0.4708 s increase (1.18%) is descriptive and includes run variation. A single pair cannot separate instrumentation cost from run order or timing noise. Forced continuations include tokens after natural termination and are excluded from answer and quality comparisons.
+
+## Additional calibration after M30
+
+Because 6144 reasoning tokens still censored three generations, allow 12288 with 16384 context on the same mixed prompts. Keep interactive generation at 256. Estimate fixed-work overhead on new seeds 51–55 at the original forced limits. Randomize the order within each seed and bootstrap the five paired relative makespan changes. [Additional context checks](../experiments/extra_preflight.json) use `python -m benchmarks.campaign_preflight --extra`.
