@@ -127,9 +127,17 @@ os.environ['HEADROOM_ARCHIVE_COMMIT']='{commit}'
 """
 
 
-INSTALL = """
-subprocess.run([sys.executable, '-m', 'pip', 'install', '-q',
-                'vllm==0.35.0', 'transformers==5.16.1'], check=True)
+INSTALL = r"""
+import re
+print('Python', sys.version_info[:3], 'free MiB', shutil.disk_usage('.').free // 2**20)
+result = subprocess.run([sys.executable, '-m', 'pip', '--isolated', 'install',
+                         '--no-cache-dir', '-q', 'vllm==0.35.0', 'transformers==5.16.1'],
+                        capture_output=True, text=True)
+if result.returncode:
+    for line in result.stderr.splitlines()[-30:]:
+        if line.startswith('ERROR:') and not re.search('token|secret|auth|password', line, re.I):
+            print(re.sub(r'https?://\S+', '[url]', line)[:400])
+    result.check_returncode()
 """
 
 
