@@ -86,3 +86,11 @@ At 6 RPS over seeds 201–205, stock passed 386/480 requests (80.4%) and adaptiv
 The replay makespan error dropped to 6.41% here, while P95 first-token mean absolute error remained 1.267 s. At lower load, arrival times dominate elapsed duration. This is weak evidence of timing fidelity. A controlled follow-up should vary prefill token budget and isolate stalls between streamed chunks. No preemptions were observed for adaptive v2 in these five lower-rate runs.
 
 Run `python -m benchmarks.plot_campaign` after installing the analysis extra to regenerate the figure.
+
+## M37 • Larger context and replicated overhead
+
+[Archive](../results/gpu_followup/artifacts.zip) · [Trial metrics](../results/gpu_followup/report.json) · [Usage](../results/gpu_followup/usage.json)
+
+Increasing the reasoning limit to 12288 and context to 16384 did not reach the target. Both policies completed 10/12 answers. The same reserve question at IDs 7 and 8 again consumed its entire allowance without a visible answer in both runs. Stock took 547.25 seconds and instrumented FCFS took 544.69 seconds. Six generations differed. This outcome argues against raising the global cap again based on the duplicated question.
+
+Across five independent fixed-work seeds the mean relative makespan change for instrumented vs stock was −0.15% (paired bootstrap 95% interval −0.97% to +0.64%, two-sided sign-flip p = 0.75). Three pairs ran instrumented first and two stock first. Every pair matched per-request token counts. The sequences themselves differed on 22 of 60 requests. The experiment detects no consistent overhead on this workload. It does not show a speedup or establish zero overhead in other conditions.

@@ -1,0 +1,114 @@
+{
+  "session": "headroom-fa383210172d",
+  "commit": "fb9a9a3308002c9e5b6e32c63c752a1130e0d3d5",
+  "gpu": "T4",
+  "before": 395.54,
+  "prior_spend": 2.3,
+  "stage": "complete",
+  "campaign": "followup",
+  "jobs": {
+    "longer-0": {
+      "policy": "fcfs_instrumented",
+      "seed": 42,
+      "context": 16384,
+      "interactive": 256,
+      "reasoning": 12288
+    },
+    "longer-1": {
+      "policy": "fcfs",
+      "seed": 42,
+      "context": 16384,
+      "interactive": 256,
+      "reasoning": 12288
+    },
+    "forced51-0": {
+      "policy": "fcfs_instrumented",
+      "seed": 51,
+      "interactive": 96,
+      "reasoning": 1536,
+      "fixed": true
+    },
+    "forced51-1": {
+      "policy": "fcfs",
+      "seed": 51,
+      "interactive": 96,
+      "reasoning": 1536,
+      "fixed": true
+    },
+    "forced52-0": {
+      "policy": "fcfs_instrumented",
+      "seed": 52,
+      "interactive": 96,
+      "reasoning": 1536,
+      "fixed": true
+    },
+    "forced52-1": {
+      "policy": "fcfs",
+      "seed": 52,
+      "interactive": 96,
+      "reasoning": 1536,
+      "fixed": true
+    },
+    "forced53-0": {
+      "policy": "fcfs",
+      "seed": 53,
+      "interactive": 96,
+      "reasoning": 1536,
+      "fixed": true
+    },
+    "forced53-1": {
+      "policy": "fcfs_instrumented",
+      "seed": 53,
+      "interactive": 96,
+      "reasoning": 1536,
+      "fixed": true
+    },
+    "forced54-0": {
+      "policy": "fcfs",
+      "seed": 54,
+      "interactive": 96,
+      "reasoning": 1536,
+      "fixed": true
+    },
+    "forced54-1": {
+      "policy": "fcfs_instrumented",
+      "seed": 54,
+      "interactive": 96,
+      "reasoning": 1536,
+      "fixed": true
+    },
+    "forced55-0": {
+      "policy": "fcfs",
+      "seed": 55,
+      "interactive": 96,
+      "reasoning": 1536,
+      "fixed": true
+    },
+    "forced55-1": {
+      "policy": "fcfs_instrumented",
+      "seed": 55,
+      "interactive": 96,
+      "reasoning": 1536,
+      "fixed": true
+    }
+  },
+  "hourly_rate": 1.32,
+  "time_limit_s": 3600,
+  "finished": [
+    "longer-0",
+    "longer-1",
+    "forced51-0",
+    "forced51-1",
+    "forced52-0",
+    "forced52-1",
+    "forced53-0",
+    "forced53-1",
+    "forced54-0",
+    "forced54-1",
+    "forced55-0",
+    "forced55-1"
+  ],
+  "sha256": "eb99b02527f4dbd0467c57a04fc20e3ec843721f4352f0a13097260b9ed11fcf",
+  "stop_requested": true,
+  "after": 394.55
+}
