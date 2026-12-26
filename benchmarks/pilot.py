@@ -8,6 +8,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from benchmarks.tokenizer_check import validate
 from headroom.engine.vllm_runner import (
     WORKLOAD_MODES,
     VLLMRunConfig,
@@ -62,12 +63,13 @@ def main():
     parser.add_argument("--requests", type=int, default=12)
     parser.add_argument("--kv-mib", type=int)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument(
-        "--revision", required=True, help="Immutable HF commit for both model and tokenizer"
-    )
+    parser.add_argument("--revision", help="Override the pinned HF commit for model and tokenizer")
     a = parser.parse_args()
     import re
 
+    model = "Qwen/Qwen3-" + a.model
+    if a.revision is None:
+        a.revision = json.loads(Path("configs/qwen3_revisions.json").read_text())[model]
     if not re.fullmatch("[0-9a-f]{40}", a.revision):
         parser.error("Use a full model SHA")
     import vllm
@@ -75,11 +77,8 @@ def main():
 
     if vllm.__version__ != "0.35.0":
         raise RuntimeError("Expected vllm 0.35.0")
-    model = "Qwen/Qwen3-" + a.model
     tokenizer = AutoTokenizer.from_pretrained(model, revision=a.revision)
-    ids = tokenizer.encode("</think>", add_special_tokens=False)
-    if len(ids) != 1 or tokenizer.decode(ids) != "</think>":
-        raise ValueError("Invalid Qwen thinking delimiter")
+    delimiter = validate(tokenizer)
     a.output.mkdir(parents=True, exist_ok=False)
     trace = None
     scheduler = None
@@ -89,7 +88,7 @@ def main():
         os.environ.update(
             HEADROOM_VLLM_POLICY=a.policy,
             HEADROOM_VLLM_TRACE_PATH=trace,
-            HEADROOM_VLLM_THINK_END_TOKEN_ID=str(ids[0]),
+            HEADROOM_VLLM_THINK_END_TOKEN_ID=str(delimiter),
             HEADROOM_VLLM_TRACE_INTERVAL="1",
         )
     cfg = VLLMRunConfig(

@@ -12,14 +12,14 @@ Use a clean Git checkout and Python 3.12 on a T4 or L4. Check live `colab usage`
 
 ```bash
 python -m pip install -e '.[gpu]'
-REV=$(python -c 'from huggingface_hub import model_info; print(model_info("Qwen/Qwen3-0.6B").sha)')
+python -m benchmarks.tokenizer_check
 for p in fcfs fcfs_instrumented nested_wait pascal_phase headroom_adaptive_v2; do
-  python -m benchmarks.pilot --revision "$REV" --policy "$p" --output "results/tmp/pilot/$p" || break
+  python -m benchmarks.pilot --policy "$p" --output "results/tmp/pilot/$p" || break
 done
 python -c 'from pathlib import Path; from benchmarks.pilot import compare; d=Path("results/tmp/pilot"); print(compare(d/"fcfs",d/"fcfs_instrumented"))'
 ```
 
-Record the resolved revision and reuse it for every replicate. Require matching full token IDs, termination and lengths. Investigate any divergence before attributing gains. Inspect chunk grouping, actual decoded reasoning boundaries and termination. If completions are rare increase context and generation budgets together. Compare stock with instrumented FCFS to bound instrumentation cost. Rotate order by seed, use fresh processes, four warmups, fixed precision and batch settings. Test natural pressure first, then matched --kv-mib limits. Repeat only affordable key comparisons across five seeds. Resolve new revisions for --model 1.7B and 4B. Use --workload regime_shift, shared_prefix, bursty, diverse_memory_constrained and natural_4b_pressure. Compare vLLM priority only with meaningful priority labels. Separate cross-engine results. For profiling use nsys profile --trace=cuda,nvtx,osrt around a separate short pilot, compare sampled GPU activity with request gaps and capture PyTorch operator traces where supported. Exclude profiled runs from rankings.
+The pilot reads configs/qwen3_revisions.json and records the revision. Reuse it for every replicate. Require matching full token IDs, termination and lengths. Investigate any divergence before attributing gains. Inspect chunk grouping, actual decoded reasoning boundaries and termination. If completions are rare increase context and generation budgets together. Compare stock with instrumented FCFS to bound instrumentation cost. Rotate order by seed, use fresh processes, four warmups, fixed precision and batch settings. Test natural pressure first, then matched --kv-mib limits. Repeat only affordable key comparisons across five seeds. Use the corresponding pinned revisions for --model 1.7B and 4B. Use --workload regime_shift, shared_prefix, bursty, diverse_memory_constrained and natural_4b_pressure. Compare vLLM priority only with meaningful priority labels. Separate cross-engine results. For profiling use nsys profile --trace=cuda,nvtx,osrt around a separate short pilot, compare sampled GPU activity with request gaps and capture PyTorch operator traces where supported. Exclude profiled runs from rankings.
 
 ## M15 results
 
@@ -32,3 +32,9 @@ See [means and paired intervals](../experiments/limits.csv). At each rate the in
 ![Measured curves and nondominated goodput vs latency points](load.png)
 
 For additional baselines, [SGLang's scheduling source](https://github.com/sgl-project/sglang/blob/v0.4.6.post5/python/sglang/srt/managers/schedule_policy.py) implements longest prefix match and DFS weighting. Both require prefix information absent here. Prioritize these for shared-prefix GPU trials. This replay uses local adaptations only. The prior literature survey remains historical. Live arXiv verification returned HTTP 403.
+
+## M18 • Tokenizer preflight
+
+[Snapshot pins](../configs/qwen3_revisions.json) refer to the public Qwen model repositories on Hugging Face. [CPU checks](../experiments/qwen_preflight.json) used Transformers 5.16.1 with the pinned tokenizer.json, tokenizer_config.json and config.json files. To repeat without downloading weights, use a separate environment with transformers==5.16.1 and Jinja2 and run `python -m benchmarks.tokenizer_check` from the checkout. Each of the three tokenizers recognized 151668 as the closing delimiter and respected thinking mode. The boundary test used constructed partial, whitespace-only and answered continuations. It cannot establish that a generated answer is correct. The 288 template checks reuse 12 prompts per mode across eight modes and three sizes. The largest combined length including generation allowance was 3,154 tokens.
+
+After paired stock and instrumented FCFS passes, compare `--policy headroom_adaptive_v2` and `--policy elastic_reserve` with identical settings. The experimental vLLM hook halves the integer reserve below 0.1 preemption pressure and records reserve_blocks at each sampled step. CPU tests compare this specific rule with the simulator. Full engine parity and speed remain unmeasured.

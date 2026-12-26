@@ -1,0 +1,143 @@
+{
+  "Qwen/Qwen3-0.6B": {
+    "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "transformers": "5.16.1",
+    "delimiter": 151668,
+    "modes": {
+      "heterogeneous": {
+        "count": 12,
+        "thinking": 6,
+        "max_context": 3135
+      },
+      "memory_constrained": {
+        "count": 12,
+        "thinking": 4,
+        "max_context": 3154
+      },
+      "bursty": {
+        "count": 12,
+        "thinking": 6,
+        "max_context": 3135
+      },
+      "shared_prefix": {
+        "count": 12,
+        "thinking": 0,
+        "max_context": 662
+      },
+      "low_load": {
+        "count": 12,
+        "thinking": 6,
+        "max_context": 3135
+      },
+      "diverse_memory_constrained": {
+        "count": 12,
+        "thinking": 1,
+        "max_context": 3137
+      },
+      "regime_shift": {
+        "count": 12,
+        "thinking": 3,
+        "max_context": 3143
+      },
+      "natural_4b_pressure": {
+        "count": 12,
+        "thinking": 2,
+        "max_context": 3138
+      }
+    }
+  },
+  "Qwen/Qwen3-1.7B": {
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "transformers": "5.16.1",
+    "delimiter": 151668,
+    "modes": {
+      "heterogeneous": {
+        "count": 12,
+        "thinking": 6,
+        "max_context": 3135
+      },
+      "memory_constrained": {
+        "count": 12,
+        "thinking": 4,
+        "max_context": 3154
+      },
+      "bursty": {
+        "count": 12,
+        "thinking": 6,
+        "max_context": 3135
+      },
+      "shared_prefix": {
+        "count": 12,
+        "thinking": 0,
+        "max_context": 662
+      },
+      "low_load": {
+        "count": 12,
+        "thinking": 6,
+        "max_context": 3135
+      },
+      "diverse_memory_constrained": {
+        "count": 12,
+        "thinking": 1,
+        "max_context": 3137
+      },
+      "regime_shift": {
+        "count": 12,
+        "thinking": 3,
+        "max_context": 3143
+      },
+      "natural_4b_pressure": {
+        "count": 12,
+        "thinking": 2,
+        "max_context": 3138
+      }
+    }
+  },
+  "Qwen/Qwen3-4B": {
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "transformers": "5.16.1",
+    "delimiter": 151668,
+    "modes": {
+      "heterogeneous": {
+        "count": 12,
+        "thinking": 6,
+        "max_context": 3135
+      },
+      "memory_constrained": {
+        "count": 12,
+        "thinking": 4,
+        "max_context": 3154
+      },
+      "bursty": {
+        "count": 12,
+        "thinking": 6,
+        "max_context": 3135
+      },
+      "shared_prefix": {
+        "count": 12,
+        "thinking": 0,
+        "max_context": 662
+      },
+      "low_load": {
+        "count": 12,
+        "thinking": 6,
+        "max_context": 3135
+      },
+      "diverse_memory_constrained": {
+        "count": 12,
+        "thinking": 1,
+        "max_context": 3137
+      },
+      "regime_shift": {
+        "count": 12,
+        "thinking": 3,
+        "max_context": 3143
+      },
+      "natural_4b_pressure": {
+        "count": 12,
+        "thinking": 2,
+        "max_context": 3138
+      }
+    }
+  }
+}

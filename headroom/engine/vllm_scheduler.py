@@ -30,12 +30,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+V2_POLICIES = ("headroom_adaptive_v2", "elastic_reserve")
+
 SUPPORTED_VLLM_POLICIES = (
     "fcfs_instrumented",
     "nested_wait",
     "pascal_phase",
     "headroom_adaptive",
-    "headroom_adaptive_v2",
+    *V2_POLICIES,
 )
 
 
@@ -211,7 +213,7 @@ def dynamic_reserve_blocks(
     if total_blocks <= 0 or cfg.policy not in (
         "nested_wait",
         "headroom_adaptive",
-        "headroom_adaptive_v2",
+        *V2_POLICIES,
     ):
         return 0
     if cfg.policy == "nested_wait":
@@ -223,7 +225,7 @@ def dynamic_reserve_blocks(
             frac = 0.0
         return int(total_blocks * frac)
 
-    if cfg.policy == "headroom_adaptive_v2":
+    if cfg.policy in V2_POLICIES:
         # Milder base reserve preserves batching headroom; boost only when recent preemptions occur.
         if kv_usage < 0.50:
             base = 0.0
@@ -237,7 +239,10 @@ def dynamic_reserve_blocks(
         pressure = telemetry.preempt_pressure if telemetry is not None else 0.0
         boost = cfg.v2_preempt_reserve_boost * min(1.0, pressure / 2.0) if kv_usage >= 0.50 else 0.0
         frac = min(0.25, base + boost)
-        return int(total_blocks * frac)
+        blocks = int(total_blocks * frac)
+        if cfg.policy == "elastic_reserve" and pressure < 0.1:
+            return blocks // 2
+        return blocks
 
     # headroom_adaptive (v1): continuous ramp from 0.50 -> 0.78 -> 0.80, capped at max_reserve_frac above 0.80
     if kv_usage < 0.50:
@@ -288,7 +293,7 @@ def can_admit_request(
     if num_running <= 0 or cfg.policy not in (
         "nested_wait",
         "headroom_adaptive",
-        "headroom_adaptive_v2",
+        *V2_POLICIES,
     ):
         return True
     reserve = dynamic_reserve_blocks(total_blocks, kv_usage, cfg, telemetry=telemetry)
@@ -313,7 +318,7 @@ def _latency_budget_s(
         uncached = max(0, prompt_tokens - max(cached_tokens, num_computed_tokens))
     else:
         uncached = max(0, prompt_tokens - cached_tokens)
-    use_live = cfg.policy == "headroom_adaptive_v2" and telemetry is not None
+    use_live = cfg.policy in V2_POLICIES and telemetry is not None
     prefill_rate = (
         telemetry.ewma_prefill_tok_s
         if use_live and telemetry is not None
@@ -380,7 +385,7 @@ def score_waiting_request(
     age = max(0.0, now_s - arrival_time)
     wclass, e2e_slo_s = infer_class_and_slo(request_id)
 
-    if cfg.policy == "headroom_adaptive_v2":
+    if cfg.policy in V2_POLICIES:
         # SLO-proportional starvation prevents long_context (22s SLO) from jumping ahead at 6s.
         starve_limit = max(2.5, cfg.starvation_slo_frac * e2e_slo_s)
         if age >= starve_limit:
@@ -493,7 +498,7 @@ def victim_eviction_score(
         now_s,
         cfg,
         num_computed_tokens=n_comp,
-        telemetry=telemetry if cfg.policy == "headroom_adaptive_v2" else None,
+        telemetry=telemetry if cfg.policy in V2_POLICIES else None,
     )
     budget_bonus = 1.0
     if budget < -0.5:
@@ -889,6 +894,9 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     deferred_admission=defer_flag,
                     ewma_decode_tok_s=round(self._hr_telemetry.ewma_decode_tok_s, 2),
                     ewma_prefill_tok_s=round(self._hr_telemetry.ewma_prefill_tok_s, 1),
+                    reserve_blocks=dynamic_reserve_blocks(
+                        total_blocks, usage, self._hr_cfg, self._hr_telemetry
+                    ),
                     preempt_pressure=round(self._hr_telemetry.preempt_pressure, 3),
                     overhead_s=round(sched_overhead_s, 6),
                 )

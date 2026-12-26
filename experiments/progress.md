@@ -22,3 +22,7 @@
 - Fresh Python 3.12 install from the staged tree passed pip check, Ruff and 80 tests. The audit matched the saved CSV byte for byte. Demo generated 96 rows. The filter logic matched one ID across three policies and isolated 59 misses. Historical M6 directories loaded on separate clock axes. No visual browser review.
 - [Interview guide](../docs/interview.md) and [protocol](../docs/protocol.md) describe controls, raw schemas and remaining checks. No historical results modified. No push or remote CI run. Zero CU.
 - Hardware gates still open: authorized Colab usage, model access, template and termination checks, matched outputs, GPU profiling and instrumentation overhead. Then run paired pilots before extrapolating a compute budget. Independent natural prompt families and third-party benchmark validation remain open.
+
+## M18 • Model and scheduler preflight
+- Verified all three pinned Qwen3 tokenizers on CPU. Ran 288 input checks, plus answer boundary probes. Extended the GPU pilot with the experimental reserve rule and verified reserve/admission behavior on CPU. Ruff and 81 tests passed.
+- The first Colab login returned 397.40 CU and 0.00 CU/hour. It did not persist across processes. A subsequent usage query required authorization. No allocation or GPU measurements. Always recheck live balance.
