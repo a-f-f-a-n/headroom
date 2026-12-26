@@ -29,3 +29,9 @@
 
 ## M19 • Paired pilot automation
 - Staged a bounded stock vs instrumented FCFS pilot for the official Colab CLI. Local tests exercise budget rejection, paired output checks, upload failure, digest mismatch and named-session cleanup. Live balance must be available across CLI processes before starting the GPU run. No additional CU used.
+
+## M20 • Colab transfer failure and recovery
+
+- Attempt pair02 used commit `7e41b08` on a T4 at 1.32 CU/hour. Both immediate readings were 397.40 CU. Recheck for delayed billing before the next allocation. Colab acknowledged unassignment with HTTP 204.
+- The Contents API accepted the source upload (HTTP 201). The kernel raised FileNotFoundError for `pilot.zip` before installation. Neither policy ran. There are no measurement artifacts from this attempt.
+- The runner now locates the source by digest across the filesystem root, /content and kernel working directory. It writes results beside that source for download. Separate stages identify failures and preserve the original benchmark error when partial collection fails. Local tests cover different roots, a stale archive, failed setup, failed installation, missing partial results and scoped shutdown. Live validation is pending.

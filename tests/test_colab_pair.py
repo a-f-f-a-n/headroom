@@ -16,7 +16,7 @@ def test_budget():
             pair.budget(120, current, spent)
 
 
-@pytest.mark.parametrize("fail", [None, "upload", "digest", "compare"])
+@pytest.mark.parametrize("fail", [None, "upload", "source", "install", "fcfs", "digest", "compare"])
 def test_session_cleanup(tmp_path, monkeypatch, fail):
     calls = []
 
@@ -30,6 +30,15 @@ def test_session_cleanup(tmp_path, monkeypatch, fail):
             return "Current balance: 100.00 compute units\nUsage rate: 1.00/hr"
         if cmd == fail:
             raise RuntimeError(cmd)
+        if cmd == "exec":
+            code = kwargs["code"]
+            compile(code, "test_cell", "exec")
+            if fail == "source" and "extractall" in code:
+                raise RuntimeError("source")
+            if fail == "install" and code == pair.INSTALL:
+                raise RuntimeError("install")
+            if fail == "fcfs" and code in (pair.remote_policy("fcfs"), pair.ARCHIVE):
+                raise RuntimeError("benchmark" if code != pair.ARCHIVE else "archive")
         if cmd == "exec" and "DIGEST=" in kwargs["code"]:
             return "DIGEST=" + ("0" * 64 if fail == "digest" else digest)
         if cmd == "download":
@@ -73,11 +82,42 @@ def test_session_cleanup(tmp_path, monkeypatch, fail):
     monkeypatch.setattr(pair, "snapshot", stage)
     monkeypatch.setattr(pair, "cli", invoke)
     if fail:
-        with pytest.raises(RuntimeError):
+        with pytest.raises(RuntimeError, match="benchmark" if fail == "fcfs" else None):
             pair.run(tmp_path / "pilot", "T4", 0)
     else:
         pair.run(tmp_path / "pilot", "T4", 0)
+    ledger = json.loads((tmp_path / "pilot/usage.json").read_text())
+    assert ledger["stage"] == {None: "complete", "digest": "download", "compare": "verify"}.get(
+        fail, fail
+    )
+    assert ledger["stop_requested"]
+    if fail in ("source", "install"):
+        assert not any(cmd == "download" for cmd, _ in calls)
+    if fail == "fcfs":
+        assert ledger["partial_download_failed"]
     created = [args[1] for cmd, args in calls if cmd == "new"]
     stopped = [args[1] for cmd, args in calls if cmd == "stop"]
     assert len(created) == 1 and created == stopped
     assert calls[0][0] == "usage"
+
+
+def test_separate_contents_and_kernel_roots(tmp_path, monkeypatch):
+    kernel = tmp_path / "content"
+    kernel.mkdir()
+    monkeypatch.chdir(kernel)
+    source = tmp_path / "pilot.zip"
+    with zipfile.ZipFile(source, "w") as z:
+        z.writestr("README.md", "source")
+    Path("pilot.zip").write_bytes(b"unrelated upload")
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    monkeypatch.setenv("HEADROOM_ARCHIVE_COMMIT", "")
+    scope = {}
+    setup = pair.remote_setup(digest, "a" * 40).replace("'/pilot.zip'", repr(str(source)))
+    exec(setup, scope)
+    assert Path("pilot/README.md").read_text() == "source"
+    Path("pilot/runs").mkdir()
+    Path("pilot/runs/result").write_bytes(b"output")
+    exec(pair.ARCHIVE, scope)
+    with zipfile.ZipFile(tmp_path / "artifacts.zip") as z:
+        assert z.read("result") == b"output"
+    assert not Path("artifacts.zip").exists()

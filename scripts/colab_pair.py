@@ -95,6 +95,43 @@ def verify(path, digest):
                 raise RuntimeError(f"Output divergence on {len(mismatches)} requests")
 
 
+def remote_setup(digest, commit):
+    # Colab's Contents API can be rooted at / while the kernel starts in /content.
+    # Keep the archive beside the uploaded source so both CLI paths stay relative.
+    return f"""
+import os, sys, hashlib, subprocess, zipfile, shutil
+from pathlib import Path
+source = next((p for p in (Path('/pilot.zip'), Path('/content/pilot.zip'),
+              Path.cwd() / 'pilot.zip') if p.is_file() and
+              hashlib.sha256(p.read_bytes()).hexdigest() == '{digest}'), None)
+if source is None:
+    raise RuntimeError('Cannot locate verified upload')
+with zipfile.ZipFile(source) as z:
+    z.extractall('pilot')
+os.environ['HEADROOM_ARCHIVE_COMMIT']='{commit}'
+"""
+
+
+INSTALL = """
+subprocess.run([sys.executable, '-m', 'pip', 'install', '-q',
+                'vllm==0.35.0', 'transformers==5.16.1'], check=True)
+"""
+
+
+def remote_policy(policy):
+    return f"""
+subprocess.run([sys.executable, '-m', 'benchmarks.pilot', '--policy', {policy!r},
+                '--output', 'runs/' + {policy!r}], cwd='pilot', check=True)
+"""
+
+
+ARCHIVE = """
+archive = source.with_name('artifacts.zip')
+shutil.make_archive(str(archive.with_suffix('')), 'zip', 'pilot/runs')
+print('DIGEST=' + hashlib.sha256(archive.read_bytes()).hexdigest())
+"""
+
+
 def run(directory, gpu, spent):
     if not 0 <= spent < 25 or gpu not in ("T4", "L4"):
         raise ValueError("Invalid prior spend or GPU")
@@ -107,7 +144,9 @@ def run(directory, gpu, spent):
     name = "headroom-" + uuid.uuid4().hex[:12]
     print(f"Starting {name} at {before} CU", flush=True)
     session = ["-s", name]
-    log = dict(session=name, commit=commit, gpu=gpu, before=before, prior_spend=spent)
+    log = dict(
+        session=name, commit=commit, gpu=gpu, before=before, prior_spend=spent, stage="allocate"
+    )
     record = directory / "usage.json"
     record.write_text(json.dumps(log, indent=2))
     try:
@@ -121,43 +160,47 @@ def run(directory, gpu, spent):
         duration = budget(before, current, spent)
         log.update(hourly_rate=current[1], time_limit_s=duration)
         deadline = time.monotonic() + duration
+        log["stage"] = "upload"
         cli("upload", *session, str(source), "pilot.zip")
         digest = hashlib.sha256(source.read_bytes()).hexdigest()
-        remote = f"""
-import os,sys,hashlib,subprocess,zipfile,shutil
-from pathlib import Path
-assert hashlib.sha256(Path('pilot.zip').read_bytes()).hexdigest() == '{digest}'
-with zipfile.ZipFile('pilot.zip') as z:
-    z.extractall('pilot')
-os.environ['HEADROOM_ARCHIVE_COMMIT']='{commit}'
-try:
-    subprocess.run([sys.executable,'-m','pip','install','-q','vllm==0.35.0','transformers==5.16.1'],check=True)
-    for p in ('fcfs','fcfs_instrumented'):
-        subprocess.run([sys.executable,'-m','benchmarks.pilot','--policy',p,'--output','runs/'+p],cwd='pilot',check=True)
-finally:
-    if Path('pilot/runs').is_dir():
-        shutil.make_archive('artifacts','zip','pilot/runs')
-"""
-        try:
-            compile(remote, "pilot", "exec")
-            cli(
-                "exec",
-                *session,
-                "--timeout",
-                "0",
-                code=remote,
-                timeout=max(1, deadline - time.monotonic()),
-            )
-        finally:
-            code = "import hashlib,pathlib;print('DIGEST='+hashlib.sha256(pathlib.Path('artifacts.zip').read_bytes()).hexdigest())"
-            output = cli("exec", *session, code=code, timeout=30)
+        log["stage"] = "source"
+        remote = remote_setup(digest, commit)
+        cli("exec", *session, code=remote, timeout=60)
+        target = directory / "artifacts.zip"
+
+        def collect():
+            output = cli("exec", *session, code=ARCHIVE, timeout=30)
             match = re.search(r"DIGEST=([a-f0-9]{64})", output)
             if not match:
                 raise RuntimeError("Missing artifact digest")
-            target = directory / "artifacts.zip"
             cli("download", *session, "artifacts.zip", str(target), timeout=60)
-            verify(target, match[1])
+            if hashlib.sha256(target.read_bytes()).hexdigest() != match[1]:
+                raise RuntimeError("Download digest mismatch")
             log["sha256"] = match[1]
+
+        def execute(stage, code):
+            log["stage"] = stage
+            record.write_text(json.dumps(log, indent=2))
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("Pilot deadline reached")
+            cli("exec", *session, "--timeout", "0", code=code, timeout=remaining)
+
+        execute("install", INSTALL)
+        try:
+            for policy in ("fcfs", "fcfs_instrumented"):
+                execute(policy, remote_policy(policy))
+        except RuntimeError:
+            try:
+                collect()
+            except (RuntimeError, subprocess.TimeoutExpired):
+                log["partial_download_failed"] = True
+            raise
+        log["stage"] = "download"
+        collect()
+        log["stage"] = "verify"
+        verify(target, log["sha256"])
+        log["stage"] = "complete"
     finally:
         try:
             try:
