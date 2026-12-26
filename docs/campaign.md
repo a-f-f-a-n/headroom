@@ -132,3 +132,31 @@ After seeing the original prediction errors, we tested a single multiplier on th
 | 6 RPS | 6.41% | 0.89% | 1.267 s | 0.128 s |
 
 Duration errors are absolute percentage means and P95 errors are absolute means across ten trials per rate. Only the station trials contributed to parameter selection. The decision to try a prefill adjustment followed inspection of parcel results. Validation on unseen workloads remains necessary. Recorded output lengths, the short table tasks, and this specific GPU and engine version all constrain interpretation. The coefficient may compensate for modeling errors elsewhere.
+
+## M43 • L4 batch invariance
+
+[Full retry](../results/gpu_retry_l4/artifacts.zip) · [Report](../results/gpu_retry_l4/report.json) · [Earlier partial archive](../results/gpu_l4_partial/artifacts.zip) · [Partial report](../results/gpu_l4_partial/report.json)
+
+One allocation attempt timed out without a runtime. In the next L4 session the two default runs changed five sequences and the first invariant trial timed out before a manifest was saved. The downloaded default files matched independent backups. The following L4 session ran invariant first and completed all four runs. With VLLM_BATCH_INVARIANT=1 both repeats produced 11676 tokens. All 12 sequences, answer counts and termination reasons matched within the pair. With default settings three sequences differed and the runs generated 11792 and 11530 tokens. All four completed seven answers each. Invariant runs took 41.73 and 42.25 seconds, versus 32.81 and 32.66 seconds by default. Run order, unequal work and the single workload limit inference. This demonstrates reproducibility on one paired test. It does not guarantee invariance across policies, seeds or model sizes.
+
+## Reproduction and accounting
+
+The eight follow-up archives contain 3904 executions across 79 completed trials. Counts include repeated inputs, forced generations and a separate 16-request profile. The two incomplete invariant jobs are excluded. [Session ledger](../experiments/colab_usage.csv) covers the original pilot attempts and follow-up allocations. Multiplying CLI session duration by observed CU/hour estimates 6.49 CU for 13 sessions. This excludes assignment latency and may differ from billing. Colab reported 394.55 CU at follow-up shutdown and 200.00 before the next assignment after an idle gap. The cause of that change is unknown. No project runtime spanned the gap. The last live check showed 196.92 CU and zero active assignments.
+
+Rebuild the reports locally from the repository root with the project installed and Transformers 5.25.1 plus Jinja2 available. The report command retrieves pinned tokenizers unless given a local root containing size-named snapshots. No GPU is needed for this step.
+
+```bash
+python -m scripts.campaign_report results/gpu_primary
+python -m scripts.campaign_report results/gpu_l4_partial --partial
+python -m benchmarks.campaign_replay results/gpu_boundary
+python -m benchmarks.refine_prefill
+```
+
+For a new paid run, use a clean checkout and a signed-in Colab CLI 0.8.1. Check usage first. Set PRIOR_CU to the cumulative project estimate plus an allowance for reporting delay. Each command allocates a GPU and uses a new directory. Run sequentially. The named runner checks usage, stages Git HEAD, checkpoints every six trials, verifies downloads and requests shutdown. Confirm zero remaining project assignments with the CLI. A runner killed externally may need scoped cleanup as described in [the protocol](protocol.md).
+
+```bash
+colab usage
+python -m scripts.colab_pair --campaign primary --gpu T4 --spent "${PRIOR_CU:?Set prior spend}" --output results/tmp/new-primary
+```
+
+Other T4 campaign names are controls, boundary, followup, diagnostics and sizes. Use invariant_first on L4. To reproduce the original settings exactly, check the commit and job list in each usage.json. Grouped campaigns have a one-hour ceiling for primary, boundary, followup, diagnostics, sizes and generalization. Others use 30 minutes. The runner can shorten these windows for budget or reserve constraints.

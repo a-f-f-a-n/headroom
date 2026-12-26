@@ -64,3 +64,7 @@ All 30 commits were rewritten to `a-f-f-a-n <affangazi0@gmail.com>`. Raw immutab
 ## M31–M34 • GPU primary comparison
 
 Completed 26 T4 trials and 1984 requests under 0.6B, including 960 held-out executions. Three adaptive requests and zero stock requests passed all deadlines on the five paired seeds. No strict quality-adjusted gain. The T4 simulator had 46% makespan error on these traces. [Analysis and evidence](../docs/campaign.md).
+
+## M35–M43 • Completed follow-up
+
+[Complete report and reproduction commands](../docs/campaign.md) · [Compute ledger](colab_usage.csv). Verified 3904 request executions in eight archives and reproduced all eight JSON reports offline. No reliable completed-answer advantage across five seeds at 6 RPS. The fixed-length interval included zero. The 4B natural-pressure trial was heavily censored. One full L4 batch-invariant pair reproduced all sequences. Keep the exploratory prefill correction separate from the original simulator. Total estimated spend including earlier pilots was 6.49 CU. No active assignment remained.

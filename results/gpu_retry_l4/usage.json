@@ -1,0 +1,40 @@
+{
+  "session": "headroom-2e7a8e7b2736",
+  "commit": "044bdc5de37dc1581ec04b263f6cdf3946e36f59",
+  "gpu": "L4",
+  "before": 197.37,
+  "prior_spend": 6.9,
+  "stage": "complete",
+  "campaign": "invariant_first",
+  "jobs": {
+    "invariant-0": {
+      "policy": "fcfs",
+      "seed": 42,
+      "invariant": true
+    },
+    "invariant-1": {
+      "policy": "fcfs",
+      "seed": 42,
+      "invariant": true
+    },
+    "default-0": {
+      "policy": "fcfs",
+      "seed": 42
+    },
+    "default-1": {
+      "policy": "fcfs",
+      "seed": 42
+    }
+  },
+  "hourly_rate": 2.73,
+  "time_limit_s": 1800,
+  "finished": [
+    "invariant-0",
+    "invariant-1",
+    "default-0",
+    "default-1"
+  ],
+  "sha256": "30a33bccf8636d9eba81c6d2b8bf74da34a8059dfc2c871e3989c5d270447d76",
+  "stop_requested": true,
+  "after": 196.92
+}

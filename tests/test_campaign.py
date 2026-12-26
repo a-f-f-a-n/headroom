@@ -118,3 +118,42 @@ def test_heldout_replay():
         baseline = json.loads((p / "replay.json").read_text())
         assert replay(p) == baseline
         assert len(baseline["runs"]) == 10
+
+
+def test_archived_campaign_counts_and_provenance():
+    import hashlib
+    import json
+    from pathlib import Path
+
+    from benchmarks.campaign import verify_campaign
+
+    total = trials = 0
+    for name in (
+        "controls",
+        "primary",
+        "boundary",
+        "followup",
+        "diagnostics",
+        "sizes",
+        "l4_partial",
+        "retry_l4",
+    ):
+        d = Path(__file__).resolve().parents[1] / "results" / f"gpu_{name}"
+        ledger = json.loads((d / "usage.json").read_text())
+        report = json.loads((d / "report.json").read_text())
+        path = d / "artifacts.zip"
+        assert (
+            ledger["stop_requested"]
+            and hashlib.sha256(path.read_bytes()).hexdigest() == ledger["sha256"]
+        )
+        jobs = ledger["jobs"]
+        if name == "l4_partial":
+            jobs = {k: jobs[k] for k in ledger["finished"]}
+            assert report["partial"]
+        else:
+            assert ledger["stage"] == "complete"
+        verify_campaign(path, jobs, ledger["commit"])
+        assert jobs.keys() == report["runs"].keys()
+        trials += len(jobs)
+        total += sum(r["n"] for r in report["runs"].values())
+    assert (trials, total) == (79, 3904)
