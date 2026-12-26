@@ -15,18 +15,22 @@ from headroom.simulator.engine import DiscreteEventSimulator
 from headroom.types import RequestRecord
 
 
-def replay(root):
+def replay(root, *, development=False, prefill_scale=1.0):
     ledger = json.loads((root / "usage.json").read_text())
     path = root / "artifacts.zip"
     if hashlib.sha256(path.read_bytes()).hexdigest() != ledger["sha256"]:
         raise ValueError("Checksum mismatch")
     cfg = SimulatorConfig(**json.loads(Path("configs/sim_t4_qwen3_0_6b_roofline.json").read_text()))
+    cfg.prefill_ms_per_token *= prefill_scale
     output = []
     with zipfile.ZipFile(path) as z:
-        for seed in sorted({v["seed"] for k, v in ledger["jobs"].items() if k.startswith("eval")}):
-            keys = [
-                k for k, v in ledger["jobs"].items() if k.startswith("eval") and v["seed"] == seed
-            ]
+        prefix = "rate" if development else "eval"
+        groups = {}
+        for k in ledger["jobs"]:
+            if k.startswith(prefix):
+                groups.setdefault(k.rsplit("-", 1)[0], []).append(k)
+        for keys in groups.values():
+            seed = ledger["jobs"][keys[0]]["seed"]
             trace = next(k for k in keys if k + "/trace.jsonl" in z.namelist())
             with z.open(trace + "/trace.jsonl") as f:
                 init = next(ev for ev in map(json.loads, f) if ev["event"] == "init")
@@ -49,7 +53,7 @@ def replay(root):
                 if len(result.records) != len(rows):
                     raise ValueError("Incomplete replay")
                 sim = compute_metrics(
-                    result.records, c["policy_label"], "graded_holdout", True, result.total_time_s
+                    result.records, c["policy_label"], c["workload_mode"], True, result.total_time_s
                 )
                 output.append(
                     dict(

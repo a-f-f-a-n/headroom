@@ -104,3 +104,17 @@ def test_kernel_overlap():
     assert stats["kernel_union_us"] == 13
     assert stats["summed_kernel_us"] == 15
     assert stats["kernel_count"] == 3
+
+
+def test_heldout_replay():
+    import json
+    from pathlib import Path
+
+    from benchmarks.campaign_replay import replay
+
+    root = Path(__file__).resolve().parents[1]
+    for name in ("primary", "boundary"):
+        p = root / "results" / ("gpu_" + name)
+        baseline = json.loads((p / "replay.json").read_text())
+        assert replay(p) == baseline
+        assert len(baseline["runs"]) == 10

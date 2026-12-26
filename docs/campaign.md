@@ -113,3 +113,22 @@ The burst regression deserves investigation. Stock generated 17943 tokens and ad
 ### Profile excluded from comparisons
 
 The separate 16-request instrumented FCFS trial used graded tables at 8 RPS and a 960 MiB KV budget. The PyTorch worker trace recorded 28816 kernels. Across 2.575 s between first launch execution and final kernel completion, the union of kernel intervals covered 2.059 s (80.0%). The largest kernel by summed time was kernel_unified_attention at 1.380 s. CPU time in cudaEventSynchronize summed to 1.303 s. It can overlap execution on the GPU. Adding these times would double-count work. Inter-kernel gaps can include transfers, profiling effects or gaps between requests. These measurements cannot establish bandwidth saturation, or explain timing differences between policies. Nsight Systems was present on this runtime. The raw worker trace and summary are inside profile-0 in the archive. Use PyTorch traces only for diagnosis.
+
+## M41 • Model size and uncapped memory
+
+[Raw archive](../results/gpu_sizes/artifacts.zip) · [Report](../results/gpu_sizes/report.json) · [Usage](../results/gpu_sizes/usage.json)
+
+At 24 RPS on the same 64 station lookups, stock and adaptive v2 matched token sequences within each model. The 1.7B pair returned 20 strictly correct answers per run, and the 4B pair returned 39. Both sizes retrieved the correct value 60 times per run under the relaxed rule. Neither policy met any combined deadlines at this offered load. Adaptive peak KV occupancy was 34.4% and 87.2% respectively. The smaller 0.6B development sweep used an explicit KV cap, so it is not an otherwise identical size comparison.
+
+The heavier 4B workload ran with no explicit KV cap. It mixed 14 long-context requests, seven reasoning requests and three interactive requests. Adaptive reached full KV occupancy with one traced preemption. Stock preemptions are unobserved. Both policies completed seven answers, hit length limits on 17 and passed zero combined deadlines. Adaptive took 534.29 s versus 575.64 s for stock, but also generated 29265 vs 31857 tokens. Six outputs changed. A speedup claim would confound timing with reduced work.
+
+## M42 • Simulator sensitivity
+
+After seeing the original prediction errors, we tested a single multiplier on the frozen simulator's prefill cost. [Grid and per-trial predictions](../experiments/prefill_sensitivity.json) come from `python -m benchmarks.refine_prefill`. Minimize mean absolute percentage error of makespan over eight development station traces (2, 8, 24 and 48 RPS, both policies). The grid from 0.25 through 1.25 in increments of 0.05 selected 0.65. The default simulator configuration is unchanged.
+
+| Parcel workload | Original duration error | Adjusted duration error | Original P95 TTFT error | Adjusted P95 TTFT error |
+| --- | ---: | ---: | ---: | ---: |
+| 24 RPS | 46.03% | 1.87% | 4.551 s | 0.368 s |
+| 6 RPS | 6.41% | 0.89% | 1.267 s | 0.128 s |
+
+Duration errors are absolute percentage means and P95 errors are absolute means across ten trials per rate. Only the station trials contributed to parameter selection. The decision to try a prefill adjustment followed inspection of parcel results. Validation on unseen workloads remains necessary. Recorded output lengths, the short table tasks, and this specific GPU and engine version all constrain interpretation. The coefficient may compensate for modeling errors elsewhere.
