@@ -57,7 +57,7 @@ def replay_matrix(
     matrix_dir: str | Path,
     sim_cfg_06b: str | Path,
     sim_cfg_17b: str | Path | None = None,
-    out_path: str | Path = "results/gpu_m6/sim_vs_real_fidelity.json",
+    out_path: str | Path = "results/tmp/fidelity.json",
 ) -> dict[str, Any]:
     mdir = Path(matrix_dir)
     cfg_06b_dict = json.loads(Path(sim_cfg_06b).read_text(encoding="utf-8"))
@@ -81,10 +81,24 @@ def replay_matrix(
         sim_pol = POLICY_MAP.get(pol_real)
         if not sim_pol:
             continue
-        if run_cfg.get("workload_mode") not in ("memory_constrained", "bursty", "shared_prefix", "low_load", "heterogeneous"):
+        if run_cfg.get("kv_offloading_size"):
+            continue
+        if run_cfg.get("workload_mode") not in (
+            "regime_shift",
+            "diverse_memory_constrained",
+            "memory_constrained",
+            "bursty",
+            "shared_prefix",
+            "low_load",
+            "heterogeneous",
+        ):
             continue
 
         model_id = run_cfg.get("model", "")
+        if model_id not in ("Qwen/Qwen3-0.6B", "Qwen/Qwen3-1.7B") or (
+            "1.7B" in model_id and not cfg_17b_dict
+        ):
+            continue
         base_dict = dict(cfg_17b_dict if ("1.7B" in model_id and cfg_17b_dict) else cfg_06b_dict)
         if run_cfg.get("max_num_seqs"):
             base_dict["max_num_seqs"] = run_cfg["max_num_seqs"]
@@ -133,7 +147,7 @@ def replay_matrix(
                     "e2e_p50_s": real_m["e2e_p50_s"],
                     "e2e_p95_s": real_m["e2e_p95_s"],
                     "output_tok_per_s": real_m["output_tok_per_s"],
-                    "slo_attainment_rate": real_m["slo_attainment_rate"],
+                    "legacy_slo_attainment_rate": real_m["slo_attainment_rate"],
                     "total_preemptions": real_m["total_preemptions"],
                     "makespan_s": real_m["makespan_s"],
                 },
@@ -172,7 +186,7 @@ def main() -> None:
     parser.add_argument("--matrix-dir", default="results/gpu_m6")
     parser.add_argument("--sim-cfg-06b", default="configs/sim_t4_qwen3_0_6b_calibrated.json")
     parser.add_argument("--sim-cfg-17b", default="configs/sim_t4_qwen3_1_7b_calibrated.json")
-    parser.add_argument("--out", default="results/gpu_m6/sim_vs_real_fidelity.json")
+    parser.add_argument("--out", default="results/tmp/fidelity.json")
     args = parser.parse_args()
     res = replay_matrix(args.matrix_dir, args.sim_cfg_06b, args.sim_cfg_17b, args.out)
     print(f"Wrote {res['num_comparisons']} sim-vs-real comparisons to {args.out}")

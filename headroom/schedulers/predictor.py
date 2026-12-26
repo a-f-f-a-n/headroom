@@ -1,7 +1,7 @@
 """Non-oracle admission-time output-length predictor (pure NumPy ridge regression).
 
 Designed for sub-millisecond inference inside a scheduler and strict deduplication
-across multi-policy real-GPU benchmark logs so train/test splits never leak.
+across policies by request key. Repeated templates may still cross splits.
 """
 
 from __future__ import annotations
