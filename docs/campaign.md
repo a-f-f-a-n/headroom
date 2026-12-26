@@ -94,3 +94,22 @@ Run `python -m benchmarks.plot_campaign` after installing the analysis extra to 
 Increasing the reasoning limit to 12288 and context to 16384 did not reach the target. Both policies completed 10/12 answers. The same reserve question at IDs 7 and 8 again consumed its entire allowance without a visible answer in both runs. Stock took 547.25 seconds and instrumented FCFS took 544.69 seconds. Six generations differed. This outcome argues against raising the global cap again based on the duplicated question.
 
 Across five independent fixed-work seeds the mean relative makespan change for instrumented vs stock was −0.15% (paired bootstrap 95% interval −0.97% to +0.64%, two-sided sign-flip p = 0.75). Three pairs ran instrumented first and two stock first. Every pair matched per-request token counts. The sequences themselves differed on 22 of 60 requests. The experiment detects no consistent overhead on this workload. It does not show a speedup or establish zero overhead in other conditions.
+
+## M39 • Workload sensitivity and T4 worker profile
+
+[Archive including PyTorch traces](../results/gpu_diagnostics/artifacts.zip) · [Report](../results/gpu_diagnostics/report.json) · [Usage](../results/gpu_diagnostics/usage.json)
+
+Each row is one 12-request pair on seed 42. Natural generations used 256 interactive and 6144 reasoning tokens.
+
+| Traffic | Stock SLO passes | Adaptive v2 SLO passes | Changed sequences |
+| --- | ---: | ---: | ---: |
+| Low load | 7 | 7 | 5 |
+| Bursty | 7 | 3 | 5 |
+| Shared prefix | 12 | 12 | 0 |
+| Regime shift | 8 | 8 | 1 |
+
+The burst regression deserves investigation. Stock generated 17943 tokens and adaptive 15822, with different truncation counts. No adaptive preemptions were recorded on these four trials. Low load here is the existing 0.7 requests/s generator. It can still overlap long streams.
+
+### Profile excluded from comparisons
+
+The separate 16-request instrumented FCFS trial used graded tables at 8 RPS and a 960 MiB KV budget. The PyTorch worker trace recorded 28816 kernels. Across 2.575 s between first launch execution and final kernel completion, the union of kernel intervals covered 2.059 s (80.0%). The largest kernel by summed time was kernel_unified_attention at 1.380 s. CPU time in cudaEventSynchronize summed to 1.303 s. It can overlap execution on the GPU. Adding these times would double-count work. Inter-kernel gaps can include transfers, profiling effects or gaps between requests. These measurements cannot establish bandwidth saturation, or explain timing differences between policies. Nsight Systems was present on this runtime. The raw worker trace and summary are inside profile-0 in the archive. Use PyTorch traces only for diagnosis.

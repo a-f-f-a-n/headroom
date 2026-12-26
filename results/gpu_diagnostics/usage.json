@@ -1,0 +1,101 @@
+{
+  "session": "headroom-de040c6b852f",
+  "commit": "ed87edbc5fb1e3d67a7a33a9c3194d91c5125abb",
+  "gpu": "T4",
+  "before": 200.0,
+  "prior_spend": 4.1,
+  "stage": "complete",
+  "campaign": "diagnostics",
+  "jobs": {
+    "low_load-0": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 42,
+      "workload": "low_load",
+      "requests": 12,
+      "interactive": 256,
+      "reasoning": 6144
+    },
+    "low_load-1": {
+      "policy": "fcfs",
+      "seed": 42,
+      "workload": "low_load",
+      "requests": 12,
+      "interactive": 256,
+      "reasoning": 6144
+    },
+    "bursty-0": {
+      "policy": "fcfs",
+      "seed": 42,
+      "workload": "bursty",
+      "requests": 12,
+      "interactive": 256,
+      "reasoning": 6144
+    },
+    "bursty-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 42,
+      "workload": "bursty",
+      "requests": 12,
+      "interactive": 256,
+      "reasoning": 6144
+    },
+    "shared_prefix-0": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 42,
+      "workload": "shared_prefix",
+      "requests": 12,
+      "interactive": 256,
+      "reasoning": 6144
+    },
+    "shared_prefix-1": {
+      "policy": "fcfs",
+      "seed": 42,
+      "workload": "shared_prefix",
+      "requests": 12,
+      "interactive": 256,
+      "reasoning": 6144
+    },
+    "regime_shift-0": {
+      "policy": "fcfs",
+      "seed": 42,
+      "workload": "regime_shift",
+      "requests": 12,
+      "interactive": 256,
+      "reasoning": 6144
+    },
+    "regime_shift-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 42,
+      "workload": "regime_shift",
+      "requests": 12,
+      "interactive": 256,
+      "reasoning": 6144
+    },
+    "profile-0": {
+      "policy": "fcfs_instrumented",
+      "seed": 42,
+      "profile": true,
+      "workload": "graded",
+      "requests": 16,
+      "kv_mib": 960,
+      "rate": 8,
+      "interactive": 256
+    }
+  },
+  "hourly_rate": 1.32,
+  "time_limit_s": 3600,
+  "finished": [
+    "low_load-0",
+    "low_load-1",
+    "bursty-0",
+    "bursty-1",
+    "shared_prefix-0",
+    "shared_prefix-1",
+    "regime_shift-0",
+    "regime_shift-1",
+    "profile-0"
+  ],
+  "sha256": "e8d9217471509f407b1f2fc3c0a81006ef715f5d204a8567e3525f8e082d51a4",
+  "stop_requested": true,
+  "after": 199.45
+}
