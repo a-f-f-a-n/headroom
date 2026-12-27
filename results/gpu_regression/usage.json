@@ -1,0 +1,335 @@
+{
+  "session": "headroom-9a1fa1a8f885",
+  "commit": "7f0eee6040e86846a815a84a65c799a5cceda7ae",
+  "gpu": "T4",
+  "before": 196.36,
+  "prior_spend": 8.0,
+  "stage": "complete",
+  "campaign": "regression",
+  "jobs": {
+    "factor510-0": {
+      "policy": "adaptive_v3",
+      "seed": 510,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor510-1": {
+      "policy": "paced_decode_first",
+      "seed": 510,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor510-2": {
+      "policy": "paced_only",
+      "seed": 510,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor510-3": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 510,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor510-4": {
+      "policy": "elastic_reserve",
+      "seed": 510,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor711-0": {
+      "policy": "adaptive_v3",
+      "seed": 711,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor711-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 711,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor711-2": {
+      "policy": "paced_only",
+      "seed": 711,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor711-3": {
+      "policy": "paced_decode_first",
+      "seed": 711,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor711-4": {
+      "policy": "elastic_reserve",
+      "seed": 711,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor712-0": {
+      "policy": "adaptive_v3",
+      "seed": 712,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor712-1": {
+      "policy": "paced_only",
+      "seed": 712,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor712-2": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 712,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor712-3": {
+      "policy": "paced_decode_first",
+      "seed": 712,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor712-4": {
+      "policy": "elastic_reserve",
+      "seed": 712,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor713-0": {
+      "policy": "paced_only",
+      "seed": 713,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor713-1": {
+      "policy": "paced_decode_first",
+      "seed": 713,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor713-2": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 713,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor713-3": {
+      "policy": "adaptive_v3",
+      "seed": 713,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor713-4": {
+      "policy": "elastic_reserve",
+      "seed": 713,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor714-0": {
+      "policy": "paced_decode_first",
+      "seed": 714,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor714-1": {
+      "policy": "paced_only",
+      "seed": 714,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor714-2": {
+      "policy": "adaptive_v3",
+      "seed": 714,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor714-3": {
+      "policy": "elastic_reserve",
+      "seed": 714,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "factor714-4": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 714,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "limit8-0": {
+      "policy": "adaptive_v3",
+      "seed": 510,
+      "seqs": 8,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "limit2-0": {
+      "policy": "adaptive_v3",
+      "seed": 510,
+      "seqs": 2,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "limit16-0": {
+      "policy": "adaptive_v3",
+      "seed": 510,
+      "seqs": 16,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "limit4-0": {
+      "policy": "adaptive_v3",
+      "seed": 510,
+      "seqs": 4,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "limit1-0": {
+      "policy": "adaptive_v3",
+      "seed": 510,
+      "seqs": 1,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "alone-0": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 511,
+      "requests": 18,
+      "rate": 4,
+      "workload": "mixed_lookup",
+      "interactive": 256,
+      "reasoning": 2048,
+      "isolated": true,
+      "kv_mib": 960
+    }
+  },
+  "hourly_rate": 1.32,
+  "time_limit_s": 3600,
+  "finished": [
+    "factor510-0",
+    "factor510-1",
+    "factor510-2",
+    "factor510-3",
+    "factor510-4",
+    "factor711-0",
+    "factor711-1",
+    "factor711-2",
+    "factor711-3",
+    "factor711-4",
+    "factor712-0",
+    "factor712-1",
+    "factor712-2",
+    "factor712-3",
+    "factor712-4",
+    "factor713-0",
+    "factor713-1",
+    "factor713-2",
+    "factor713-3",
+    "factor713-4",
+    "factor714-0",
+    "factor714-1",
+    "factor714-2",
+    "factor714-3",
+    "factor714-4",
+    "limit8-0",
+    "limit2-0",
+    "limit16-0",
+    "limit4-0",
+    "limit1-0",
+    "alone-0"
+  ],
+  "sha256": "709da7a40b5e8f02e3adcc76356ffccb59cb8cb7cb3ab9ccb8c9cbf58fcf043c",
+  "stop_requested": true,
+  "after": 195.44
+}

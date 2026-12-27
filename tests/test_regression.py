@@ -139,3 +139,14 @@ def test_negative_or_unrelated_parcel_not_correct():
     assert affirmative("The tag of parcel 9 is **123456**.", "9", "123456")
     assert not affirmative("The tag of parcel 8 is **123456**.", "9", "123456")
     assert not affirmative("The tag of parcel 9 is not 123456.", "9", "123456")
+
+
+def test_identical_subset_checks_tokens_not_lengths():
+    from benchmarks.decoder_view import NAMES
+    from benchmarks.matched_regression import matched
+
+    groups = {
+        p: {k: SimpleNamespace(metadata={"output_ids": [1, 2]}) for k in ("a", "b")} for p in NAMES
+    }
+    groups["adaptive_v3"]["b"].metadata["output_ids"] = [1, 3]
+    assert matched(groups) == ["a"]

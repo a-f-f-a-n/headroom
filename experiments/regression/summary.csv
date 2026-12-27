@@ -1,0 +1,6 @@
+policy,n,hits,first,pace,end,mean_goodput,mean_running,omitted,at_cap,ready,skipped_requests,max_streak,p95_first_ms,p95_pace_ms,median_worst_gap_ms,short_miss,doc_miss
+headroom_adaptive_v2,480,377,0,103,0,4.625129,3.163687,0,0,7886,0,0,322.9,84.82,188.165,37,66
+elastic_reserve,480,365,0,115,0,4.47318,3.275549,0,0,7886,0,0,331.7,88.666,195.856,42,73
+paced_only,480,138,1,341,0,1.570951,7.091826,8489,8489,16375,396,12,1410.76,136.326,292.459,145,197
+adaptive_v3,480,145,0,335,0,1.661645,7.118613,8223,8223,16109,398,12,1374.1,136.54,283.4355,144,191
+paced_decode_first,480,386,0,94,0,4.583846,3.974841,0,0,7886,0,0,1041.34,56.908,71.8805,84,10
