@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headroom • When a decoder misses its turn</title>
+<style>
+body{font:16px/1.55 system-ui,sans-serif;color:#192f36;background:#f6f7f3;margin:0}
+main{max-width:1020px;margin:4vw auto;padding:0 4vw}
+h1{font-size:clamp(30px,4vw,48px);letter-spacing:-.04em;line-height:1.1;margin:12px 0 18px}
+h2{font-size:21px}p{max-width:80ch}small{font-weight:700;letter-spacing:.07em;color:#16665a}
+#totals{display:flex;gap:16px;flex-wrap:wrap;margin:24px 0}
+article{flex:1;min-width:105px;border-top:2px solid #b1c3c1;padding:9px 0;font-size:14px}
+article b{font-size:25px;display:block}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,button{font:inherit;font-size:14px;padding:8px;border:1px solid #91a8a8;border-radius:4px;background:white;color:inherit}
+button{cursor:pointer}button:hover{background:#e1ece8}
+#details{font-size:14px;color:#42575b}
+#graph{background:white;border:1px solid #dcdfda;padding:10px 18px;border-radius:8px}
+.row{margin:12px 0 18px}
+.strip{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin-top:5px}
+.strip i,.key{display:inline-block;background:#097969;border-radius:2px;width:11px;height:20px}
+.strip i.skip,.key.skip{background:repeating-linear-gradient(45deg,#b94819,#b94819 3px,#faba96 3px,#faba96 5px)}
+.key{height:12px;margin-right:5px}.strip i:hover{outline:2px solid #172e3e}
+.info{color:#52676b;font-size:14px}b.miss{color:#a13a0a}b.hit{color:#076854}
+footer{font-size:14px;margin:20px 0;color:#516669}
+</style>
+<main>
+<small>HEADROOM &nbsp; / &nbsp; T4 HARDWARE REPLAY &nbsp; / &nbsp; SEED 510</small>
+<h1>When an answer misses its turn</h1>
+<p>Each scheduler generated the same text for all 96 requests. The number of answers that met every timing target changed sharply when prompt processing could spend the budget set aside for ongoing answers.</p>
+<div id="totals"></div>
+<h2>Inspect one request across all five schedules</h2>
+<header><label for="choice">Request</label><select id="choice"></select>
+<button id="prev">Previous</button><button id="next">Next</button><button id="example">Median V3 skip count</button></header>
+<p id="details"></p>
+<p><span class="key"></span>Received a token &nbsp; <span class="key skip"></span>Ready but skipped</p>
+<div id="graph" aria-live="polite"></div>
+<p class="info">Each block is one scheduler step after prompt processing. Blocks have different durations. Hover over one for the step number and budget. The first output token comes from reading the prompt and has no block here.</p>
+<footer>One repeated workload at six arrivals per second. Each row starts at that request’s first decode opportunity. “On time” requires all four deadlines and a completed answer. The displayed pace is the mean time per subsequent token. Correctness is scored separately. The historical 89 vs 13 comparison used an earlier run of these inputs.</footer>
+</main>
+<script>
+const runs=__RUNS__;
+const keys=Object.keys(runs),names=Object.keys(runs[keys[0]].runs);
+const el=id=>document.getElementById(id),pick=el("choice");
+const skips=r=>r.ticks.filter(t=>!t[1]).length;
+const median=[...keys].sort((a,b)=>skips(runs[a].runs.V3)-skips(runs[b].runs.V3))[Math.floor(keys.length/2)];
+pick.innerHTML=keys.map(k=>'<option>'+k+'</option>').join("");
+el("totals").innerHTML=names.map(n=>'<article>'+n+'<b>'+keys.filter(k=>runs[k].runs[n].passAll).length+' / 96</b> on time</article>').join("");
+function show(){
+ const item=runs[pick.value];
+ el("details").textContent=item.prompt+' input tokens · '+item.n+' output tokens · '+item.target+' ms per token target';
+ el("graph").innerHTML=names.map(n=>{
+ const r=item.runs[n];
+ const marks=r.ticks.map(([i,yes,used,limit])=>'<i class="'+(yes?'served':'skip')+'" title="Step '+i+' · '+(yes?'served':'skipped')+' · '+used+' of '+limit+' tokens allocated"></i>').join("");
+ return '<div class="row"><b class="'+(r.passAll?'hit':'miss')+'">'+n+' · '+(r.passAll?'on time':'late')+'</b><span class="info"> &nbsp; '+skips(r)+' skipped · '+r.first+' ms to start · '+r.pace+' ms per token</span><div class="strip">'+marks+'</div></div>';
+ }).join("");
+}
+function choose(k){pick.value=k;show()}
+pick.onchange=show;
+el("prev").onclick=()=>choose(keys[(keys.indexOf(pick.value)+keys.length-1)%keys.length]);
+el("next").onclick=()=>choose(keys[(keys.indexOf(pick.value)+1)%keys.length]);
+el("example").onclick=()=>choose(median);choose(median);
+</script></html>
