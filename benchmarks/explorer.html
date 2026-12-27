@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headroom · Scheduling under memory pressure</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;background:#f6f7f4;color:#122e36;margin:0}
+main{max-width:1040px;margin:4vw auto;padding:0 4vw}h1{font-size:clamp(28px,4vw,48px);line-height:1.1;letter-spacing:-.035em;margin:12px 0}
+h2{font-size:21px;margin:30px 0 6px}p{max-width:80ch;margin:10px 0 18px}
+small{font-size:13px;letter-spacing:.08em;color:#146961;font-weight:700}
+form{display:flex;gap:18px;flex-wrap:wrap;padding:18px 0;border-block:1px solid #ced9d8}
+label{font-size:14px;font-weight:600;flex:auto}select{display:block;min-width:100%;font:inherit;padding:10px;border:1px solid #a5b8bc;border-radius:4px;background:white;color:#122e36;margin-top:5px}
+section{overflow:auto}table{width:100%;min-width:700px;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:12px;text-align:right;border-bottom:1px solid #dde5e4}
+th:first-child,td:first-child{text-align:left;white-space:nowrap}thead{color:#406068}
+td.rate{background:linear-gradient(90deg,#c6e8df var(--bar),transparent 0) no-repeat left bottom 4px/100% 4px}
+tr.best{background:#e7efed;font-weight:650}footer{font-size:14px;color:#405c63;margin-top:28px}
+#summary{font-size:18px;font-weight:550;color:#085f5b}
+</style>
+<main>
+<small>HEADROOM &nbsp; / &nbsp; SIMULATION STUDY</small>
+<h1>Who gets an answer on time?</h1>
+<p>Change the mix of questions, the arrival rate or the available memory. Each row averages ten runs of the same 30 requests per seed. All schedulers see the same inputs within a seed.</p>
+<form>
+<label>Workload<select id="mix"><option value="balanced">Equal thirds</option><option value="interactive">80% short questions</option><option value="long_context">80% documents</option><option value="reasoning">80% reasoning</option><option value="dynamic">Changing mix</option></select></label>
+<label>Arrivals<select id="rate"><option value="4">4 per second</option><option value="1">1 per second</option></select></label>
+<label>KV cache capacity<select id="blocks"><option value="64">4,096 tokens</option><option value="192">12,288 tokens</option></select></label>
+</form>
+<h2>Deadline success by class</h2>
+<p id="summary" aria-live="polite"></p>
+<section><table><thead><tr><th>Scheduler</th><th>On time / s</th><th>Short</th><th>Documents</th><th>Reasoning</th><th>Worst class¹</th></tr></thead><tbody id="success"></tbody></table></section>
+<h2>Waiting and repeated work</h2>
+<section><table><thead><tr><th>Scheduler</th><th>First token²</th><th>First answer²</th><th>Wait ≥10 s</th><th>Pauses</th><th>Discarded tokens</th></tr></thead><tbody id="cost"></tbody></table></section>
+<footer>¹ Mean of each run’s lowest class pass rate. A pass requires a completed answer meeting first-token, first-answer, generation-speed and overall time targets. The highlighted row has the highest mean number of passes per second, including time to finish queued work.<br><br>² Mean of each run’s 95th percentile among available timestamps. The final three columns count requests waiting at least ten seconds for initial service, preemptions and estimated lost token work per run. Heavy mixes contain just three examples per minority class per seed.<br><br>These are short simulated runs using a T4 timing model. The named research policies are single-device adaptations. No answer correctness is inferred. Small differences may reflect sampling variation.</footer>
+</main>
+<script>
+const cells=__CELLS__;
+const labels={fcfs:"First come, first served",nested_wait:"Nested WAIT",pascal_phase:"PASCAL",cascade_budget:"Cascade",headroom_adaptive_v2:"Adaptive v2",adaptive_v3:"Adaptive v3"};
+const el=id=>document.getElementById(id);
+const pct=v=>'<td class="rate" style="--bar:'+100*v+'%">'+(100*v).toFixed(1)+'%</td>';
+function show(){
+ const rows=Object.entries(cells[["mix","rate","blocks"].map(k=>el(k).value).join("-")]).sort((a,b)=>b[1].goodput-a[1].goodput);
+ const top=rows[0][1].goodput;
+ const tr=([p,v])=>'<tr class="'+(v.goodput===top?'best':'')+'"><th scope="row">'+labels[p]+'</th>';
+ el("success").innerHTML=rows.map(r=>tr(r)+'<td>'+r[1].goodput.toFixed(3)+'</td>'+["interactive","long_context","reasoning","worst"].map(k=>pct(r[1][k])).join("")+'</tr>').join("");
+ el("cost").innerHTML=rows.map(r=>tr(r)+["ttft95","ttfat95","wait10","preemptions","recomputed"].map((k,i)=>'<td>'+r[1][k].toFixed(i<2?2:i===4?0:1)+(i<2?' s':'')+'</td>').join("")+'</tr>').join("");
+ const high=Math.max(...rows.map(r=>r[1].worst));
+ el("summary").textContent="Highest on-time rate · "+rows.filter(r=>r[1].goodput===top).map(r=>labels[r[0]]).join(", ")+". Highest worst-class score · "+rows.filter(r=>r[1].worst===high).map(r=>labels[r[0]]).join(", ")+".";
+}
+document.querySelector("form").addEventListener("change",show);show();
+</script></html>
