@@ -779,7 +779,7 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
         },
         "metrics": summary.to_dict(),
     }
-    (out_dir / "summary.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    (out_dir / "summary.json").write_text(json.dumps(payload, indent=2, default=dataclasses.asdict), encoding="utf-8")
     (out_dir / "gpu_samples.json").write_text(
         json.dumps(monitor.to_dicts(), indent=2), encoding="utf-8"
     )
