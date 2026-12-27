@@ -15,6 +15,7 @@ def test_thinking_allowance():
 def test_transfer_controls_match():
     jobs = plan("v4_transfer")
     assert len(jobs) == 17
+    assert all(jobs[f"prefix921-{i}"]["context"] == 2048 for i in range(3))
     for group in ("mixed920", "prefix921", "model922", "model923", "pressure924"):
         rows = [jobs[f"{group}-{i}"].copy() for i in range(3)]
         assert {r.pop("policy") for r in rows} == {"fcfs", "headroom_adaptive_v2", "guarded_v4"}
@@ -23,3 +24,12 @@ def test_transfer_controls_match():
     assert [k for k, v in jobs.items() if "--adaptive-thinking" in command(k, v)] == [
         "thinking925-1"
     ]
+
+
+def test_kv_budget_covers_configured_context_even_for_short_inputs():
+    from benchmarks.campaign_preflight import check_kv_context
+
+    with pytest.raises(ValueError, match="896 MiB"):
+        check_kv_context("0.6B", 8192, 768)
+    for job in plan("v4_transfer").values():
+        check_kv_context(job.get("model", "0.6B"), job.get("context", 8192), job["kv_mib"])

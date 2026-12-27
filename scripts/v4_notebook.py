@@ -89,6 +89,10 @@ if run_gpu:
         + """
     from benchmarks.campaign import plan, verify_campaign
     jobs = {k:v for k,v in plan('v4_transfer').items() if group=='all' or k.split('-')[0]==group}
+    # Apply the same launch override to the frozen pilot used on the T4.
+    for key, settings in jobs.items():
+        if key.startswith('prefix921-'):
+            settings['context'] = 2048
     if not jobs:
         raise ValueError(group)
     for key, settings in jobs.items():

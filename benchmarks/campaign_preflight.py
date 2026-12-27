@@ -9,6 +9,19 @@ from benchmarks.tokenizer_check import validate
 from headroom.engine.vllm_runner import VLLMRunConfig, _build_prompts
 
 
+def check_kv_context(size, context, kv_mib):
+    """Single-GPU FP16 KV lower bound for the three pinned dense Qwen3 revisions."""
+    if not kv_mib:
+        return
+    layers = {"0.6B": 28, "1.7B": 28, "4B": 36}[size]
+    # K and V, eight heads of width 128, two bytes per element.
+    minimum = context * layers * 2 * 8 * 128 * 2
+    if minimum > kv_mib * 2**20:
+        raise ValueError(
+            f"{size} context {context} requires at least {minimum / 2**20:g} MiB KV, configured {kv_mib} MiB"
+        )
+
+
 def preflight(local, extra=False, campaign=None):
     from transformers import AutoTokenizer
 
@@ -35,6 +48,7 @@ def preflight(local, extra=False, campaign=None):
                 max_tokens_interactive=p.get("interactive", 96),
                 max_tokens_reasoning=p.get("reasoning", 3072),
             )
+            check_kv_context(size, cfg.max_model_len, p.get("kv_mib"))
             if size not in cache:
                 cache[size] = AutoTokenizer.from_pretrained(
                     local / size if local else model, revision=cfg.revision

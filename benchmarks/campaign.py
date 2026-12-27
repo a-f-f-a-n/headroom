@@ -45,6 +45,7 @@ def plan(name):
             "prefix921",
             comparisons,
             seed=921,
+            context=2048,
             workload="shared_prefix",
             requests=24,
             rate=8,
