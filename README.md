@@ -8,6 +8,8 @@ When short questions, long documents and reasoning requests compete for limited 
 
 ## Findings
 
+- **Guarded v4 in CPU replay.** The candidate raised simulated timely throughput from 4.59 to 5.31 responses/s across ten workloads. Mean P95 first-token delay rose from 0.37 to 1.51 seconds. Hardware validation remains pending. [Results](docs/guarded_results.md) · [Test plan](docs/guarded_protocol.md)
+
 - **What caused the 89/96 to 13/96 drop?** In 25 controlled T4 runs, a continuing prompt could spend v3's shared token budget before active answers got a turn. Moving those answers first eliminated 8,223 skips and improved timing from 145 to 386 passes out of 480. V2 had 377. The variant lost 47 short-question passes and gained 56 document passes versus v2. Keep decoder priority experimental. [Results](docs/regression_results.md) · [Reasoning and simulation checks](docs/transfer_checks.md)
 
 - **T4 mixed traffic.** In five paired Qwen3-0.6B trials at 4 requests/s with a 960 MiB KV budget, Adaptive v2 passed 76/90 requests and v3 passed 75/90. Mean v3 minus v2 goodput was −0.010 answers/s (95% paired interval −0.107 to +0.066). Both passed 30/30 short and 17/30 reasoning requests. Every first token was timely.

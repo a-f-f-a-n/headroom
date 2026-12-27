@@ -78,3 +78,7 @@ Completed 26 T4 trials and 1984 requests under 0.6B, including 960 held-out exec
 The [frozen design](../docs/regression_protocol.md) and [paper review](../research/regression_review.md) motivated tests of scheduling order, reserve size and the token limit. [Results](../docs/regression_results.md) cover 31 verified T4 runs, including 25 matched comparisons, five more concurrency settings and one serial replay. The [trace viewer](decoder_view.html) covers seed 510. [Further checks](../docs/transfer_checks.md) include 720 public-trace simulations. The [reproduction guide](../docs/regression_reproduction.md) requires no GPU.
 
 The runner recorded a successful stop and a balance of 195.44 CU, down 0.92 from its initial reading. The 2,737-second wall-time estimate is 1.00357 CU at 1.32 CU/hour, including setup and teardown. The cumulative time-based estimate is 8.08 CU. The follow-up environment lacked a live keyring for another independent usage check.
+
+## M77–M79 · Guarded v4
+
+[Protocol and commands](../docs/guarded_protocol.md) · [CPU results](../docs/guarded_results.md). The candidate keeps the v2 memory reserve, applies decoder priority and budgets mixed work from the tightest stream's time margin. The 270 main simulations and 100 exploratory load runs overlap at 6/s. No new hardware time was used.
