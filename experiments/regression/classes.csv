@@ -1,0 +1,11 @@
+policy,cls,n,hits,target_ms,median_ms,p95_ms,gap_4x,pace_miss,within_10ms_over
+headroom_adaptive_v2,interactive,229,192,50.0,18.362,66.5768,73,37,15
+headroom_adaptive_v2,long_context,251,185,60.0,41.005,91.076,63,66,24
+elastic_reserve,interactive,229,187,50.0,21.366,82.0852,79,42,15
+elastic_reserve,long_context,251,178,60.0,43.775,93.918,75,73,20
+paced_only,interactive,229,84,50.0,70.454,107.5018,120,145,8
+paced_only,long_context,251,54,60.0,111.54,143.6905,214,196,10
+adaptive_v3,interactive,229,85,50.0,70.116,107.9372,121,144,9
+adaptive_v3,long_context,251,60,60.0,111.445,143.07,213,191,8
+paced_decode_first,interactive,229,145,50.0,35.007,55.2696,0,84,84
+paced_decode_first,long_context,251,241,60.0,51.496,59.274,0,10,10

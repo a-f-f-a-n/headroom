@@ -150,3 +150,31 @@ def test_identical_subset_checks_tokens_not_lengths():
     }
     groups["adaptive_v3"]["b"].metadata["output_ids"] = [1, 3]
     assert matched(groups) == ["a"]
+
+
+def test_exploratory_pace_counts_keep_client_and_scheduler_clocks_separate(monkeypatch):
+    from benchmarks import pace_residuals as pace
+
+    monkeypatch.setattr(pace, "NAMES", ["p"])
+    runs = [{"key": "factor1", "policy": "p"}]
+    rows = [
+        dict(
+            key="factor1",
+            cls=cls,
+            passed=0,
+            pass_tpot=0,
+            target=0.05,
+            tpot=0.059,
+            max_chunk_gap=0.20,
+        )
+        for cls in ("interactive", "long_context")
+    ]
+    steps = [
+        dict(key="factor1", prompt=p, continuous=c, granted=g, gap_ms=gap)
+        for p, c, g, gap in [(0, 1, 1, 11), (5, 1, 1, 52), (5, 0, 1, 111), (5, 1, 0, 999)]
+    ]
+    assert [(r["within_10ms_over"], r["gap_4x"]) for r in pace.diagnose(runs, rows)] == [(1, 0)] * 2
+    assert [(r["median_ms"], r["over_50"]) for r in pace.intervals(runs, steps)] == [
+        (11, 0),
+        (52, 1),
+    ]
