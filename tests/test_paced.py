@@ -37,8 +37,8 @@ def test_limit_audit():
 
     from scripts.paced_report import limits
 
-    step = dict(event="step", token_limit=32, scheduled_tokens=32)
-    assert limits([step]) == dict(steps=1, reduced=1, binding=1)
+    step = dict(event="step", token_limit=32, scheduled_tokens=32, num_running=3)
+    assert limits([step]) == dict(steps=1, reduced=1, binding=1, median_limit=32, median_running=3)
     with pytest.raises(ValueError):
         limits([dict(step, scheduled_tokens=33)])
 
@@ -55,3 +55,20 @@ def test_grade_answer_after_hidden_tokens_only():
     assert visible_answer(row, Tokenizer()) == "123456"
     row.reasoning_tokens = 3
     assert visible_answer(row, Tokenizer()) == ""
+
+
+def test_no_duplicate_or_silent_missing_trials():
+    import pytest
+
+    from scripts.paced_report import combine
+
+    job = plan("paced")["parcel-0"]
+    part = {
+        "runs": {"parcel-0": dict(policy=job["policy"], seed=510, n=96)},
+        "changed_sequences": {},
+    }
+    assert len(combine([part], partial=True)["missing_trials"]) == 11
+    with pytest.raises(ValueError):
+        combine([part, part], partial=True)
+    with pytest.raises(ValueError):
+        combine([part])

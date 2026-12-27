@@ -57,6 +57,8 @@
       "correct_goodput": 0.0,
       "limits": {
         "steps": 605,
+        "median_running": 3,
+        "median_limit": 2048,
         "reduced": 0,
         "binding": 0
       },
@@ -148,6 +150,8 @@
       "correct_goodput": 0.0,
       "limits": {
         "steps": 492,
+        "median_running": 10.0,
+        "median_limit": 137.0,
         "reduced": 485,
         "binding": 326
       },
@@ -257,6 +261,8 @@
       "correct_goodput": 0.2954484062668828,
       "limits": {
         "steps": 1507,
+        "median_running": 6,
+        "median_limit": 2048,
         "reduced": 0,
         "binding": 0
       },
@@ -380,6 +386,8 @@
       "correct_goodput": 0.280991337438483,
       "limits": {
         "steps": 1499,
+        "median_running": 6,
+        "median_limit": 211,
         "reduced": 1491,
         "binding": 17
       },
@@ -503,6 +511,8 @@
       "correct_goodput": 0.253184427132256,
       "limits": {
         "steps": 2343,
+        "median_running": 4,
+        "median_limit": 220,
         "reduced": 2336,
         "binding": 22
       },
@@ -626,6 +636,8 @@
       "correct_goodput": 0.252786337404036,
       "limits": {
         "steps": 2359,
+        "median_running": 3,
+        "median_limit": 2048,
         "reduced": 0,
         "binding": 0
       },
@@ -680,7 +692,6 @@
     "mixed511-0 vs mixed511-1": 4,
     "mixed512-0 vs mixed512-1": 2
   },
-  "heldout_adaptive_minus_stock": {},
   "partial": true,
   "missing_trials": [
     "mixed513-0",

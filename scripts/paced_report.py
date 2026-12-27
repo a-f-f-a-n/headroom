@@ -3,8 +3,10 @@
 import argparse
 import json
 from pathlib import Path
+from statistics import median
 from zipfile import ZipFile
 
+from benchmarks.campaign import plan
 from benchmarks.deadlines import summarize
 from benchmarks.mixed import V2
 from headroom.types import RequestRecord
@@ -18,6 +20,8 @@ def limits(events):
     capped = [s for s in steps if s["token_limit"] < 2048]
     return dict(
         steps=len(steps),
+        median_running=median(s["num_running"] for s in steps),
+        median_limit=median(s["token_limit"] for s in steps),
         reduced=len(capped),
         binding=sum(s["scheduled_tokens"] == s["token_limit"] for s in capped),
     )
@@ -26,7 +30,6 @@ def limits(events):
 def audit(root, local=None, partial=False):
     result = report(root, local, partial)
     rows = result["runs"]
-    by_seed = {}
     with ZipFile(root / "artifacts.zip") as z:
         for key, run in rows.items():
             with z.open(key + "/trace.jsonl") as f:
@@ -37,10 +40,34 @@ def audit(root, local=None, partial=False):
                 k: summarize([r for r in records if r.workload_class == k])
                 for k in sorted({r.workload_class for r in records})
             }
-            if key.startswith("mixed"):
-                by_seed.setdefault(run["seed"], {})[run["policy"]] = run
+    return result
+
+
+def combine(parts, partial=False):
+    expected = plan("paced")
+    rows = {}
+    changed = {}
+    for part in parts:
+        for key, run in part["runs"].items():
+            job = expected[key]
+            if (
+                key in rows
+                or run["policy"] != job["policy"]
+                or run["seed"] != job["seed"]
+                or run["n"] != job["requests"]
+            ):
+                raise ValueError("Overlapping or mismatched trial")
+            rows[key] = run
+        changed.update(part["changed_sequences"])
+    result = dict(runs=rows, changed_sequences=changed)
+    by_seed = {}
+    for key, run in rows.items():
+        if key.startswith("mixed"):
+            by_seed.setdefault(run["seed"], {})[run["policy"]] = run
+    if partial:
+        result.update(partial=True, missing_trials=sorted(set(expected) - set(rows)))
     if not partial:
-        if set(by_seed) != set(range(511, 516)) or len(rows) != 12:
+        if set(by_seed) != set(range(511, 516)) or set(rows) != set(expected) or len(changed) != 6:
             raise ValueError("Incomplete paired design")
         result["mixed_v3_minus_v2"] = {
             metric: paired(
@@ -67,5 +94,13 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("--local", type=Path)
     parser.add_argument("--partial", action="store_true")
+    parser.add_argument(
+        "--resume",
+        type=Path,
+        help="Complete the first partial archive with this verified continuation",
+    )
     args = parser.parse_args()
-    print(json.dumps(audit(args.root, args.local, args.partial), indent=2, allow_nan=False))
+    parts = [audit(args.root, args.local, args.partial or bool(args.resume))]
+    if args.resume:
+        parts.append(audit(args.resume, args.local))
+    print(json.dumps(combine(parts, args.partial), indent=2, allow_nan=False))
