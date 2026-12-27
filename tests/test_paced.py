@@ -41,3 +41,17 @@ def test_limit_audit():
     assert limits([step]) == dict(steps=1, reduced=1, binding=1)
     with pytest.raises(ValueError):
         limits([dict(step, scheduled_tokens=33)])
+
+
+def test_grade_answer_after_hidden_tokens_only():
+    from scripts.campaign_report import visible_answer
+
+    class Tokenizer:
+        def decode(self, ids, skip_special_tokens):
+            assert skip_special_tokens
+            return "".join(map(str, ids))
+
+    row = SimpleNamespace(metadata={"output_ids": [999999, 100, 123456]}, reasoning_tokens=2)
+    assert visible_answer(row, Tokenizer()) == "123456"
+    row.reasoning_tokens = 3
+    assert visible_answer(row, Tokenizer()) == ""

@@ -37,6 +37,13 @@ def unique_value(answer, gold):
     return set(re.findall(r"(?<!\d)\d{6}(?!\d)", answer)) == {gold}
 
 
+def visible_answer(r, tok):
+    """Exclude reasoning through the recorded closing delimiter before grading."""
+    return tok.decode(
+        r.metadata["output_ids"][r.reasoning_tokens :], skip_special_tokens=True
+    ).strip()
+
+
 def measure(rows, manifest, summary, tok):
     config = manifest["config"]
     prompts = {p["request_id"]: p for p in manifest["prompts"]}
@@ -53,8 +60,7 @@ def measure(rows, manifest, summary, tok):
     retrieved = []
     if graded and not fixed:
         for r in rows:
-            # The recorded reasoning span includes the closing delimiter.
-            answer = tok.decode(r.metadata["output_ids"][r.reasoning_tokens:], skip_special_tokens=True).strip()
+            answer = visible_answer(r, tok)
             if answer_complete(r) and answer == prompts[r.request_id]["gold"]:
                 correct.append(r)
             if answer_complete(r) and unique_value(answer, prompts[r.request_id]["gold"]):
@@ -101,6 +107,17 @@ def measure(rows, manifest, summary, tok):
             by_class=meta["class_slo_attainment"],
         )
         if graded:
+            if config["workload_mode"] == "mixed_lookup":
+                result["grading"] = {
+                    cls: {
+                        "exact": sum(r.workload_class == cls for r in correct),
+                        "exact_on_time": sum(
+                            r.workload_class == cls and is_slo_met(r) for r in correct
+                        ),
+                        "retrieved": sum(r.workload_class == cls for r in retrieved),
+                    }
+                    for cls in sorted({r.workload_class for r in rows})
+                }
             result.update(
                 retrieved=len(retrieved),
                 retrieval_goodput=sum(map(is_slo_met, retrieved)) / duration,
