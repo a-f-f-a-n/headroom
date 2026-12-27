@@ -9,6 +9,7 @@ from headroom.schedulers.baselines import (
     SkipJoinMLFQPolicy,
     SRPTOraclePolicy,
 )
+from headroom.schedulers.guarded import GuardedV4
 from headroom.schedulers.memory_aware import (
     KVCacheAwarePolicy,
     NestedWAITPolicy,
@@ -21,6 +22,7 @@ from headroom.schedulers.slo_aware import (
 )
 
 POLICY_REGISTRY: dict[str, type[SchedulerPolicy]] = {
+    "guarded_v4": GuardedV4,
     "fcfs": FCFSPolicy,
     "rr": RoundRobinPolicy,
     "sjf_oracle": SJFOraclePolicy,
@@ -46,6 +48,7 @@ def make_policy(name: str, **kwargs) -> SchedulerPolicy:
 
 
 __all__ = [
+    "GuardedV4",
     "BatchPlan",
     "SchedulerPolicy",
     "FCFSPolicy",

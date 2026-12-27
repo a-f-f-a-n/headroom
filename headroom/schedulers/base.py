@@ -81,6 +81,9 @@ class SchedulerPolicy:
             (1.0 - self._ewma_alpha) * prev + self._ewma_alpha * float(output_tokens)
         )
 
+    def record_grants(self, plan: BatchPlan) -> None:
+        """Observe the final plan after capacity checks and preemptions."""
+
     def on_step_complete(
         self,
         dt_s: float,
@@ -179,6 +182,8 @@ class SchedulerPolicy:
             if token_budget <= 0:
                 break
             rem = req.remaining_prompt_tokens
+            if not req.prefilled_tokens and req.cached_prefix_tokens:
+                rem = max(1, rem - req.cached_prefix_tokens)
             if rem <= 0:
                 continue
             if self.chunked_prefill:

@@ -13,47 +13,14 @@ from benchmarks.regression import FIRST, V2
 from benchmarks.regression_tables import read_csv
 from benchmarks.replay_sim_fidelity import _records_to_specs
 from benchmarks.sweep import write
-from headroom.engine.vllm_scheduler import PaceGuard
 from headroom.metrics.collector import is_slo_met, timing_checks
 from headroom.schedulers.adaptive import HeadroomAdaptiveV2Policy
 from headroom.schedulers.experimental import AdaptiveV3
+from headroom.schedulers.guarded import GuardedV4 as GuardedReplay
 from headroom.simulator.config import SimulatorConfig
 from headroom.simulator.engine import DiscreteEventSimulator
 
 V4 = "guarded_v4"
-
-
-class GuardedReplay(HeadroomAdaptiveV2Policy):
-    name = V4
-
-    def __init__(self):
-        super().__init__()
-        self.guard = PaceGuard()
-
-    def build_batch(self, state):
-        plan = super().build_batch(state)
-        ids = plan.decode_ids
-        requests = {r.request_id: r for r in (*state.running, *state.waiting, *state.preempted)}
-        prompts = (
-            (
-                requests[k].remaining_prompt_tokens,
-                1000 * (requests[k].arrival_time_s + requests[k].ttft_slo_s - state.now_s),
-            )
-            for k in plan.prefill_chunks
-            if not requests[k].generated_tokens
-        )
-        budget = self.guard.limit(
-            ids, state.now_s, state.max_num_batched_tokens, state.kv_occupancy, prompts
-        ) - len(ids)
-        for key, size in list(plan.prefill_chunks.items()):
-            if budget <= 0:
-                del plan.prefill_chunks[key]
-            else:
-                plan.prefill_chunks[key] = min(size, budget)
-                budget -= plan.prefill_chunks[key]
-        plan.admit_ids = [k for k in plan.admit_ids if k in plan.prefill_chunks]
-        self.guard.record(dict.fromkeys(ids, 1) | plan.prefill_chunks)
-        return plan
 
 
 class Samples:

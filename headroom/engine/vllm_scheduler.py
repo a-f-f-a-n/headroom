@@ -32,6 +32,8 @@ from itertools import chain
 from pathlib import Path
 from typing import Any
 
+from headroom.engine.forecast import GrowthForecast, release_cost
+
 PACED = ("adaptive_v3", "paced_only", "paced_decode_first")
 V2_POLICIES = ("headroom_adaptive_v2", "elastic_reserve", "guarded_v4", *PACED)
 
@@ -116,6 +118,7 @@ class OnlineEngineTelemetry:
         }
         self.preempt_pressure: float = 0.0
         self.steps_observed: int = 0
+        self.forecast = GrowthForecast()
 
     def observe_step(
         self,
@@ -155,6 +158,7 @@ class OnlineEngineTelemetry:
         if output_tokens <= 0:
             return
         wclass, _ = infer_class_and_slo(request_id)
+        self.forecast.observe(wclass, output_tokens)
         prev = self.class_output_ewma.get(wclass, float(output_tokens))
         self.class_output_ewma[wclass] = (
             1.0 - self.output_alpha
@@ -211,6 +215,7 @@ class PaceGuard:
 
     def __init__(self):
         self._streams = {}
+        self.mode = "idle"
         self._errors = deque(maxlen=32)
         self._last = None
         self._now = None
@@ -247,17 +252,20 @@ class PaceGuard:
                 return expanded
         return normal
 
-    def limit(self, ready, now_s, ceiling, kv_usage, prompts=()):
+    def limit(self, ready, now_s, ceiling, kv_usage, prompts=(), targets_ms=None):
         self._observe(now_s, ready)
         self.extra_tokens = 0
         self._streams = {key: self._streams.get(key, (now_s, 0)) for key in ready}
         self._now = now_s
+        self.mode = "idle"
         if not ready:
             return ceiling
         allowance = available = math.inf
         for key, (start, grants) in self._streams.items():
             cls = infer_class_and_slo(str(key))[0]
             target = 60 if cls in ("long_context", "reasoning") else 50
+            if targets_ms is not None:
+                target = targets_ms[key]
             credit = grants * target - (now_s - start) * 1000
             allowance = min(allowance, target + max(-12, min(30, credit / 4)))
             available = min(available, target + credit)
@@ -266,11 +274,22 @@ class PaceGuard:
         self._fixed = 6.9314 + 6.0149 + 1.2597 * len(ready) + 6.9307 * kv_usage
         overhead = self._fixed + self.margin_ms
         normal = max(64, int((allowance - overhead) / self.prompt_ms))
+        self.mode = "pressure" if kv_usage >= .78 else "mixed"
+        # Under light traffic spend accumulated credit on the first prompt.
+        # Never borrow from a stream that has just started or is in debt.
+        light = len(ready) <= 2 and kv_usage < .5 and available >= 100
+        if light:
+            self.mode = "light"
         expanded = min(
-            normal + 32, int((available - overhead) / self.prompt_ms), ceiling - len(ready)
+            normal + (256 if light else 32), int((available - overhead) / self.prompt_ms), ceiling - len(ready)
         )
         if expanded > normal:
-            self.extra_tokens = self._lookahead(prompts, normal, expanded) - normal
+            if light:
+                first = next(iter(prompts), None)
+                if first:
+                    self.extra_tokens = max(0, min(expanded,first[0])-normal)
+            else:
+                self.extra_tokens = self._lookahead(prompts, normal, expanded) - normal
         return min(ceiling, len(ready) + normal + self.extra_tokens)
 
     def record(self, allocations):
@@ -542,6 +561,8 @@ def score_waiting_request(
             uncached_prompt = max(0, prompt_tokens - max(cached_tokens, num_computed_tokens))
             score -= min(4.0, 0.004 * uncached_prompt)
 
+        if cfg.policy=="guarded_v4" and wclass=="reasoning" and (not generated_tokens or in_reasoning):
+            score += 2.5
         # Normalized aging inside Tier 1.
         score += 2.0 * (age / max(1.0, e2e_slo_s))
         return (1, -score, arrival_time, request_id)
@@ -606,6 +627,9 @@ def victim_eviction_score(
     preempts = int(info.get("num_preemptions", 0))
     prompt_toks = int(info.get("prompt_tokens", 1))
     n_comp = int(info.get("num_computed_tokens", 0))
+    if cfg.policy == "guarded_v4" and telemetry is not None:
+        remaining = telemetry.forecast.remaining(infer_class_and_slo(rid)[0],gen)
+        return (release_cost(kv_blocks,n_comp,info.get("cached_tokens",0),remaining,preempts,in_rea),arr,rid)
     progress_penalty = (1.0 + 0.015 * (prompt_toks + gen)) * (2.5**preempts)
     phase_protect = 1.6 if (in_rea and gen < cfg.reasoning_demotion_tokens) else 1.0
     budget = _latency_budget_s(
@@ -873,6 +897,15 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     # parking large prompts that would exceed headroom reserve.
                     rem_free = free_blocks
                     running_cnt = len(self.running)
+                    guarded = self._hr_cfg.policy == "guarded_v4"
+                    if guarded:
+                        forecast = self._hr_telemetry.forecast
+                        future = sum(forecast.growth(
+                            infer_class_and_slo(str(r.request_id))[0], r.num_output_tokens,
+                            r.num_prompt_tokens, math.ceil(r.num_computed_tokens/self._hr_block_size),
+                            self._hr_block_size) for r in self.running)
+                        reserve = dynamic_reserve_blocks(total_blocks,usage,self._hr_cfg,self._hr_telemetry)
+                        rem_free = max(0, rem_free-max(0,future-reserve))
                     for _, info, r in scored:
                         uncached = max(
                             1,
@@ -880,6 +913,11 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                             - max(info["cached_tokens"], info["num_computed_tokens"]),
                         )
                         prompt_blocks = math.ceil(uncached / max(1, self._hr_block_size))
+                        if guarded:
+                            prompt_blocks = forecast.growth(
+                                infer_class_and_slo(info["request_id"])[0],
+                                info["num_output_tokens"], uncached, 0, self._hr_block_size,
+                            )
                         if can_admit_request(
                             prompt_blocks=prompt_blocks,
                             free_blocks=rem_free,
@@ -1028,7 +1066,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     ready_decodes=ready,
                     allocations=dict(num_sched_map),
                     token_limit=limit,
-                    **({"margin_ms": self._hr_guard.margin_ms,
+                    **({"mode": self._hr_guard.mode, "margin_ms": self._hr_guard.margin_ms,
                         "extra_tokens": self._hr_guard.extra_tokens}
                        if self._hr_cfg.policy == "guarded_v4" else {}),
                     scheduled_tokens=sum(num_sched_map.values()),

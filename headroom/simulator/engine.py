@@ -479,6 +479,7 @@ class DiscreteEventSimulator:
                 active = run_map.get(rid)
                 if active and active.first_scheduled_time_s is None:
                     active.first_scheduled_time_s = now_s - dt
+            policy.record_grants(plan)
             policy.on_step_complete(dt, num_prefill_tokens, num_decode_tokens, step_preemptions)
 
             # Advance prefill chunks.
