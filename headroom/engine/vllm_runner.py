@@ -62,6 +62,7 @@ class VLLMRunConfig:
     workload_mode: str = "heterogeneous"
     policy_label: str = "vllm_default_fcfs"
     trace_path: str | None = None
+    isolated: bool = False
     profile: bool = False
     fixed_output_length: bool = False
     num_prompts: int = 24
@@ -566,9 +567,11 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
                 messages, tokenize=False, add_generation_prompt=True
             )
 
+    sequential = cfg.isolated or cfg.workload_mode == "calibration"
+
     async def handle_one(item: dict[str, Any]) -> None:
         delay = item["arrival_time_s"]
-        if delay > 0 and cfg.workload_mode != "calibration":
+        if delay > 0 and not sequential:
             await asyncio.sleep(max(0, t_start + delay - time.monotonic()))
 
         rendered = _render_prompt(item["prompt"], item["enable_thinking"])
@@ -621,7 +624,7 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
                 RequestRecord(
                     request_id=item["request_id"],
                     workload_class=item["workload_class"],
-                    arrival_time_s=arr if cfg.workload_mode == "calibration" else delay,
+                    arrival_time_s=arr if sequential else delay,
                     prompt_tokens=prompt_tok_len,
                     cached_prefix_tokens=0,
                     output_tokens=last_len,
@@ -660,7 +663,7 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
                 RequestRecord(
                     request_id=item["request_id"],
                     workload_class=item["workload_class"],
-                    arrival_time_s=arr if cfg.workload_mode == "calibration" else delay,
+                    arrival_time_s=arr if sequential else delay,
                     prompt_tokens=prompt_tok_len,
                     cached_prefix_tokens=0,
                     output_tokens=last_len,
@@ -682,7 +685,7 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
             )
 
     try:
-        if cfg.workload_mode == "calibration":
+        if sequential:
             for p in prompts:
                 await handle_one(p)
         else:

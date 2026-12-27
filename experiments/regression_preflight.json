@@ -1,0 +1,219 @@
+[
+  {
+    "group": "regression",
+    "key": "factor510-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor510-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor510-2",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor510-3",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor510-4",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor711-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor711-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor711-2",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor711-3",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor711-4",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor712-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1309
+  },
+  {
+    "group": "regression",
+    "key": "factor712-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1309
+  },
+  {
+    "group": "regression",
+    "key": "factor712-2",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1309
+  },
+  {
+    "group": "regression",
+    "key": "factor712-3",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1309
+  },
+  {
+    "group": "regression",
+    "key": "factor712-4",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1309
+  },
+  {
+    "group": "regression",
+    "key": "factor713-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor713-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor713-2",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor713-3",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor713-4",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "factor714-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1310
+  },
+  {
+    "group": "regression",
+    "key": "factor714-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1310
+  },
+  {
+    "group": "regression",
+    "key": "factor714-2",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1310
+  },
+  {
+    "group": "regression",
+    "key": "factor714-3",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1310
+  },
+  {
+    "group": "regression",
+    "key": "factor714-4",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1310
+  },
+  {
+    "group": "regression",
+    "key": "limit8-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "limit2-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "limit16-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "limit4-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "limit1-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "regression",
+    "key": "alone-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 18,
+    "max_context": 2092
+  }
+]

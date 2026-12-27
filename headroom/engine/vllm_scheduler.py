@@ -30,7 +30,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-V2_POLICIES = ("headroom_adaptive_v2", "elastic_reserve", "adaptive_v3")
+PACED = ("adaptive_v3", "paced_only", "paced_decode_first")
+V2_POLICIES = ("headroom_adaptive_v2", "elastic_reserve", *PACED)
 
 SUPPORTED_VLLM_POLICIES = (
     "fcfs_instrumented",
@@ -178,6 +179,16 @@ def infer_class_and_slo(request_id: str) -> tuple[str, float]:
     return ("interactive", 10.0)
 
 
+def prepare_running(running, policy):
+    """Snapshot eligible decoders before native scheduling changes computed counts."""
+    def prompt_left(req):
+        return req.num_computed_tokens < req.num_prompt_tokens
+
+    if policy == "paced_decode_first":
+        running.sort(key=prompt_left)
+    return [r.request_id for r in running if not prompt_left(r)]
+
+
 def paced_limit(running, telemetry, ceiling):
     """Reserve one slot per live decode and approximate residual prefill time."""
     targets = [
@@ -253,7 +264,7 @@ def dynamic_reserve_blocks(
         boost = cfg.v2_preempt_reserve_boost * min(1.0, pressure / 2.0) if kv_usage >= 0.50 else 0.0
         frac = min(0.25, base + boost)
         blocks = int(total_blocks * frac)
-        if cfg.policy in ("elastic_reserve", "adaptive_v3") and pressure < 0.1:
+        if cfg.policy in ("elastic_reserve", "adaptive_v3", "paced_decode_first") and pressure < 0.1:
             return blocks // 2
         return blocks
 
@@ -824,10 +835,11 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     ):
                         pre_cached_map[rid_w] = self._hr_cached_tokens(r)
 
+            ready = prepare_running(self.running, self._hr_cfg.policy)
             ceiling = self.max_num_scheduled_tokens
             limit = ceiling
             try:
-                if self._hr_cfg.policy == "adaptive_v3":
+                if self._hr_cfg.policy in PACED:
                     limit = paced_limit(self.running, self._hr_telemetry, ceiling)
                     self.max_num_scheduled_tokens = limit
                 output = super().schedule(throttle_prefills=throttle_prefills)
@@ -911,6 +923,8 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     total_blocks=total_after,
                     kv_usage=round(usage_after, 4),
                     deferred_admission=defer_flag,
+                    ready_decodes=ready,
+                    allocations=dict(num_sched_map),
                     token_limit=limit,
                     scheduled_tokens=sum(num_sched_map.values()),
                     ewma_decode_tok_s=round(self._hr_telemetry.ewma_decode_tok_s, 2),

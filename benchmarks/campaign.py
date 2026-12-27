@@ -28,6 +28,32 @@ def plan(name):
         "elastic_reserve",
     ]
     graded = dict(workload="graded", requests=64, kv_mib=960, interactive=256)
+    if name == "regression":
+        settings = dict(workload="graded_holdout", rate=6, requests=96, interactive=256, kv_mib=960)
+        variants = [
+            "headroom_adaptive_v2",
+            "elastic_reserve",
+            "paced_only",
+            "adaptive_v3",
+            "paced_decode_first",
+        ]
+        for seed in (510, 711, 712, 713, 714):
+            group(f"factor{seed}", variants, seed=seed, **settings)
+        for n in (8, 2, 16, 4, 1):
+            group(f"limit{n}", ["adaptive_v3"], seed=510, seqs=n, **settings)
+        group(
+            "alone",
+            ["headroom_adaptive_v2"],
+            seed=511,
+            requests=18,
+            rate=4,
+            workload="mixed_lookup",
+            interactive=256,
+            reasoning=2048,
+            isolated=True,
+            kv_mib=960,
+        )
+        return jobs
     if name == "paced_remaining":
         return {k: job for k, job in plan("paced").items() if job["seed"] >= 513}
     if name == "paced":
@@ -197,6 +223,7 @@ def verify_campaign(path, jobs, commit):
                 "interactive": "max_tokens_interactive",
                 "reasoning": "max_tokens_reasoning",
                 "fixed": "fixed_output_length",
+                "isolated": "isolated",
                 "seed": "seed",
                 "workload": "workload_mode",
             }

@@ -206,7 +206,7 @@ def run(directory, gpu, spent, repeat=False, campaign=None):
         ceiling = (
             3600
             if campaign
-            in ("primary", "generalization", "followup", "boundary", "sizes", "diagnostics")
+            in ("regression", "primary", "generalization", "followup", "boundary", "sizes", "diagnostics")
             else 1800
         )
         duration = budget(before, current, spent, ceiling)
