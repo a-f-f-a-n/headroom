@@ -1,0 +1,1047 @@
+{
+  "runs": {
+    "mixed920-0": {
+      "policy": "fcfs",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload": "mixed_lookup",
+      "seed": 920,
+      "n": 18,
+      "seconds": 18.991,
+      "output_tokens": 5209,
+      "tokens_per_s": 274.29,
+      "awaiting_first_token_change": -4,
+      "gpu": {
+        "num_samples": 78,
+        "gpu_util_mean_pct": 78.19,
+        "gpu_util_max_pct": 100.0,
+        "gpu_mem_peak_mb": 2753.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 0,
+      "preemptions": null,
+      "peak_kv": null,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 17,
+        "ttfat": 17,
+        "tpot": 18,
+        "e2e": 18
+      },
+      "timing_eligible": {
+        "ttft": 18,
+        "ttfat": 18,
+        "tpot": 18,
+        "e2e": 18
+      },
+      "scheduler_ms": null,
+      "ttfat_p95_s": 15.0714,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 0.2022,
+      "ttft_p95_s": 1.3391,
+      "ttft_p99_s": 1.3447,
+      "e2e_p95_s": 16.9652,
+      "tpot_p95_s": 0.04634,
+      "answers": 18,
+      "truncated": 0,
+      "slo_passes": 17,
+      "goodput": 0.8951608656732136,
+      "slo_token_goodput": 273.92,
+      "by_class": {
+        "interactive": 0.8333,
+        "long_context": 1.0,
+        "reasoning": 1.0
+      },
+      "grading": {
+        "interactive": {
+          "exact": 6,
+          "exact_on_time": 5,
+          "retrieved": 6
+        },
+        "long_context": {
+          "exact": 3,
+          "exact_on_time": 3,
+          "retrieved": 3
+        },
+        "reasoning": {
+          "exact": 2,
+          "exact_on_time": 2,
+          "retrieved": 5
+        }
+      },
+      "retrieved": 14,
+      "retrieval_goodput": 0.6845347796324575,
+      "correct": 11,
+      "accuracy": 0.6111111111111112,
+      "correct_goodput": 0.5265652151018904
+    },
+    "mixed920-1": {
+      "policy": "headroom_adaptive_v2",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload": "mixed_lookup",
+      "seed": 920,
+      "n": 18,
+      "seconds": 19.596,
+      "output_tokens": 5165,
+      "tokens_per_s": 263.57,
+      "awaiting_first_token_change": -1,
+      "gpu": {
+        "num_samples": 79,
+        "gpu_util_mean_pct": 81.28,
+        "gpu_util_max_pct": 96.0,
+        "gpu_mem_peak_mb": 2511.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 3,
+      "preemptions": 0,
+      "peak_kv": 0.4485,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 18,
+        "ttfat": 18,
+        "tpot": 18,
+        "e2e": 18
+      },
+      "timing_eligible": {
+        "ttft": 18,
+        "ttfat": 18,
+        "tpot": 18,
+        "e2e": 18
+      },
+      "scheduler_ms": 183.346,
+      "ttfat_p95_s": 14.7677,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 0.0527,
+      "ttft_p95_s": 0.2236,
+      "ttft_p99_s": 0.2352,
+      "e2e_p95_s": 16.1881,
+      "tpot_p95_s": 0.04721,
+      "answers": 18,
+      "truncated": 0,
+      "slo_passes": 18,
+      "goodput": 0.9185548071034905,
+      "slo_token_goodput": 263.57,
+      "by_class": {
+        "interactive": 1.0,
+        "long_context": 1.0,
+        "reasoning": 1.0
+      },
+      "grading": {
+        "interactive": {
+          "exact": 6,
+          "exact_on_time": 6,
+          "retrieved": 6
+        },
+        "long_context": {
+          "exact": 3,
+          "exact_on_time": 3,
+          "retrieved": 3
+        },
+        "reasoning": {
+          "exact": 3,
+          "exact_on_time": 3,
+          "retrieved": 6
+        }
+      },
+      "retrieved": 15,
+      "retrieval_goodput": 0.7654623392529087,
+      "correct": 12,
+      "accuracy": 0.6666666666666666,
+      "correct_goodput": 0.612369871402327
+    },
+    "mixed920-2": {
+      "policy": "guarded_v4",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload": "mixed_lookup",
+      "seed": 920,
+      "n": 18,
+      "seconds": 19.8591,
+      "output_tokens": 4971,
+      "tokens_per_s": 250.31,
+      "awaiting_first_token_change": -1,
+      "gpu": {
+        "num_samples": 80,
+        "gpu_util_mean_pct": 79.11,
+        "gpu_util_max_pct": 92.0,
+        "gpu_mem_peak_mb": 2515.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 1,
+      "preemptions": 0,
+      "peak_kv": 0.4412,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 18,
+        "ttfat": 18,
+        "tpot": 18,
+        "e2e": 18
+      },
+      "timing_eligible": {
+        "ttft": 18,
+        "ttfat": 18,
+        "tpot": 18,
+        "e2e": 18
+      },
+      "scheduler_ms": 180.767,
+      "ttfat_p95_s": 15.9241,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 0.0469,
+      "ttft_p95_s": 0.3289,
+      "ttft_p99_s": 0.344,
+      "e2e_p95_s": 17.5547,
+      "tpot_p95_s": 0.05048,
+      "answers": 18,
+      "truncated": 0,
+      "slo_passes": 18,
+      "goodput": 0.9063854857470882,
+      "slo_token_goodput": 250.31,
+      "by_class": {
+        "interactive": 1.0,
+        "long_context": 1.0,
+        "reasoning": 1.0
+      },
+      "grading": {
+        "interactive": {
+          "exact": 6,
+          "exact_on_time": 6,
+          "retrieved": 6
+        },
+        "long_context": {
+          "exact": 3,
+          "exact_on_time": 3,
+          "retrieved": 3
+        },
+        "reasoning": {
+          "exact": 3,
+          "exact_on_time": 3,
+          "retrieved": 5
+        }
+      },
+      "retrieved": 14,
+      "retrieval_goodput": 0.704966488914402,
+      "correct": 12,
+      "accuracy": 0.6666666666666666,
+      "correct_goodput": 0.6042569904980588
+    },
+    "prefix921-0": {
+      "policy": "headroom_adaptive_v2",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload": "shared_prefix",
+      "seed": 921,
+      "n": 24,
+      "seconds": 5.6065,
+      "output_tokens": 1455,
+      "tokens_per_s": 259.52,
+      "awaiting_first_token_change": 0,
+      "gpu": {
+        "num_samples": 24,
+        "gpu_util_mean_pct": 79.79,
+        "gpu_util_max_pct": 90.0,
+        "gpu_mem_peak_mb": 2555.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 0,
+      "preemptions": 0,
+      "peak_kv": 0.4907,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 24,
+        "ttfat": 24,
+        "tpot": 24,
+        "e2e": 24
+      },
+      "timing_eligible": {
+        "ttft": 24,
+        "ttfat": 24,
+        "tpot": 24,
+        "e2e": 24
+      },
+      "scheduler_ms": 32.49,
+      "ttfat_p95_s": 0.1252,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 0.0626,
+      "ttft_p95_s": 0.1252,
+      "ttft_p99_s": 0.1544,
+      "e2e_p95_s": 2.274,
+      "tpot_p95_s": 0.02502,
+      "answers": 24,
+      "truncated": 0,
+      "slo_passes": 24,
+      "goodput": 4.280745563185588,
+      "slo_token_goodput": 259.52,
+      "by_class": {
+        "shared_prefix": 1.0
+      }
+    },
+    "prefix921-1": {
+      "policy": "guarded_v4",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload": "shared_prefix",
+      "seed": 921,
+      "n": 24,
+      "seconds": 5.718,
+      "output_tokens": 1455,
+      "tokens_per_s": 254.46,
+      "awaiting_first_token_change": 0,
+      "gpu": {
+        "num_samples": 24,
+        "gpu_util_mean_pct": 74.71,
+        "gpu_util_max_pct": 88.0,
+        "gpu_mem_peak_mb": 2319.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 0,
+      "preemptions": 0,
+      "peak_kv": 0.4907,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 24,
+        "ttfat": 24,
+        "tpot": 24,
+        "e2e": 24
+      },
+      "timing_eligible": {
+        "ttft": 24,
+        "ttfat": 24,
+        "tpot": 24,
+        "e2e": 24
+      },
+      "scheduler_ms": 29.126,
+      "ttfat_p95_s": 0.1945,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 0.0701,
+      "ttft_p95_s": 0.1945,
+      "ttft_p99_s": 0.285,
+      "e2e_p95_s": 2.4107,
+      "tpot_p95_s": 0.02549,
+      "answers": 24,
+      "truncated": 0,
+      "slo_passes": 24,
+      "goodput": 4.197271773347325,
+      "slo_token_goodput": 254.46,
+      "by_class": {
+        "shared_prefix": 1.0
+      }
+    },
+    "prefix921-2": {
+      "policy": "fcfs",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload": "shared_prefix",
+      "seed": 921,
+      "n": 24,
+      "seconds": 5.7146,
+      "output_tokens": 1455,
+      "tokens_per_s": 254.61,
+      "awaiting_first_token_change": 0,
+      "gpu": {
+        "num_samples": 23,
+        "gpu_util_mean_pct": 73.57,
+        "gpu_util_max_pct": 92.0,
+        "gpu_mem_peak_mb": 2319.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 0,
+      "preemptions": null,
+      "peak_kv": null,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 24,
+        "ttfat": 24,
+        "tpot": 24,
+        "e2e": 24
+      },
+      "timing_eligible": {
+        "ttft": 24,
+        "ttfat": 24,
+        "tpot": 24,
+        "e2e": 24
+      },
+      "scheduler_ms": null,
+      "ttfat_p95_s": 0.1287,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 0.0864,
+      "ttft_p95_s": 0.1287,
+      "ttft_p99_s": 0.1664,
+      "e2e_p95_s": 2.4871,
+      "tpot_p95_s": 0.02742,
+      "answers": 24,
+      "truncated": 0,
+      "slo_passes": 24,
+      "goodput": 4.1997690127043015,
+      "slo_token_goodput": 254.61,
+      "by_class": {
+        "shared_prefix": 1.0
+      }
+    },
+    "model922-0": {
+      "policy": "headroom_adaptive_v2",
+      "model": "Qwen/Qwen3-1.7B",
+      "workload": "graded_holdout",
+      "seed": 922,
+      "n": 48,
+      "seconds": 8.2786,
+      "output_tokens": 386,
+      "tokens_per_s": 46.63,
+      "awaiting_first_token_change": 3,
+      "gpu": {
+        "num_samples": 33,
+        "gpu_util_mean_pct": 86.24,
+        "gpu_util_max_pct": 100.0,
+        "gpu_mem_peak_mb": 5031.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 0,
+      "preemptions": 0,
+      "peak_kv": 0.8426,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 48,
+        "ttfat": 48,
+        "tpot": 33,
+        "e2e": 48
+      },
+      "timing_eligible": {
+        "ttft": 48,
+        "ttfat": 48,
+        "tpot": 48,
+        "e2e": 48
+      },
+      "scheduler_ms": 14.201,
+      "ttfat_p95_s": 0.5246,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 0.2188,
+      "ttft_p95_s": 0.5246,
+      "ttft_p99_s": 0.6047,
+      "e2e_p95_s": 1.3438,
+      "tpot_p95_s": 0.13949,
+      "answers": 48,
+      "truncated": 0,
+      "slo_passes": 33,
+      "goodput": 3.9861812383736375,
+      "slo_token_goodput": 33.94,
+      "by_class": {
+        "interactive": 0.7667,
+        "long_context": 0.5556
+      },
+      "retrieved": 42,
+      "retrieval_goodput": 3.7445944966540234,
+      "correct": 37,
+      "accuracy": 0.7708333333333334,
+      "correct_goodput": 3.1406276423549873
+    },
+    "model922-1": {
+      "policy": "fcfs",
+      "model": "Qwen/Qwen3-1.7B",
+      "workload": "graded_holdout",
+      "seed": 922,
+      "n": 48,
+      "seconds": 8.2912,
+      "output_tokens": 386,
+      "tokens_per_s": 46.56,
+      "awaiting_first_token_change": 3,
+      "gpu": {
+        "num_samples": 33,
+        "gpu_util_mean_pct": 86.42,
+        "gpu_util_max_pct": 100.0,
+        "gpu_mem_peak_mb": 4555.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 0,
+      "preemptions": null,
+      "peak_kv": null,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 48,
+        "ttfat": 48,
+        "tpot": 32,
+        "e2e": 48
+      },
+      "timing_eligible": {
+        "ttft": 48,
+        "ttfat": 48,
+        "tpot": 48,
+        "e2e": 48
+      },
+      "scheduler_ms": null,
+      "ttfat_p95_s": 0.5163,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 0.2097,
+      "ttft_p95_s": 0.5163,
+      "ttft_p99_s": 0.5923,
+      "e2e_p95_s": 1.3419,
+      "tpot_p95_s": 0.14129,
+      "answers": 48,
+      "truncated": 0,
+      "slo_passes": 32,
+      "goodput": 3.8595137012736394,
+      "slo_token_goodput": 33.05,
+      "by_class": {
+        "interactive": 0.7333,
+        "long_context": 0.5556
+      },
+      "retrieved": 42,
+      "retrieval_goodput": 3.618294094944037,
+      "correct": 37,
+      "accuracy": 0.7708333333333334,
+      "correct_goodput": 3.0152450791200307
+    },
+    "model922-2": {
+      "policy": "guarded_v4",
+      "model": "Qwen/Qwen3-1.7B",
+      "workload": "graded_holdout",
+      "seed": 922,
+      "n": 48,
+      "seconds": 8.4351,
+      "output_tokens": 386,
+      "tokens_per_s": 45.76,
+      "awaiting_first_token_change": 3,
+      "gpu": {
+        "num_samples": 35,
+        "gpu_util_mean_pct": 90.11,
+        "gpu_util_max_pct": 100.0,
+        "gpu_mem_peak_mb": 4585.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 0,
+      "preemptions": 0,
+      "peak_kv": 0.4537,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 47,
+        "ttfat": 47,
+        "tpot": 39,
+        "e2e": 48
+      },
+      "timing_eligible": {
+        "ttft": 48,
+        "ttfat": 48,
+        "tpot": 48,
+        "e2e": 48
+      },
+      "scheduler_ms": 18.203,
+      "ttfat_p95_s": 0.7613,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 0.2487,
+      "ttft_p95_s": 0.7613,
+      "ttft_p99_s": 1.2293,
+      "e2e_p95_s": 1.1043,
+      "tpot_p95_s": 0.05583,
+      "answers": 48,
+      "truncated": 0,
+      "slo_passes": 38,
+      "goodput": 4.504985121693874,
+      "slo_token_goodput": 37.46,
+      "by_class": {
+        "interactive": 0.7333,
+        "long_context": 0.8889
+      },
+      "retrieved": 42,
+      "retrieval_goodput": 3.912223921470996,
+      "correct": 37,
+      "accuracy": 0.7708333333333334,
+      "correct_goodput": 3.319462721248118
+    },
+    "model923-0": {
+      "policy": "fcfs",
+      "model": "Qwen/Qwen3-4B",
+      "workload": "graded_holdout",
+      "seed": 923,
+      "n": 48,
+      "seconds": 16.3497,
+      "output_tokens": 346,
+      "tokens_per_s": 21.16,
+      "awaiting_first_token_change": 10,
+      "gpu": {
+        "num_samples": 67,
+        "gpu_util_mean_pct": 98.15,
+        "gpu_util_max_pct": 100.0,
+        "gpu_mem_peak_mb": 9083.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 0,
+      "preemptions": null,
+      "peak_kv": null,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 10,
+        "ttfat": 10,
+        "tpot": 4,
+        "e2e": 36
+      },
+      "timing_eligible": {
+        "ttft": 48,
+        "ttfat": 48,
+        "tpot": 48,
+        "e2e": 48
+      },
+      "scheduler_ms": null,
+      "ttfat_p95_s": 7.2355,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 3.5584,
+      "ttft_p95_s": 7.2355,
+      "ttft_p99_s": 7.9928,
+      "e2e_p95_s": 8.7858,
+      "tpot_p95_s": 0.50325,
+      "answers": 48,
+      "truncated": 0,
+      "slo_passes": 3,
+      "goodput": 0.183489605313859,
+      "slo_token_goodput": 1.28,
+      "by_class": {
+        "interactive": 0.12,
+        "long_context": 0.0
+      },
+      "retrieved": 42,
+      "retrieval_goodput": 0.183489605313859,
+      "correct": 41,
+      "accuracy": 0.8541666666666666,
+      "correct_goodput": 0.183489605313859
+    },
+    "model923-1": {
+      "policy": "guarded_v4",
+      "model": "Qwen/Qwen3-4B",
+      "workload": "graded_holdout",
+      "seed": 923,
+      "n": 48,
+      "seconds": 19.0603,
+      "output_tokens": 346,
+      "tokens_per_s": 18.15,
+      "awaiting_first_token_change": 6,
+      "gpu": {
+        "num_samples": 78,
+        "gpu_util_mean_pct": 96.01,
+        "gpu_util_max_pct": 100.0,
+        "gpu_mem_peak_mb": 9141.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 0,
+      "preemptions": 0,
+      "peak_kv": 0.7143,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 12,
+        "ttfat": 12,
+        "tpot": 4,
+        "e2e": 48
+      },
+      "timing_eligible": {
+        "ttft": 48,
+        "ttfat": 48,
+        "tpot": 48,
+        "e2e": 48
+      },
+      "scheduler_ms": 45.098,
+      "ttfat_p95_s": 10.5942,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 1.5939,
+      "ttft_p95_s": 10.5942,
+      "ttft_p99_s": 10.913,
+      "e2e_p95_s": 11.1668,
+      "tpot_p95_s": 0.13567,
+      "answers": 48,
+      "truncated": 0,
+      "slo_passes": 3,
+      "goodput": 0.15739521413618882,
+      "slo_token_goodput": 1.1,
+      "by_class": {
+        "interactive": 0.12,
+        "long_context": 0.0
+      },
+      "retrieved": 42,
+      "retrieval_goodput": 0.15739521413618882,
+      "correct": 41,
+      "accuracy": 0.8541666666666666,
+      "correct_goodput": 0.15739521413618882
+    },
+    "model923-2": {
+      "policy": "headroom_adaptive_v2",
+      "model": "Qwen/Qwen3-4B",
+      "workload": "graded_holdout",
+      "seed": 923,
+      "n": 48,
+      "seconds": 17.0764,
+      "output_tokens": 346,
+      "tokens_per_s": 20.26,
+      "awaiting_first_token_change": 9,
+      "gpu": {
+        "num_samples": 70,
+        "gpu_util_mean_pct": 98.13,
+        "gpu_util_max_pct": 100.0,
+        "gpu_mem_peak_mb": 9117.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 0,
+      "preemptions": 0,
+      "peak_kv": 0.9643,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 10,
+        "ttfat": 10,
+        "tpot": 5,
+        "e2e": 46
+      },
+      "timing_eligible": {
+        "ttft": 48,
+        "ttfat": 48,
+        "tpot": 48,
+        "e2e": 48
+      },
+      "scheduler_ms": 15.537,
+      "ttfat_p95_s": 7.7466,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 2.0322,
+      "ttft_p95_s": 7.7466,
+      "ttft_p99_s": 8.9713,
+      "e2e_p95_s": 9.5455,
+      "tpot_p95_s": 0.4682,
+      "answers": 48,
+      "truncated": 0,
+      "slo_passes": 3,
+      "goodput": 0.17568105689723829,
+      "slo_token_goodput": 1.23,
+      "by_class": {
+        "interactive": 0.12,
+        "long_context": 0.0
+      },
+      "retrieved": 42,
+      "retrieval_goodput": 0.17568105689723829,
+      "correct": 41,
+      "accuracy": 0.8541666666666666,
+      "correct_goodput": 0.17568105689723829
+    },
+    "pressure924-0": {
+      "policy": "guarded_v4",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload": "graded_holdout",
+      "seed": 924,
+      "n": 96,
+      "seconds": 19.6195,
+      "output_tokens": 1676,
+      "tokens_per_s": 85.43,
+      "awaiting_first_token_change": 18,
+      "gpu": {
+        "num_samples": 80,
+        "gpu_util_mean_pct": 85.89,
+        "gpu_util_max_pct": 98.0,
+        "gpu_mem_peak_mb": 1807.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 2,
+      "preemptions": 0,
+      "peak_kv": 0.9714,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 52,
+        "ttfat": 52,
+        "tpot": 96,
+        "e2e": 96
+      },
+      "timing_eligible": {
+        "ttft": 96,
+        "ttfat": 96,
+        "tpot": 96,
+        "e2e": 96
+      },
+      "scheduler_ms": 399.628,
+      "ttfat_p95_s": 10.895,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 1.6836,
+      "ttft_p95_s": 10.895,
+      "ttft_p99_s": 11.1966,
+      "e2e_p95_s": 11.2949,
+      "tpot_p95_s": 0.03551,
+      "answers": 96,
+      "truncated": 0,
+      "slo_passes": 52,
+      "goodput": 2.650424322740131,
+      "slo_token_goodput": 45.41,
+      "by_class": {
+        "interactive": 1.0,
+        "long_context": 0.1852
+      },
+      "retrieved": 84,
+      "retrieval_goodput": 2.4975152271974315,
+      "correct": 0,
+      "accuracy": 0.0,
+      "correct_goodput": 0.0
+    },
+    "pressure924-1": {
+      "policy": "fcfs",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload": "graded_holdout",
+      "seed": 924,
+      "n": 96,
+      "seconds": 17.114,
+      "output_tokens": 1676,
+      "tokens_per_s": 97.93,
+      "awaiting_first_token_change": 32,
+      "gpu": {
+        "num_samples": 70,
+        "gpu_util_mean_pct": 90.61,
+        "gpu_util_max_pct": 100.0,
+        "gpu_mem_peak_mb": 1873.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 0,
+      "preemptions": null,
+      "peak_kv": null,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 16,
+        "ttfat": 16,
+        "tpot": 96,
+        "e2e": 65
+      },
+      "timing_eligible": {
+        "ttft": 96,
+        "ttfat": 96,
+        "tpot": 96,
+        "e2e": 96
+      },
+      "scheduler_ms": null,
+      "ttfat_p95_s": 8.4577,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 6.187,
+      "ttft_p95_s": 8.4577,
+      "ttft_p99_s": 8.771,
+      "e2e_p95_s": 8.858,
+      "tpot_p95_s": 0.03704,
+      "answers": 96,
+      "truncated": 0,
+      "slo_passes": 16,
+      "goodput": 0.9349070936075727,
+      "slo_token_goodput": 16.48,
+      "by_class": {
+        "interactive": 0.0952,
+        "long_context": 0.2222
+      },
+      "retrieved": 84,
+      "retrieval_goodput": 0.7596120135561528,
+      "correct": 0,
+      "accuracy": 0.0,
+      "correct_goodput": 0.0
+    },
+    "pressure924-2": {
+      "policy": "headroom_adaptive_v2",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload": "graded_holdout",
+      "seed": 924,
+      "n": 96,
+      "seconds": 18.1448,
+      "output_tokens": 1676,
+      "tokens_per_s": 92.37,
+      "awaiting_first_token_change": 17,
+      "gpu": {
+        "num_samples": 73,
+        "gpu_util_mean_pct": 88.89,
+        "gpu_util_max_pct": 98.0,
+        "gpu_mem_peak_mb": 1875.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 0,
+      "preemptions": 5,
+      "peak_kv": 1.0,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 53,
+        "ttfat": 53,
+        "tpot": 96,
+        "e2e": 96
+      },
+      "timing_eligible": {
+        "ttft": 96,
+        "ttfat": 96,
+        "tpot": 96,
+        "e2e": 96
+      },
+      "scheduler_ms": 307.992,
+      "ttfat_p95_s": 9.4719,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 1.3782,
+      "ttft_p95_s": 9.4719,
+      "ttft_p99_s": 9.6336,
+      "e2e_p95_s": 9.8869,
+      "tpot_p95_s": 0.04194,
+      "answers": 96,
+      "truncated": 0,
+      "slo_passes": 53,
+      "goodput": 2.920947048190115,
+      "slo_token_goodput": 50.32,
+      "by_class": {
+        "interactive": 0.9286,
+        "long_context": 0.2593
+      },
+      "retrieved": 84,
+      "retrieval_goodput": 2.700498214364446,
+      "correct": 0,
+      "accuracy": 0.0,
+      "correct_goodput": 0.0
+    },
+    "thinking925-0": {
+      "policy": "guarded_v4",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload": "mixed_lookup",
+      "seed": 925,
+      "n": 18,
+      "seconds": 22.3771,
+      "output_tokens": 5784,
+      "tokens_per_s": 258.48,
+      "awaiting_first_token_change": 0,
+      "gpu": {
+        "num_samples": 90,
+        "gpu_util_mean_pct": 80.53,
+        "gpu_util_max_pct": 94.0,
+        "gpu_mem_peak_mb": 2517.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 0,
+      "preemptions": 0,
+      "peak_kv": 0.6103,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 18,
+        "ttfat": 18,
+        "tpot": 18,
+        "e2e": 18
+      },
+      "timing_eligible": {
+        "ttft": 18,
+        "ttfat": 18,
+        "tpot": 18,
+        "e2e": 18
+      },
+      "scheduler_ms": 200.697,
+      "ttfat_p95_s": 16.9483,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 0.0671,
+      "ttft_p95_s": 0.2671,
+      "ttft_p99_s": 0.3228,
+      "e2e_p95_s": 18.7606,
+      "tpot_p95_s": 0.04483,
+      "answers": 18,
+      "truncated": 0,
+      "slo_passes": 18,
+      "goodput": 0.8043937775672452,
+      "slo_token_goodput": 258.48,
+      "by_class": {
+        "interactive": 1.0,
+        "long_context": 1.0,
+        "reasoning": 1.0
+      },
+      "grading": {
+        "interactive": {
+          "exact": 5,
+          "exact_on_time": 5,
+          "retrieved": 5
+        },
+        "long_context": {
+          "exact": 1,
+          "exact_on_time": 1,
+          "retrieved": 1
+        },
+        "reasoning": {
+          "exact": 1,
+          "exact_on_time": 1,
+          "retrieved": 5
+        }
+      },
+      "retrieved": 11,
+      "retrieval_goodput": 0.49157397517998314,
+      "correct": 7,
+      "accuracy": 0.3888888888888889,
+      "correct_goodput": 0.312819802387262
+    },
+    "thinking925-1": {
+      "policy": "guarded_v4",
+      "model": "Qwen/Qwen3-0.6B",
+      "workload": "mixed_lookup",
+      "seed": 925,
+      "n": 18,
+      "seconds": 22.2199,
+      "output_tokens": 5971,
+      "tokens_per_s": 268.72,
+      "awaiting_first_token_change": -1,
+      "gpu": {
+        "num_samples": 91,
+        "gpu_util_mean_pct": 79.93,
+        "gpu_util_max_pct": 95.0,
+        "gpu_mem_peak_mb": 2517.0,
+        "gpu_mem_total_mb": 15360.0
+      },
+      "grouped_streams": 0,
+      "preemptions": 0,
+      "peak_kv": 0.6471,
+      "failed": 0,
+      "timing_passes": {
+        "ttft": 18,
+        "ttfat": 18,
+        "tpot": 17,
+        "e2e": 18
+      },
+      "timing_eligible": {
+        "ttft": 18,
+        "ttfat": 18,
+        "tpot": 18,
+        "e2e": 18
+      },
+      "scheduler_ms": 202.653,
+      "ttfat_p95_s": 16.6117,
+      "gpu_type": "Tesla T4, 580.82.07, 15360 MiB",
+      "ttft_p50_s": 0.0623,
+      "ttft_p95_s": 0.2887,
+      "ttft_p99_s": 0.3854,
+      "e2e_p95_s": 18.5866,
+      "tpot_p95_s": 0.04828,
+      "answers": 18,
+      "truncated": 0,
+      "slo_passes": 17,
+      "goodput": 0.7650799508548644,
+      "slo_token_goodput": 268.41,
+      "by_class": {
+        "interactive": 1.0,
+        "long_context": 0.8333,
+        "reasoning": 1.0
+      },
+      "grading": {
+        "interactive": {
+          "exact": 5,
+          "exact_on_time": 5,
+          "retrieved": 5
+        },
+        "long_context": {
+          "exact": 1,
+          "exact_on_time": 1,
+          "retrieved": 1
+        },
+        "reasoning": {
+          "exact": 0,
+          "exact_on_time": 0,
+          "retrieved": 5
+        }
+      },
+      "retrieved": 11,
+      "retrieval_goodput": 0.4950517329060887,
+      "correct": 6,
+      "accuracy": 0.3333333333333333,
+      "correct_goodput": 0.2700282179487757
+    }
+  },
+  "changed_sequences": {
+    "mixed920-0 vs mixed920-1": 3,
+    "mixed920-0 vs mixed920-2": 3,
+    "mixed920-1 vs mixed920-2": 4,
+    "prefix921-0 vs prefix921-1": 0,
+    "prefix921-0 vs prefix921-2": 0,
+    "prefix921-1 vs prefix921-2": 0,
+    "model922-0 vs model922-1": 0,
+    "model922-0 vs model922-2": 0,
+    "model922-1 vs model922-2": 0,
+    "model923-0 vs model923-1": 0,
+    "model923-0 vs model923-2": 0,
+    "model923-1 vs model923-2": 0,
+    "pressure924-0 vs pressure924-1": 0,
+    "pressure924-0 vs pressure924-2": 0,
+    "pressure924-1 vs pressure924-2": 0,
+    "thinking925-0 vs thinking925-1": 2
+  },
+  "heldout_adaptive_minus_stock": {}
+}

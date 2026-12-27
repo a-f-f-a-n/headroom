@@ -22,7 +22,7 @@ def build():
         cells.append(data)
 
     cell("""# Headroom • Does v4 help?
-Use a CPU runtime for the saved results. Run the first two code cells to inspect the eight T4 pairs and simulations. No keyring, repository checkout or command line is required.
+Use a CPU runtime for the saved results. Run the first three code cells to inspect the eight T4 pairs and simulations. No keyring, repository checkout or command line is required.
 
 **44 more responses met every timing deadline.** First tokens were slower. Both policies scored zero on exact answers. Retrieved means the expected six-digit code appeared without a competing code. Goodput counts timely responses per second regardless of correctness.""")
     cell(
@@ -47,11 +47,23 @@ display(sim[sim.model == model].pivot(index='workload',columns='policy',values=m
 """.format(Path("experiments/v4_summary.csv").read_text()),
         True,
     )
+    cell("""## 17 measured transfer trials and the offline latency study
+The GPU table uses the original v4 scheduler. Each setting has one seed. In the second table, credit is the experimental 640-token recovery rule. Its numbers are CPU projections on earlier parcel traffic. The joint target requires first-token P95 under 300 ms and at least 99% of requests on time.""")
+    cell(
+        f"""transfer = pd.read_csv(io.StringIO({Path("experiments/v4_transfer.csv").read_text()!r}))
+tail = pd.read_csv(io.StringIO({Path("experiments/v4_tail_summary.csv").read_text()!r}))
+display(transfer[['key','policy','hits','n','p95_ms','joint','correct','retrieved']])
+display(tail[tail.kind.isin(['guarded_v4','credit'])][['condition','kind','mean_p95','attainment','joint_runs','runs']])
+""",
+        True,
+    )
     cell("""## Optional new experiment on your own Colab T4
 This step can consume compute units. Use a fresh T4 runtime and check your balance first. Select a group, switch run_gpu on and run only the next cell. It installs vLLM and Transformers, downloads the model and checks the resulting archive. A single group is exploratory. The full transfer plan runs 17 trials. A manual notebook session lacks the managed runner's balance checks.
 
 **Save the download, then use Runtime → Disconnect and delete runtime**, including after an error. No sign-in code goes into this notebook.""")
-    commit = subprocess.check_output(["git", "rev-parse", "f530de3^{commit}"], text=True).strip()
+    commit = subprocess.check_output(
+        ["git", "rev-parse", "18cbac7122fd43ee5466cd3c2030a2a5fffff780^{commit}"], text=True
+    ).strip()
     source = subprocess.check_output(
         [
             "git",
@@ -89,10 +101,6 @@ if run_gpu:
         + """
     from benchmarks.campaign import plan, verify_campaign
     jobs = {k:v for k,v in plan('v4_transfer').items() if group=='all' or k.split('-')[0]==group}
-    # Apply the same launch override to the frozen pilot used on the T4.
-    for key, settings in jobs.items():
-        if key.startswith('prefix921-'):
-            settings['context'] = 2048
     if not jobs:
         raise ValueError(group)
     for key, settings in jobs.items():

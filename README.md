@@ -8,6 +8,8 @@ When short questions, long documents and reasoning requests compete for limited 
 
 ## Findings
 
+- **17 T4 transfer trials.** V4 met both targets on shared prefixes, gained five timely answers over v2 on 1.7B and missed the target under pressure. A simulated v4 recovery rule reached 254 ms and 99.74% on retrospective parcel replays, then missed both targets with 10% slower steps. [Hardware results](docs/v4_transfer.md) · [Latency research](docs/v4_tail.md)
+
 - **Guarded v4 on a T4.** At six parcel requests/s, v4 met all deadlines for 763/768 requests versus 719/768 for v2. Mean timely throughput rose 5.5%, while mean first-token P95 rose from 264 to 648 ms. Neither policy gave a strictly correct answer. Keep v4 opt-in. [Full v4 findings](docs/v4_findings.md) · [Paired analysis](experiments/guarded_gpu.json) · [Trial data](experiments/guarded_gpu.csv)
 
 - **Guarded v4 in CPU replay.** At six arrivals/s, v2, previous v4 and updated v4 averaged 4.59, 5.31 and 5.48 timely responses/s. Mean P95 first-token delays were 0.37, 1.51 and 1.55 seconds. At eight arrivals/s updated v4 trailed previous v4. These historical projections predate the hardware trial. [Results](docs/guarded_results.md) · [Test plan](docs/guarded_protocol.md)

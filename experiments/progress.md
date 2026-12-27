@@ -90,3 +90,7 @@ The runner recorded a successful stop and a balance of 195.44 CU, down 0.92 from
 ## M82–M88 · Guarded v4 hardware and transfer checks
 
 [Protocol](../docs/v4_expansion.md) · [Findings](../docs/v4_findings.md). The paired hardware gate passed at 763 versus 719 timely responses. First tokens slowed and strict accuracy remained zero. The cumulative wall-time estimate reached 8.64 CU. Separate CPU checks cover workload transfer, stress, cache precision, drafting and thinking. The 17 follow-up hardware configurations passed tokenizer preflight. The Colab notebook generator embeds their frozen source and keeps execution optional.
+
+## M89–M95 · Transfer and first-token latency
+
+All 17 [T4 transfer trials](../docs/v4_transfer.md) verified and the assignment ended. The cumulative ledger estimate is 9.85 CU. [Latency research](../docs/v4_tail.md) describes 600 development, 560 comparison and 180 extended simulations. The proposed 640-token recovery rule remains offline. The single-seed hardware results apply to the frozen scheduler.

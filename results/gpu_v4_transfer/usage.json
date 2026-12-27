@@ -1,0 +1,221 @@
+{
+  "session": "headroom-2c88d7209844",
+  "commit": "f530de3d4450517664793a8f11e658f21d7c8149",
+  "gpu": "T4",
+  "before": 194.89,
+  "prior_spend": 10.0,
+  "stage": "complete",
+  "campaign": "v4_transfer",
+  "jobs": {
+    "mixed920-0": {
+      "policy": "fcfs",
+      "seed": 920,
+      "workload": "mixed_lookup",
+      "requests": 18,
+      "rate": 4,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed920-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 920,
+      "workload": "mixed_lookup",
+      "requests": 18,
+      "rate": 4,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed920-2": {
+      "policy": "guarded_v4",
+      "seed": 920,
+      "workload": "mixed_lookup",
+      "requests": 18,
+      "rate": 4,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "prefix921-0": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 921,
+      "context": 2048,
+      "workload": "shared_prefix",
+      "requests": 24,
+      "rate": 8,
+      "interactive": 256,
+      "kv_mib": 768
+    },
+    "prefix921-1": {
+      "policy": "guarded_v4",
+      "seed": 921,
+      "context": 2048,
+      "workload": "shared_prefix",
+      "requests": 24,
+      "rate": 8,
+      "interactive": 256,
+      "kv_mib": 768
+    },
+    "prefix921-2": {
+      "policy": "fcfs",
+      "seed": 921,
+      "context": 2048,
+      "workload": "shared_prefix",
+      "requests": 24,
+      "rate": 8,
+      "interactive": 256,
+      "kv_mib": 768
+    },
+    "model922-0": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 922,
+      "workload": "graded_holdout",
+      "requests": 48,
+      "model": "1.7B",
+      "context": 2048,
+      "rate": 6,
+      "interactive": 256,
+      "kv_mib": 768
+    },
+    "model922-1": {
+      "policy": "fcfs",
+      "seed": 922,
+      "workload": "graded_holdout",
+      "requests": 48,
+      "model": "1.7B",
+      "context": 2048,
+      "rate": 6,
+      "interactive": 256,
+      "kv_mib": 768
+    },
+    "model922-2": {
+      "policy": "guarded_v4",
+      "seed": 922,
+      "workload": "graded_holdout",
+      "requests": 48,
+      "model": "1.7B",
+      "context": 2048,
+      "rate": 6,
+      "interactive": 256,
+      "kv_mib": 768
+    },
+    "model923-0": {
+      "policy": "fcfs",
+      "seed": 923,
+      "workload": "graded_holdout",
+      "requests": 48,
+      "model": "4B",
+      "context": 2048,
+      "rate": 6,
+      "interactive": 256,
+      "kv_mib": 768
+    },
+    "model923-1": {
+      "policy": "guarded_v4",
+      "seed": 923,
+      "workload": "graded_holdout",
+      "requests": 48,
+      "model": "4B",
+      "context": 2048,
+      "rate": 6,
+      "interactive": 256,
+      "kv_mib": 768
+    },
+    "model923-2": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 923,
+      "workload": "graded_holdout",
+      "requests": 48,
+      "model": "4B",
+      "context": 2048,
+      "rate": 6,
+      "interactive": 256,
+      "kv_mib": 768
+    },
+    "pressure924-0": {
+      "policy": "guarded_v4",
+      "seed": 924,
+      "workload": "graded_holdout",
+      "requests": 96,
+      "rate": 12,
+      "context": 2048,
+      "interactive": 256,
+      "kv_mib": 256
+    },
+    "pressure924-1": {
+      "policy": "fcfs",
+      "seed": 924,
+      "workload": "graded_holdout",
+      "requests": 96,
+      "rate": 12,
+      "context": 2048,
+      "interactive": 256,
+      "kv_mib": 256
+    },
+    "pressure924-2": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 924,
+      "workload": "graded_holdout",
+      "requests": 96,
+      "rate": 12,
+      "context": 2048,
+      "interactive": 256,
+      "kv_mib": 256
+    },
+    "thinking925-0": {
+      "policy": "guarded_v4",
+      "seed": 925,
+      "workload": "mixed_lookup",
+      "requests": 18,
+      "rate": 4,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "thinking925-1": {
+      "policy": "guarded_v4",
+      "seed": 925,
+      "workload": "mixed_lookup",
+      "requests": 18,
+      "rate": 4,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960,
+      "adaptive_thinking": true
+    }
+  },
+  "hourly_rate": 1.32,
+  "time_limit_s": 3600,
+  "recovery": "Reconnected after stalled CLI before first launch. Same T4, same sources and pilot commands. Sequential remote queue with 420s per-trial timeout.",
+  "sha256": "f6c9ebd7430d593a99081faca10ea89967168e0d1de533d3d603c8496e22ccad",
+  "finished": [
+    "mixed920-0",
+    "mixed920-1",
+    "mixed920-2",
+    "prefix921-0",
+    "prefix921-1",
+    "prefix921-2",
+    "model922-0",
+    "model922-1",
+    "model922-2",
+    "model923-0",
+    "model923-1",
+    "model923-2",
+    "pressure924-0",
+    "pressure924-1",
+    "pressure924-2",
+    "thinking925-0",
+    "thinking925-1"
+  ],
+  "prefix_retry": "First prefix921-0 failed before inference. 8192 max context required 0.88 GiB KV vs available 0.74 GiB. Retry all prefix jobs with context 2048. Longest prompt plus answer cap 823.",
+  "model_retry": "First 4B startup exhausted 420s timeout with manifest only. Retried using cached weights and 540s process timeout on same T4.",
+  "reporting_retry": {
+    "key": "thinking925-1",
+    "reason": "ReasoningConfig serialization failed after inference. Reran the same command with dataclasses.asdict as JSON fallback on the summary only. Manifest commit is the base snapshot.",
+    "file": "headroom/engine/vllm_runner.py",
+    "sha256": "bca124b9099a154b8117c5f825427faaf8f61ed1cb8de4b8ddc6a681f2532f31"
+  },
+  "stop_requested": true,
+  "after": 193.73
+}
