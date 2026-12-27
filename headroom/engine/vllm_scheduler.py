@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Any
 
 PACED = ("adaptive_v3", "paced_only", "paced_decode_first")
-V2_POLICIES = ("headroom_adaptive_v2", "elastic_reserve", *PACED)
+V2_POLICIES = ("headroom_adaptive_v2", "elastic_reserve", "guarded_v4", *PACED)
 
 SUPPORTED_VLLM_POLICIES = (
     "fcfs_instrumented",
@@ -184,9 +184,39 @@ def prepare_running(running, policy):
     def prompt_left(req):
         return req.num_computed_tokens < req.num_prompt_tokens
 
-    if policy == "paced_decode_first":
+    if policy in ("paced_decode_first", "guarded_v4"):
         running.sort(key=prompt_left)
     return [r.request_id for r in running if not prompt_left(r)]
+
+
+class PaceGuard:
+    """Synchronous T4/Qwen3-0.6B controller. Track credit from actual decode grants."""
+
+    def __init__(self):
+        self._streams = {}
+
+    def limit(self, ready, now_s, ceiling, kv_usage):
+        # A new stream starts at its first eligible decode. Forget departed streams.
+        self._streams = {key: self._streams.get(key, (now_s, 0)) for key in ready}
+        if not ready:
+            return ceiling
+        allowance = math.inf
+        for key, (start, grants) in self._streams.items():
+            cls = infer_class_and_slo(str(key))[0]
+            target = 60 if cls in ("long_context", "reasoning") else 50
+            credit = grants * target - (now_s - start) * 1000
+            # Spend or repay over several steps. Bound the impact of stalls and idle gaps.
+            allowance = min(allowance, target + max(-12, min(30, credit / 4)))
+        # T4 fit in experiments/regression/calibration.csv, mixed model. Leave
+        # 4 ms for error, and keep partial prompts advancing even under debt.
+        fixed_ms = 6.9314 + 6.0149 + 1.2597 * len(ready) + 6.9307 * kv_usage
+        prompt = max(64, int((allowance - fixed_ms - 4) / 0.1897))
+        return min(ceiling, len(ready) + prompt)
+
+    def record(self, allocations):
+        for key, (start, grants) in self._streams.items():
+            if allocations.get(key, 0):
+                self._streams[key] = (start, grants + 1)
 
 
 def paced_limit(running, telemetry, ceiling):
@@ -590,6 +620,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             super().__init__(*args, **kwargs)
             self._hr_cfg = HeadroomVLLMConfig.from_env()
             self._hr_trace = _JsonlTraceLogger(self._hr_cfg.trace_path)
+            self._hr_guard = PaceGuard()
             self._hr_step = 0
             self._hr_t0 = time.monotonic()
             self._hr_seen_admits: set[str] = set()
@@ -839,7 +870,10 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             ceiling = self.max_num_scheduled_tokens
             limit = ceiling
             try:
-                if self._hr_cfg.policy in PACED:
+                if self._hr_cfg.policy == "guarded_v4":
+                    limit = self._hr_guard.limit(ready, now_mono, ceiling, usage)
+                    self.max_num_scheduled_tokens = limit
+                elif self._hr_cfg.policy in PACED:
                     limit = paced_limit(self.running, self._hr_telemetry, ceiling)
                     self.max_num_scheduled_tokens = limit
                 output = super().schedule(throttle_prefills=throttle_prefills)
@@ -892,6 +926,8 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
 
             # Snapshot step token counts to measure next step's wall duration accurately.
             num_sched_map = getattr(output, "num_scheduled_tokens", None) or {}
+            if self._hr_cfg.policy == "guarded_v4":
+                self._hr_guard.record(num_sched_map)
             prefill_toks_step = 0
             decode_reqs_step = 0
             for _rid, n_tok in num_sched_map.items():

@@ -1,0 +1,7 @@
+# Guarded v4 test plan
+
+The target is more all-deadline responses per second than v2 at six parcel requests/s without losing timely short questions or documents in aggregate. Report first-token P95 and maximum delivery gaps even when all deadlines pass. The cost model and controller come from the earlier regression study. Keep the original deadlines, reserve, request generator, completion rules and strict answer checker. The policy gets no output lengths. Treat any parcel improvement as workload specific.
+
+Freeze eight new paired T4 seeds 801–808 with 96 requests per run, 960 MiB cache, Qwen3-0.6B. Randomize policy order inside pairs. Report paired differences with a 95% seed bootstrap interval and two-sided sign flips. Require the lower goodput bound above zero, no aggregate class losses, no lost strict correct answers, no failed or truncated requests and no skipped decoder turns before calling this a hardware win. Check output sequence changes. Retain v2 as the reference pending independent mixed traffic and cache-pressure evidence.
+
+For offline screening, replay archived v2 lengths and arrivals from seeds 510 and 711–714 and independently check the earlier boundary traces 201–205. Compare v2, decode-first pacing and guarded v4 using the same simulator. Use empirical T4 intervals from 510, 711, 712 and perturb step durations by ±10%. Check v2 predictions against measurements. A CPU projection cannot pass the hardware gate.

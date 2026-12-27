@@ -28,6 +28,13 @@ def plan(name):
         "elastic_reserve",
     ]
     graded = dict(workload="graded", requests=64, kv_mib=960, interactive=256)
+    if name == "guarded":
+        for seed in range(801, 809):
+            group(
+                f"guard{seed}", ["headroom_adaptive_v2", "guarded_v4"], seed=seed,
+                workload="graded_holdout", rate=6, requests=96, interactive=256, kv_mib=960,
+            )
+        return jobs
     if name == "regression":
         settings = dict(workload="graded_holdout", rate=6, requests=96, interactive=256, kv_mib=960)
         variants = [
