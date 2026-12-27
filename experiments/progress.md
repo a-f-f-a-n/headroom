@@ -85,7 +85,7 @@ The runner recorded a successful stop and a balance of 195.44 CU, down 0.92 from
 
 ## M80–M81 · Guarded v4 update
 
-[Results](../docs/guarded_results.md) compare the adaptive margin and first-token forecast with the original 695fa66 controller. The main and load CSVs were regenerated and the unchanged control rows checked against the earlier revision. A separate [burst replay](guarded_burst.csv) measures clearance of outstanding work. No GPU credits were used.
+[Results](../docs/guarded_results.md) compare the adaptive margin and first-token forecast with the original 90532d8 controller. The main and load CSVs were regenerated and the unchanged control rows checked against the earlier revision. A separate [burst replay](guarded_burst.csv) measures clearance of outstanding work. No GPU credits were used.
 
 ## M82–M88 · Guarded v4 hardware and transfer checks
 
@@ -94,3 +94,7 @@ The runner recorded a successful stop and a balance of 195.44 CU, down 0.92 from
 ## M89–M95 · Transfer and first-token latency
 
 All 17 [T4 transfer trials](../docs/v4_transfer.md) verified and the assignment ended. The cumulative ledger estimate is 9.85 CU. [Latency research](../docs/v4_tail.md) describes 600 development, 560 comparison and 180 extended simulations. The proposed 640-token recovery rule remains offline. The single-seed hardware results apply to the frozen scheduler.
+
+## M96 · Published source references
+
+M26–M95 follow the updated GitHub history through M25. The [revision map](published_revisions.csv) links the original local IDs used in GPU archives to the published commits. Archive manifests and run ledgers retain their measured source IDs for verification. The mapped revisions preserve the implementation and incorporate the earlier documentation corrections on main.

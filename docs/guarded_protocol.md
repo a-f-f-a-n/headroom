@@ -25,11 +25,11 @@ python -m scripts.colab_pair --gpu T4 --campaign guarded --spent 9 --output resu
 python -m benchmarks.guarded_report results/gpu_guarded
 ```
 
-The report writes experiments/guarded_gpu.csv and experiments/guarded_gpu.json after archive, input and timing checks. The GPU policy uses actual grants. The historical CPU planner counted planned grants before simulated eviction. Starting at 3bf98d7 it records surviving grants. See [updated results](v4_findings.md). No simulated v4 preemptions occurred in the main study or exploratory load sweep.
+The report writes experiments/guarded_gpu.csv and experiments/guarded_gpu.json after archive, input and timing checks. The GPU policy uses actual grants. The historical CPU planner counted planned grants before simulated eviction. Starting at f115ab6 it records surviving grants. See [updated results](v4_findings.md). No simulated v4 preemptions occurred in the main study or exploratory load sweep.
 
 
 ## In-place revision before GPU testing
 
-Use the updated `guarded_v4` implementation from 61d3437 or its documented successor. The campaign name, seed pairs and evaluation criteria are unchanged. Record the source commit with each archive because the policy name alone no longer distinguishes the two revisions. The previous controller and its original CSVs remain at 695fa66. To reproduce the historical burst comparison, use the current guarded_burst.py driver with that checkout's modules and inputs.
+Use the updated `guarded_v4` implementation from f85bfd6 or its documented successor. The campaign name, seed pairs and evaluation criteria are unchanged. Record the source commit with each archive because the policy name alone no longer distinguishes the two revisions. The previous controller and its original CSVs remain at 90532d8. To reproduce the historical burst comparison, use the current guarded_burst.py driver with that checkout's modules and inputs.
 
 The adaptive timing reserve follows ideas from [VelServe](https://arxiv.org/abs/2611.18392) and [Tokens in the Bank](https://arxiv.org/abs/2612.10091). The forecast draws on [Urgency](https://arxiv.org/abs/2612.33869) and [Caesura](https://arxiv.org/abs/2612.30744). Our simplified controller retains decoder priority. It leaves admission ordering and eviction scoring unchanged. The native trace reports margin_ms and extra_tokens, which describe the budget decision. Actual allocated work can be smaller. The native forecast uses remaining eligible prompt work and engine arrival timestamps. Replay uses prompts included in the initial simulated batch plan and intended arrivals. Both use only observed progress. The timing model assumes synchronous Qwen3-0.6B serving on a T4.

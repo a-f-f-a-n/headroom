@@ -1,6 +1,6 @@
 # Guarded v4 expansion protocol
 
-Baseline commit 5f3f971 retains the earlier v4. Keep the 801–808 paired hardware comparison isolated. The [existing pass conditions](guarded_protocol.md) remain in force. Compare CPU policies on matched inputs and separate development replays from new stress tests. Stock hardware FCFS and a simulated FCFS policy are different controls.
+Baseline commit c7bfef8 retains the earlier v4. Keep the 801–808 paired hardware comparison isolated. The [existing pass conditions](guarded_protocol.md) remain in force. Compare CPU policies on matched inputs and separate development replays from new stress tests. Stock hardware FCFS and a simulated FCFS policy are different controls.
 
 The primary CPU question is whether projecting memory demand reduces wasted work without losing timely responses. Count all failures and separately report long-document, short-question and reasoning outcomes, first visible answers, streaming pace, cache pressure and planner cost. Use seeds 910–912, the two T4 roofline profiles, two cache sizes and interleaved reasoning, documents, chat and shared prefixes. Include Azure and BurstGPT timing samples. Keep generation quality separate. Compare FCFS, Nested WAIT, PASCAL phase and Cascade budget adaptations, v2 and guarded v4. Check v4 with growth prediction disabled.
 
@@ -35,4 +35,4 @@ For CPU generation install llama-cpp-python 0.3.38, Transformers 5.25.1 and Jinj
 
 Run `python -m benchmarks.cpu_answers DATA TOKENIZERS MODE` with base, kv8, lookup and thinking separately. The timing column is diagnostic on a shared CPU.
 
-Run `python -m scripts.v4_notebook` with git history including 18cbac7 to build the self-contained Colab notebook. The review runs on CPU. The optional T4 section embeds the transfer trial source at that revision. The 17 trials include one randomized triplet per setting for mixed traffic, prefix reuse, 1.7B, 4B and pressure, followed by a separate v4 thinking pair in fixed order. A single seed per setting is exploratory. Only the last trial limits reasoning based on active requests, leaving at least 128 tokens for an answer.
+Run `python -m scripts.v4_notebook` with git history including 44146d1 to build the self-contained Colab notebook. The review runs on CPU. The optional T4 section embeds the transfer trial source at that revision. The 17 trials include one randomized triplet per setting for mixed traffic, prefix reuse, 1.7B, 4B and pressure, followed by a separate v4 thinking pair in fixed order. A single seed per setting is exploratory. Only the last trial limits reasoning based on active requests, leaving at least 128 tokens for an answer.

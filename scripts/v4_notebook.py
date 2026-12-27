@@ -62,7 +62,7 @@ This step can consume compute units. Use a fresh T4 runtime and check your balan
 
 **Save the download, then use Runtime → Disconnect and delete runtime**, including after an error. No sign-in code goes into this notebook.""")
     commit = subprocess.check_output(
-        ["git", "rev-parse", "18cbac7122fd43ee5466cd3c2030a2a5fffff780^{commit}"], text=True
+        ["git", "rev-parse", "44146d1d491e1c7db28a261ec0e60f340edb4ae4^{commit}"], text=True
     ).strip()
     source = subprocess.check_output(
         [
