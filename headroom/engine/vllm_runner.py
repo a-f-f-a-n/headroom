@@ -72,6 +72,7 @@ class VLLMRunConfig:
     max_tokens_long_context: int = 256
     reasoning_fraction: float = 0.40
     enable_thinking: bool = True
+    adaptive_thinking: bool = False
     seed: int = 42
     output_dir: str = "results/gpu_baseline"
 
@@ -320,6 +321,13 @@ def _build_prompts(cfg: VLLMRunConfig) -> list[dict[str, Any]]:
     return prompts
 
 
+def thinking_allowance(max_tokens: int, active: int) -> int:
+    """Keep room for a visible answer. Use only load already observed at submission."""
+    if max_tokens < 256 or active < 0:
+        raise ValueError("Invalid reasoning limit or concurrency")
+    return min(max_tokens - 128, max(512, 1536 - 128 * active))
+
+
 def _slo_for_class(wclass: str) -> tuple[float, float | None, float, float]:
     """Return (ttft_slo_s, ttfat_slo_s, tpot_slo_s, e2e_slo_s)."""
     if wclass == "reasoning":
@@ -435,6 +443,12 @@ def _build_engine_args_kwargs(cfg: VLLMRunConfig, async_engine_args_cls: Any) ->
         "seed": cfg.seed,
         "enforce_eager": cfg.enforce_eager,
     }
+    if cfg.adaptive_thinking:
+        from vllm.config.reasoning import ReasoningConfig
+
+        kwargs["reasoning_config"] = ReasoningConfig(
+            reasoning_start_str="<think>", reasoning_end_str="</think>"
+        )
     if cfg.policy_label == "priority":
         kwargs["scheduling_policy"] = "priority"
     if cfg.revision:
@@ -569,14 +583,23 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
 
     sequential = cfg.isolated or cfg.workload_mode == "calibration"
 
+    submitted = 0
+
     async def handle_one(item: dict[str, Any]) -> None:
+        nonlocal submitted
         delay = item["arrival_time_s"]
         if delay > 0 and not sequential:
             await asyncio.sleep(max(0, t_start + delay - time.monotonic()))
 
         rendered = _render_prompt(item["prompt"], item["enable_thinking"])
         prompt_tok_len = len(tokenizer.encode(rendered, add_special_tokens=False))
+        active = submitted - len(records)
+        submitted += 1
+        budget = {}
+        if cfg.adaptive_thinking and item["enable_thinking"]:
+            budget["thinking_token_budget"] = thinking_allowance(item["max_tokens"], active)
         sp = SamplingParams(
+            **budget,
             temperature=0.0,
             max_tokens=item["max_tokens"],
             ignore_eos=item.get("ignore_eos", False),
@@ -643,6 +666,7 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
                     policy_name=cfg.policy_label,
                     metadata={
                         "enable_thinking": item["enable_thinking"],
+                        **budget,
                         "submitted_s": arr,
                         "finish_reason": finish,
                         "truncated": finish == "length",

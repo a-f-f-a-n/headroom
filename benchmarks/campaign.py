@@ -28,11 +28,77 @@ def plan(name):
         "elastic_reserve",
     ]
     graded = dict(workload="graded", requests=64, kv_mib=960, interactive=256)
+    if name == "v4_transfer":
+        comparisons = ["fcfs", "headroom_adaptive_v2", "guarded_v4"]
+        group(
+            "mixed920",
+            comparisons,
+            seed=920,
+            workload="mixed_lookup",
+            requests=18,
+            rate=4,
+            interactive=256,
+            reasoning=2048,
+            kv_mib=960,
+        )
+        group(
+            "prefix921",
+            comparisons,
+            seed=921,
+            workload="shared_prefix",
+            requests=24,
+            rate=8,
+            interactive=256,
+            kv_mib=768,
+        )
+        for seed, model in ((922, "1.7B"), (923, "4B")):
+            group(
+                f"model{seed}",
+                comparisons,
+                seed=seed,
+                workload="graded_holdout",
+                requests=48,
+                model=model,
+                context=2048,
+                rate=6,
+                interactive=256,
+                kv_mib=768,
+            )
+        group(
+            "pressure924",
+            comparisons,
+            seed=924,
+            workload="graded_holdout",
+            requests=96,
+            rate=12,
+            context=2048,
+            interactive=256,
+            kv_mib=256,
+        )
+        group(
+            "thinking925",
+            ["guarded_v4"] * 2,
+            seed=925,
+            workload="mixed_lookup",
+            requests=18,
+            rate=4,
+            interactive=256,
+            reasoning=2048,
+            kv_mib=960,
+        )
+        jobs["thinking925-1"]["adaptive_thinking"] = True
+        return jobs
     if name == "guarded":
         for seed in range(801, 809):
             group(
-                f"guard{seed}", ["headroom_adaptive_v2", "guarded_v4"], seed=seed,
-                workload="graded_holdout", rate=6, requests=96, interactive=256, kv_mib=960,
+                f"guard{seed}",
+                ["headroom_adaptive_v2", "guarded_v4"],
+                seed=seed,
+                workload="graded_holdout",
+                rate=6,
+                requests=96,
+                interactive=256,
+                kv_mib=960,
             )
         return jobs
     if name == "regression":
@@ -236,6 +302,10 @@ def verify_campaign(path, jobs, commit):
             }
             if any(cfg[field] != params[arg] for arg, field in fields.items() if arg in params):
                 raise ValueError("Trial settings changed")
+            if cfg.get("adaptive_thinking", False) != params.get("adaptive_thinking", False):
+                raise ValueError("Unexpected thinking policy")
+            if key.startswith("thinking925-"):
+                cfg.pop("adaptive_thinking", None)
             if cfg["model"] != "Qwen/Qwen3-" + params.get("model", "0.6B") or cfg[
                 "kv_cache_memory_bytes"
             ] != (params.get("kv_mib", 0) * 2**20 or None):

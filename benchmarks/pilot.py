@@ -70,6 +70,7 @@ def main():
     parser.add_argument("--invariant", action="store_true")
     parser.add_argument("--isolated", action="store_true")
     parser.add_argument("--profile", action="store_true")
+    parser.add_argument("--adaptive-thinking", action="store_true")
     parser.add_argument("--fixed", action="store_true")
     parser.add_argument("--kv-mib", type=int)
     parser.add_argument("--output", type=Path, required=True)
@@ -113,6 +114,7 @@ def main():
         max_num_seqs=a.seqs,
         isolated=a.isolated,
         profile=a.profile,
+        adaptive_thinking=a.adaptive_thinking,
         fixed_output_length=a.fixed,
         policy_label=a.policy,
         workload_mode=a.workload,
