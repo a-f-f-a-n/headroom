@@ -28,6 +28,8 @@ def plan(name):
         "elastic_reserve",
     ]
     graded = dict(workload="graded", requests=64, kv_mib=960, interactive=256)
+    if name == "paced_remaining":
+        return {k: job for k, job in plan("paced").items() if job["seed"] >= 513}
     if name == "paced":
         compare = ["headroom_adaptive_v2", "adaptive_v3"]
         group(

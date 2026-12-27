@@ -221,7 +221,10 @@ def run(directory, gpu, spent, repeat=False, campaign=None):
         target = directory / "artifacts.zip"
 
         def collect():
-            output = cli("exec", *session, code=ARCHIVE, timeout=30)
+            try:
+                output = cli("exec", *session, code=ARCHIVE, timeout=120)
+            except subprocess.TimeoutExpired:
+                output = cli("exec", *session, code=ARCHIVE, timeout=120)
             match = re.search(r"DIGEST=([a-f0-9]{64})", output)
             if not match:
                 raise RuntimeError("Missing artifact digest")

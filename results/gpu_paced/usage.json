@@ -1,0 +1,142 @@
+{
+  "session": "headroom-0663ab917649",
+  "commit": "7675ddd84c7a28180bed0a8c2d2c3bc80ccddc9a",
+  "gpu": "T4",
+  "before": 196.92,
+  "prior_spend": 7.0,
+  "stage": "mixed512-1",
+  "campaign": "paced",
+  "jobs": {
+    "parcel-0": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 510,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "parcel-1": {
+      "policy": "adaptive_v3",
+      "seed": 510,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "mixed511-0": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 511,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed511-1": {
+      "policy": "adaptive_v3",
+      "seed": 511,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed512-0": {
+      "policy": "adaptive_v3",
+      "seed": 512,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed512-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 512,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed513-0": {
+      "policy": "adaptive_v3",
+      "seed": 513,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed513-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 513,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed514-0": {
+      "policy": "adaptive_v3",
+      "seed": 514,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed514-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 514,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed515-0": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 515,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed515-1": {
+      "policy": "adaptive_v3",
+      "seed": 515,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    }
+  },
+  "hourly_rate": 1.32,
+  "time_limit_s": 1800,
+  "finished": [
+    "parcel-0",
+    "parcel-1",
+    "mixed511-0",
+    "mixed511-1",
+    "mixed512-0",
+    "mixed512-1"
+  ],
+  "sha256": "89efe13e79b0ed42b828544698492dff003bd4b91ae3bba6045b7d7e9086662d",
+  "stop_requested": true,
+  "after": 196.65
+}

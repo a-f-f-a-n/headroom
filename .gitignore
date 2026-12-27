@@ -21,3 +21,6 @@ venv/
 results/tmp/
 results/sim/records/
 **/stdout_stderr.log
+
+# Transient code snapshot staged by the GPU runner
+results/gpu_*/pilot.zip
