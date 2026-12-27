@@ -72,3 +72,9 @@ Completed 26 T4 trials and 1984 requests under 0.6B, including 960 held-out exec
 ## M44–M61 · Mixed traffic and Adaptive v3
 
 [Mixed design](../docs/mixed_protocol.md) and [results](../docs/mixed_results.md) cover 600 initial runs, 600 follow-ups, 200 cost sensitivity runs and 1,200 independent replication runs. [GPU protocol](../docs/paced_protocol.md) and [results](../docs/paced_results.md) cover the separate 372 executions across two T4 sessions. The recovery archive contains six completed runs and the continuation contains the other six. The simulation gain did not transfer reliably. Colab reported 196.47 CU, 0 CU/hour and no active assignments at the last check. The [ledger](colab_usage.csv) estimates 7.08 CU across recorded sessions.
+
+## M63–M76 · Diagnosing the parcel regression
+
+The [frozen design](../docs/regression_protocol.md) and [paper review](../research/regression_review.md) motivated tests of scheduling order, reserve size and the token limit. [Results](../docs/regression_results.md) cover 31 verified T4 runs, including 25 matched comparisons, five more concurrency settings and one serial replay. The [trace viewer](decoder_view.html) covers seed 510. [Further checks](../docs/transfer_checks.md) include 720 public-trace simulations. The [reproduction guide](../docs/regression_reproduction.md) requires no GPU.
+
+The runner recorded a successful stop and a balance of 195.44 CU, down 0.92 from its initial reading. The 2,737-second wall-time estimate is 1.00357 CU at 1.32 CU/hour, including setup and teardown. The cumulative time-based estimate is 8.08 CU. The follow-up environment lacked a live keyring for another independent usage check.

@@ -2,9 +2,13 @@
 
 When short questions, long documents and reasoning requests compete for limited GPU memory, which scheduling decisions improve timely answers, and which users wait longer?
 
-[Six-page research draft](research/headroom.pdf) · [Interactive simulation explorer](experiments/explorer.html) · [T4 follow-up](docs/paced_results.md) · [Simulation study](docs/mixed_results.md) · [Research scope](research/scheduling_scope.md)
+[Regression report](research/regression.pdf) · [Paper review](research/regression_review.md) · [Interactive decoder traces](experiments/decoder_view.html) · [Reproduce the analysis](docs/regression_reproduction.md)
+
+[Earlier six-page research draft](research/headroom.pdf) · [Interactive simulation explorer](experiments/explorer.html) · [T4 follow-up](docs/paced_results.md) · [Simulation study](docs/mixed_results.md) · [Research scope](research/scheduling_scope.md)
 
 ## Findings
+
+- **What caused the 89/96 to 13/96 drop?** In 25 controlled T4 runs, a continuing prompt could spend v3's shared token budget before active answers got a turn. Moving those answers first eliminated 8,223 skips and improved timing from 145 to 386 passes out of 480. V2 had 377. The variant lost 47 short-question passes and gained 56 document passes versus v2. Keep decoder priority experimental. [Results](docs/regression_results.md) · [Reasoning and simulation checks](docs/transfer_checks.md)
 
 - **T4 mixed traffic.** In five paired Qwen3-0.6B trials at 4 requests/s with a 960 MiB KV budget, Adaptive v2 passed 76/90 requests and v3 passed 75/90. Mean v3 minus v2 goodput was −0.010 answers/s (95% paired interval −0.107 to +0.066). Both passed 30/30 short and 17/30 reasoning requests. Every first token was timely.
 - **Identical outputs, different delivery.** In a separate 96-request parcel pair at 6/s, v2 met all timing goals 89 times and v3 only 13. Every miss involved token generation pace alone. Neither produced a strictly formatted correct response. Keep v3 experimental.
