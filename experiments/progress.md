@@ -86,3 +86,7 @@ The runner recorded a successful stop and a balance of 195.44 CU, down 0.92 from
 ## M80–M81 · Guarded v4 update
 
 [Results](../docs/guarded_results.md) compare the adaptive margin and first-token forecast with the original 695fa66 controller. The main and load CSVs were regenerated and the unchanged control rows checked against the earlier revision. A separate [burst replay](guarded_burst.csv) measures clearance of outstanding work. No GPU credits were used.
+
+## M82–M88 · Guarded v4 hardware and transfer checks
+
+[Protocol](../docs/v4_expansion.md) · [Findings](../docs/v4_findings.md). The paired hardware gate passed at 763 versus 719 timely responses. First tokens slowed and strict accuracy remained zero. The cumulative wall-time estimate reached 8.64 CU. Separate CPU checks cover workload transfer, stress, cache precision, drafting and thinking. The 17 follow-up hardware configurations passed tokenizer preflight. The Colab notebook generator embeds their frozen source and keeps execution optional.

@@ -25,7 +25,7 @@ python -m scripts.colab_pair --gpu T4 --campaign guarded --spent 9 --output resu
 python -m benchmarks.guarded_report results/gpu_guarded
 ```
 
-The report writes experiments/guarded_gpu.csv and experiments/guarded_gpu.json after archive, input and timing checks. The GPU policy uses actual grants. The CPU planner counts planned grants before simulated eviction. No simulated v4 preemptions occurred in the main study or exploratory load sweep.
+The report writes experiments/guarded_gpu.csv and experiments/guarded_gpu.json after archive, input and timing checks. The GPU policy uses actual grants. The historical CPU planner counted planned grants before simulated eviction. Starting at 3bf98d7 it records surviving grants. See [updated results](v4_findings.md). No simulated v4 preemptions occurred in the main study or exploratory load sweep.
 
 
 ## In-place revision before GPU testing
