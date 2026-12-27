@@ -1,0 +1,17 @@
+key,policy,n,accepted,correct,timely_correct
+guard801-0,guarded_v4,96,95,83,80
+guard801-1,headroom_adaptive_v2,96,95,83,77
+guard802-0,guarded_v4,96,96,89,89
+guard802-1,headroom_adaptive_v2,96,96,89,89
+guard803-0,headroom_adaptive_v2,96,95,89,88
+guard803-1,guarded_v4,96,95,89,88
+guard804-0,guarded_v4,96,95,84,84
+guard804-1,headroom_adaptive_v2,96,95,84,78
+guard805-0,guarded_v4,96,96,92,92
+guard805-1,headroom_adaptive_v2,96,96,92,80
+guard806-0,headroom_adaptive_v2,96,96,93,87
+guard806-1,guarded_v4,96,96,93,92
+guard807-0,guarded_v4,96,96,90,90
+guard807-1,headroom_adaptive_v2,96,96,90,83
+guard808-0,guarded_v4,96,96,88,88
+guard808-1,headroom_adaptive_v2,96,96,87,81

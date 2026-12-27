@@ -17,3 +17,14 @@ def test_unmatched_trials_rejected():
         list(summarize([row], ["dynamic"], [64]))
     with pytest.raises(ValueError, match="Duplicate"):
         list(summarize([row, row], ["dynamic"], [64]))
+
+
+def test_format_adapter_checks_the_requested_parcel():
+    from benchmarks.parcel_format import extract
+
+    prompt = "What is the tag of parcel 2? Return only the six digits."
+    assert extract(prompt, "The tag of parcel 2 is **123456**.") == "123456"
+    assert extract(prompt, "The tag of parcel 2 is 001234.") == "001234"
+    assert extract(prompt, "The tag of parcel 21 is 123456.") is None
+    assert extract(prompt, "The tag of parcel 2 is **123456.") is None
+    assert extract(prompt, "123456 or 234567") is None
