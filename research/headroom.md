@@ -85,3 +85,17 @@ All three v2 timing passes were long lookups. None passed strict exact-answer gr
 On the six-arrivals/s v2 replay, the simulator predicted 134 passes using the original prefill cost and 441 after scaling that cost to 65% using separate development data. Even with measured output lengths supplied, both missed the observed 385. A similar direction of simulated goodput gain under both costs cannot substitute for a hardware comparison.
 
 Five previously inspected Azure conversation windows provided a separate check. V3 and v2 met the 90% target with bounded observed queue growth through 0.25 requests/s at 192 blocks and 0.30 at 384. V3 missed the smaller-cache cutoff at 0.30 by one request in 200. The public trace lacks reasoning labels. Short windows cannot establish sustained capacity.
+
+\newpage
+
+## 5. A hardware reversal with identical answers
+
+We fixed both versions before testing a fresh 96-request parcel trace at six arrivals per second (seed 510). Both T4 runs generated the same 1,676 output tokens with identical sequences for every request. All requests started and finished within their respective deadlines. Neither scheduler preempted a request. **V2 met every timing target on 89 requests and v3 on 13.** Every miss came from generation pace. Neither policy returned an exact six-digit-only answer.
+
+![](../experiments/parcel_probe.png)
+
+The upper panel shows active requests at scheduler steps including warmup. Each point below is one request positioned by intended arrival after warmup. A point above 100% missed its per-token target.
+
+The median active count across scheduler steps rose from 3 to 10. V3 hit its reduced token limit on 326 of 492 steps. Mean time per output token at the 95th percentile rose from 64 to 145 ms. Fewer requests met the target in both classes (42 to 7 of 44 short and 47 to 6 of 52 long). Excessive preemption and differences in answer length cannot explain this pair. The step counts include warmup and do not measure time-weighted occupancy.
+
+The simulation with these measured lengths predicted 16 v2 passes and 84 v3 passes. With the alternative prompt cost it predicted 94 and 96. Neither setting reproduced the direction. This single paired observation is a counterexample to assuming simulation transfers across workloads. Run order, kernel behavior, admission and native batch order remain potential contributors. The results do not identify a single causal mechanism.

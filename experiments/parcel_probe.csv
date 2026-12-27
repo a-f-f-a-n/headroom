@@ -1,0 +1,5 @@
+policy,scale,elapsed,n,hits,attainment,goodput,failed,ttft95,ttfat95,wait95,wait10,preemptions,recomputed,miss_ttft,miss_ttfat,miss_tpot,miss_e2e
+headroom_adaptive_v2,1,16.463258,96,16,0.166667,0.971861,0,1.130086,1.130086,0.736904,0,0,0,5,5,80,0
+headroom_adaptive_v2,0.65,16.111751,96,94,0.979167,5.834251,0,0.221074,0.221074,0.051618,0,0,0,0,0,2,0
+adaptive_v3,1,16.511165,96,84,0.875,5.087466,0,1.257164,1.257164,0.941394,0,0,0,0,0,12,0
+adaptive_v3,0.65,16.114879,96,96,1.0,5.957228,0,0.285307,0.285307,0.063711,0,0,0,0,0,0,0
