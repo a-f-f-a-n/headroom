@@ -6,7 +6,7 @@ Measure seconds from intended arrival (submission for sequential calibration and
 
 GPU timestamps measure cumulative stream observations. Chunk gaps exclude empty updates. Individual token latency within chunks is unknown. Queue wait ends at first scheduling on the same host monotonic clock. Preserve absent events as unknown. Preempted computed tokens estimate discarded work, which can differ from work repeated. Cache hits count prompt tokens at admission. KV occupancy and scheduler overhead are sampled unless every step is traced. Missing trace data cannot support resource comparisons.
 
-## Independent audit at 5300c94
+## Independent audit at 744c970
 
 Highest priority was an invalid success predicate (E2E and 1.5× TPOT only), fabricated first answers at simulator completion and GPU end-of-stream, and scheduling equated with first token. Both benchmarks and scripts were missing from package discovery. GitHub Actions run 51894771370 failed. Plain pytest now exercises both packages locally. CI requires a new remote run.
 

@@ -32,7 +32,7 @@
 
 ## M20 • Colab transfer failure and recovery
 
-- Attempt pair02 used commit `7e41b08` on a T4 at 1.32 CU/hour. Both immediate readings were 397.40 CU. Recheck for delayed billing before the next allocation. Colab acknowledged unassignment with HTTP 204.
+- Attempt pair02 used commit `870e655` on a T4 at 1.32 CU/hour. Both immediate readings were 397.40 CU. Recheck for delayed billing before the next allocation. Colab acknowledged unassignment with HTTP 204.
 - The Contents API accepted the source upload (HTTP 201). The kernel raised FileNotFoundError for `pilot.zip` before installation. Neither policy ran. There are no measurement artifacts from this attempt.
 - The runner now locates the source by digest across the filesystem root, /content and kernel working directory. It writes results beside that source for download. Separate stages identify failures and preserve the original benchmark error when partial collection fails. Local tests cover different roots, a stale archive, failed setup, failed installation, missing partial results and scoped shutdown. Live validation is pending.
 
@@ -47,8 +47,12 @@ T4 attempts pair03 and pair04 verified source transfer and stopped during instal
 
 ## M24 • First paired T4 inference
 
-[Verified transfer](../results/gpu_m24/usage.json) and [raw results](../results/gpu_m24/artifacts.zip) at 096eeee. The [5.25.1 CPU preflight](qwen_preflight_525.json) reproduced the 288 input checks. Both 12-request runs had seven completed answers, five length stops and four combined SLO passes. Five outputs diverged. Timing cannot isolate instrumentation overhead. The runtime stopped and the account read 397.30 CU with zero assignments. Next control adds a second stock run after the instrumented process with identical parameters.
+[Verified transfer](../results/gpu_m24/usage.json) and [raw results](../results/gpu_m24/artifacts.zip) at eee32e1. The [5.25.1 CPU preflight](qwen_preflight_525.json) reproduced the 288 input checks. Both 12-request runs had seven completed answers, five length stops and four combined SLO passes. Five outputs diverged. Timing cannot isolate instrumentation overhead. The runtime stopped and the account read 397.30 CU with zero assignments. Next control adds a second stock run after the instrumented process with identical parameters.
 
 ## M25 • Stock repeat and decoding audit
 
-[Results and limitations](../docs/t4_pilot.md). T4 control at 35457c3. Seven of twelve stock outputs changed between repeats. All 60 records across M24 and M25 passed clock ordering and decoded boundary checks. Exact parity failed, so policy ranking and instrumentation overhead remain unresolved. Both archives were downloaded and digest checked. Final live query showed 397.00 CU, 0.00 CU/hour and zero assignments.
+[Results and limitations](../docs/t4_pilot.md). T4 control at a6cae0e. Seven of twelve stock outputs changed between repeats. All 60 records across M24 and M25 passed clock ordering and decoded boundary checks. Exact parity failed, so policy ranking and instrumentation overhead remain unresolved. Both archives were downloaded and digest checked. Final live query showed 397.00 CU, 0.00 CU/hour and zero assignments.
+
+## History rewrite note
+
+All 30 commits were rewritten to `a-f-f-a-n <affangazi0@gmail.com>`. Raw immutable GPU archives in `results/gpu_m24/` and `results/gpu_m25/` retain their original commit IDs inside `usage.json` and `artifacts.zip` so `scripts.pilot_report` verification stays exact (`096eeee` → `eee32e1`, `35457c3` → `a6cae0e`).
