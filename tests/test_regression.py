@@ -131,3 +131,11 @@ def test_interval_estimator_can_drop_negative_coefficients():
     x = np.array([[1.0, 0], [1, 1], [1, 2]])
     assert np.allclose(nonnegative(x, np.array([2.0, 3, 4])), [2.0, 1])
     assert np.allclose(nonnegative(x, np.array([4.0, 3, 2])), [3.0, 0])
+
+
+def test_negative_or_unrelated_parcel_not_correct():
+    from benchmarks.parcel_quality import affirmative
+
+    assert affirmative("The tag of parcel 9 is **123456**.", "9", "123456")
+    assert not affirmative("The tag of parcel 8 is **123456**.", "9", "123456")
+    assert not affirmative("The tag of parcel 9 is not 123456.", "9", "123456")
