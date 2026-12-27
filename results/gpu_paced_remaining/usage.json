@@ -1,0 +1,84 @@
+{
+  "session": "headroom-cc8bb0d5eea7",
+  "commit": "b0459e3fc8ff1c792fe59cf292d1d631165c1bbd",
+  "gpu": "T4",
+  "before": 196.65,
+  "prior_spend": 7.5,
+  "stage": "complete",
+  "campaign": "paced_remaining",
+  "jobs": {
+    "mixed513-0": {
+      "policy": "adaptive_v3",
+      "seed": 513,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed513-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 513,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed514-0": {
+      "policy": "adaptive_v3",
+      "seed": 514,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed514-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 514,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed515-0": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 515,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    },
+    "mixed515-1": {
+      "policy": "adaptive_v3",
+      "seed": 515,
+      "workload": "mixed_lookup",
+      "rate": 4,
+      "requests": 18,
+      "interactive": 256,
+      "reasoning": 2048,
+      "kv_mib": 960
+    }
+  },
+  "hourly_rate": 1.32,
+  "time_limit_s": 1800,
+  "finished": [
+    "mixed513-0",
+    "mixed513-1",
+    "mixed514-0",
+    "mixed514-1",
+    "mixed515-0",
+    "mixed515-1"
+  ],
+  "sha256": "4ed46948ce5477be55941637b838f85c54024eaeec97dce0c53f679598d7c788",
+  "stop_requested": true,
+  "after": 196.47
+}
