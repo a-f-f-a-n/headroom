@@ -1,17 +1,17 @@
 # Headroom
 
-How much traffic can an inference scheduler serve within latency deadlines when the KV cache is constrained? Headroom compares admission, ordering and preemption policies with paired CPU replays and an optional vLLM runner for Qwen3.
+When short questions, long documents and reasoning requests compete for limited GPU memory, which scheduling decisions improve timely answers, and which users wait longer?
+
+[Six-page research draft](research/headroom.pdf) · [Interactive simulation explorer](experiments/explorer.html) · [T4 follow-up](docs/paced_results.md) · [Simulation study](docs/mixed_results.md) · [Research scope](research/scheduling_scope.md)
 
 ## Findings
 
-- **[Paired T4 evaluation](docs/campaign.md).** At 6 requests/s on parcel lookups, adaptive v2 averaged 4.724 compliant answers/s vs 4.737 for stock FCFS across five paired seeds. Neither reached 90% attainment. Time per output token was the dominant constraint.
-- **Simulated load limits.** Across five held-out Azure conversation windows, all four policies met the 90% target through 0.30 requests/s at 384 KV blocks. At 192 blocks the limits were 0.25–0.30. One request changed the cutoff. These short replays use a T4-calibrated 0.6B cost model.
-- **Tail latency.** At 192 blocks and 0.50 requests/s, adaptive v2 reduced mean window P95 time to first token from 4.90 s (FCFS) to 1.22 s. Neither met the attainment target. The paired goodput interval included zero.
-- **Reserve trade-off.** In five synthetic memory-pressure runs per variant, dropping the reserve increased mean goodput from 0.153 to 0.202 compliant requests/s and preemptions from 7.6 to 53.4 per run. The elastic alternative remains experimental.
-- **Historical GPU evidence.** The old metric omitted two deadlines. Among 1,393 GPU records, 317 report an answer despite unfinished thinking. Missing finish reasons prevent exact corrected goodput.
-- **[T4 pilot](docs/t4_pilot.md).** Stock and instrumented FCFS each completed seven answers in 12 requests. Five token sequences differed. The timing comparison failed the output control.
+- **T4 mixed traffic.** In five paired Qwen3-0.6B trials at 4 requests/s with a 960 MiB KV budget, Adaptive v2 passed 76/90 requests and v3 passed 75/90. Mean v3 minus v2 goodput was −0.010 answers/s (95% paired interval −0.107 to +0.066). Both passed 30/30 short and 17/30 reasoning requests. Every first token was timely.
+- **Identical outputs, different delivery.** In a separate 96-request parcel pair at 6/s, v2 met all timing goals 89 times and v3 only 13. Every miss involved token generation pace alone. Neither produced a strictly formatted correct response. Keep v3 experimental.
+- **Simulation.** In 1,200 independent-replication runs across six schedulers, v3 gained 4.7% mean timing goodput over v2. Its advantage over the Cascade adaptation was uncertain. The PASCAL adaptation had the shortest mean P95 first-answer delay and Nested WAIT discarded the least work. The simulator got the parcel ranking wrong.
+- **Load limits.** Across five previously evaluated Azure windows, v3 and v2 both reached the 90% threshold through 0.25 requests/s at 192 blocks and 0.30 at 384. These short runs cannot establish sustained capacity.
 
-[Load curves and controls](docs/protocol.md) · [Ablations and prediction](docs/ablation.md) · [Metric audit](docs/validation.md) · [Progress](experiments/progress.md)
+[Earlier GPU campaign](docs/campaign.md) · [Deadline audit](docs/deadlines.md) · [Load protocol](docs/protocol.md) · [Historical corrections](docs/validation.md) · [Progress](experiments/progress.md)
 
 ## CPU demonstration
 
@@ -36,6 +36,8 @@ headroom report
 OPENBLAS_NUM_THREADS=1 python -m benchmarks.ablate
 python -m benchmarks.replay_sim_fidelity --matrix-dir results/gpu_m10 --sim-cfg-06b configs/sim_t4_qwen3_0_6b_roofline.json --out experiments/fidelity.json
 ```
+
+To reproduce the [mixed results](docs/mixed_results.md), follow the CPU commands there. Use [the T4 report](docs/paced_results.md) for offline hardware analysis. To explore the replication by class, download `experiments/explorer.html` and open it locally.
 
 ## Implementation
 

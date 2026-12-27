@@ -68,3 +68,7 @@ Completed 26 T4 trials and 1984 requests under 0.6B, including 960 held-out exec
 ## M35–M43 • Completed follow-up
 
 [Complete report and reproduction commands](../docs/campaign.md) · [Compute ledger](colab_usage.csv). Verified 3904 request executions in eight archives and reproduced all eight JSON reports offline. No reliable completed-answer advantage across five seeds at 6 RPS. The fixed-length interval included zero. The 4B natural-pressure trial was heavily censored. One full L4 batch-invariant pair reproduced all sequences. Keep the exploratory prefill correction separate from the original simulator. Total estimated spend including earlier pilots was 6.49 CU. No active assignment remained.
+
+## M44–M61 · Mixed traffic and Adaptive v3
+
+[Mixed design](../docs/mixed_protocol.md) and [results](../docs/mixed_results.md) cover 600 initial runs, 600 follow-ups, 200 cost sensitivity runs and 1,200 independent replication runs. [GPU protocol](../docs/paced_protocol.md) and [results](../docs/paced_results.md) cover the separate 372 executions across two T4 sessions. The recovery archive contains six completed runs and the continuation contains the other six. The simulation gain did not transfer reliably. Colab reported 196.47 CU, 0 CU/hour and no active assignments at the last check. The [ledger](colab_usage.csv) estimates 7.08 CU across recorded sessions.

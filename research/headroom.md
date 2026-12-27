@@ -99,3 +99,30 @@ The upper panel shows active requests at scheduler steps including warmup. Each 
 The median active count across scheduler steps rose from 3 to 10. V3 hit its reduced token limit on 326 of 492 steps. Mean time per output token at the 95th percentile rose from 64 to 145 ms. Fewer requests met the target in both classes (42 to 7 of 44 short and 47 to 6 of 52 long). Excessive preemption and differences in answer length cannot explain this pair. The step counts include warmup and do not measure time-weighted occupancy.
 
 The simulation with these measured lengths predicted 16 v2 passes and 84 v3 passes. With the alternative prompt cost it predicted 94 and 96. Neither setting reproduced the direction. This single paired observation is a counterexample to assuming simulation transfers across workloads. Run order, kernel behavior, admission and native batch order remain potential contributors. The results do not identify a single causal mechanism.
+
+\newpage
+
+## 6. Three classes on a T4
+
+We tested five paired seeds of 18 requests at four arrivals/s with a 960 MiB KV budget. Each trace contained six short table lookups, six long table lookups and six arithmetic problems with thinking enabled. All tasks requested a six-digit answer. Runs used greedy generation, 256 lookup tokens and 2,048 reasoning tokens. We shuffled policy order within each pair, maintained target arrivals and included all requests through drain. The two sessions used identical scheduler and workload code. Each pair ran within a single session.
+
+| Outcome across five pairs | Adaptive v2 | Adaptive v3 |
+|:--|--:|--:|
+| Completed visible answers | 86/90 | 86/90 |
+| All deadlines, short | 30/30 | 30/30 |
+| All deadlines, document | 29/30 | 28/30 |
+| All deadlines, reasoning | 17/30 | 17/30 |
+| All deadlines, combined | 76/90 | 75/90 |
+| Exact and timely | 43/90 | 44/90 |
+| Mean compliant answers/s | 0.511 | 0.501 |
+| Mean exact compliant answers/s | 0.284 | 0.291 |
+
+The primary paired difference in timing goodput was −0.010 answers/s (95% seed bootstrap interval −0.107 to +0.066). Requiring an exact visible answer gave +0.007 (−0.012 to +0.033). Neither result supports a reliable advantage. Across 90 matched inputs, 16 generated sequences differed. V2 generated 36,972 tokens and v3 generated 36,434. Four reasoning streams per policy reached the generation limit. No preemptions occurred.
+
+Every reasoning request generated its first token on time. For each policy, eight completed answers missed only the 18-second visible-answer target. One completed answer also missed the overall deadline, and four unfinished answers missed both. A timely first token therefore masked every reasoning miss. The short class passed all deadlines even though both schedulers missed 13 of 30 reasoning requests.
+
+## 7. Conclusion and limitations
+
+Keep v3 experimental. Its simulated goodput gain replicated across fresh seeds but did not transfer reliably to the T4. The largest matched hardware regression occurred with identical outputs. The next controlled test should isolate the token cap from the reserve and log per-request decode service gaps. Five short pairs on a small model cannot establish production capacity, hardware generality or fairness between tenants. The distinct tasks, deadlines and memory budgets also preclude pooling hardware and simulated results.
+
+Reproduction materials include the fixed protocols, paired seed tables, raw trial archives and analysis commands in the Headroom repository under `docs/mixed_results.md` and `docs/paced_results.md`.
