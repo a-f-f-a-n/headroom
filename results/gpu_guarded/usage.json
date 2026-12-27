@@ -1,0 +1,178 @@
+{
+  "session": "headroom-ff6e3f9d64a3",
+  "commit": "3bf98d7044b805f5a957081003bcf75524b37069",
+  "gpu": "T4",
+  "before": 195.44,
+  "prior_spend": 9.0,
+  "stage": "complete",
+  "campaign": "guarded",
+  "jobs": {
+    "guard801-0": {
+      "policy": "guarded_v4",
+      "seed": 801,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard801-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 801,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard802-0": {
+      "policy": "guarded_v4",
+      "seed": 802,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard802-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 802,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard803-0": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 803,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard803-1": {
+      "policy": "guarded_v4",
+      "seed": 803,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard804-0": {
+      "policy": "guarded_v4",
+      "seed": 804,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard804-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 804,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard805-0": {
+      "policy": "guarded_v4",
+      "seed": 805,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard805-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 805,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard806-0": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 806,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard806-1": {
+      "policy": "guarded_v4",
+      "seed": 806,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard807-0": {
+      "policy": "guarded_v4",
+      "seed": 807,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard807-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 807,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard808-0": {
+      "policy": "guarded_v4",
+      "seed": 808,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "guard808-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 808,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    }
+  },
+  "hourly_rate": 1.32,
+  "time_limit_s": 1800,
+  "finished": [
+    "guard801-0",
+    "guard801-1",
+    "guard802-0",
+    "guard802-1",
+    "guard803-0",
+    "guard803-1",
+    "guard804-0",
+    "guard804-1",
+    "guard805-0",
+    "guard805-1",
+    "guard806-0",
+    "guard806-1",
+    "guard807-0",
+    "guard807-1",
+    "guard808-0",
+    "guard808-1"
+  ],
+  "sha256": "e03b261bc8a4a77322ced50d012de8e978a6be46de007004c875b42d52a0a668",
+  "stop_requested": true,
+  "after": 195.0
+}
