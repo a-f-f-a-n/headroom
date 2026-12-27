@@ -1,0 +1,32 @@
+from collections import Counter
+from types import SimpleNamespace
+
+from benchmarks.campaign import plan
+from headroom.engine.vllm_runner import VLLMRunConfig, _build_prompts
+from headroom.engine.vllm_scheduler import OnlineEngineTelemetry, paced_limit
+
+
+def test_paced_limit():
+    speeds = OnlineEngineTelemetry(50, 1000)
+    r = SimpleNamespace(request_id="int-1", num_prompt_tokens=3, num_computed_tokens=2)
+    assert paced_limit([r], speeds, 2048) == 2048
+    r.num_computed_tokens = 3
+    assert paced_limit([r], speeds, 2048) == 31
+    assert paced_limit([r], speeds, 16) == 16
+    speeds.ewma_decode_tok_s = 10
+    assert paced_limit([r], speeds, 2048) == 2
+
+
+def test_mixed_gpu_plan():
+    jobs = plan("paced")
+    assert len(jobs) == 12
+    cfg = VLLMRunConfig(num_prompts=18, workload_mode="mixed_lookup", seed=511)
+    prompts = _build_prompts(cfg)
+    assert prompts == _build_prompts(cfg)
+    assert Counter(r["workload_class"] for r in prompts) == {
+        "interactive": 6,
+        "long_context": 6,
+        "reasoning": 6,
+    }
+    assert all(len(r["gold"]) == 6 and r["gold"].isdigit() for r in prompts)
+    assert sum(r["enable_thinking"] for r in prompts) == 6

@@ -1,0 +1,86 @@
+[
+  {
+    "group": "paced",
+    "key": "parcel-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "paced",
+    "key": "parcel-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 96,
+    "max_context": 1324
+  },
+  {
+    "group": "paced",
+    "key": "mixed511-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 18,
+    "max_context": 2092
+  },
+  {
+    "group": "paced",
+    "key": "mixed511-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 18,
+    "max_context": 2092
+  },
+  {
+    "group": "paced",
+    "key": "mixed512-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 18,
+    "max_context": 2092
+  },
+  {
+    "group": "paced",
+    "key": "mixed512-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 18,
+    "max_context": 2092
+  },
+  {
+    "group": "paced",
+    "key": "mixed513-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 18,
+    "max_context": 2092
+  },
+  {
+    "group": "paced",
+    "key": "mixed513-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 18,
+    "max_context": 2092
+  },
+  {
+    "group": "paced",
+    "key": "mixed514-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 18,
+    "max_context": 2092
+  },
+  {
+    "group": "paced",
+    "key": "mixed514-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 18,
+    "max_context": 2092
+  },
+  {
+    "group": "paced",
+    "key": "mixed515-0",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 18,
+    "max_context": 2092
+  },
+  {
+    "group": "paced",
+    "key": "mixed515-1",
+    "model": "Qwen/Qwen3-0.6B",
+    "count": 18,
+    "max_context": 2092
+  }
+]

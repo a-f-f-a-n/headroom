@@ -28,6 +28,31 @@ def plan(name):
         "elastic_reserve",
     ]
     graded = dict(workload="graded", requests=64, kv_mib=960, interactive=256)
+    if name == "paced":
+        compare = ["headroom_adaptive_v2", "adaptive_v3"]
+        group(
+            "parcel",
+            compare,
+            seed=510,
+            workload="graded_holdout",
+            rate=6,
+            requests=96,
+            interactive=256,
+            kv_mib=960,
+        )
+        for seed in range(511, 516):
+            group(
+                f"mixed{seed}",
+                compare,
+                seed=seed,
+                workload="mixed_lookup",
+                rate=4,
+                requests=18,
+                interactive=256,
+                reasoning=2048,
+                kv_mib=960,
+            )
+        return jobs
     if name == "boundary":
         for seed in range(201, 206):
             group(

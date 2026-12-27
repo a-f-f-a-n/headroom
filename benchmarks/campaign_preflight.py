@@ -9,7 +9,7 @@ from benchmarks.tokenizer_check import validate
 from headroom.engine.vllm_runner import VLLMRunConfig, _build_prompts
 
 
-def preflight(local, extra=False):
+def preflight(local, extra=False, campaign=None):
     from transformers import AutoTokenizer
 
     revisions = json.loads(Path("configs/qwen3_revisions.json").read_text())
@@ -19,7 +19,7 @@ def preflight(local, extra=False):
         if extra
         else ("controls", "primary", "invariance", "generalization")
     )
-    for group in groups:
+    for group in (campaign,) if campaign else groups:
         for key, p in plan(group).items():
             size = p.get("model", "0.6B")
             model = "Qwen/Qwen3-" + size
@@ -60,5 +60,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--local", type=Path)
     parser.add_argument("--extra", action="store_true")
+    parser.add_argument("--campaign")
     args = parser.parse_args()
-    print(json.dumps(list(preflight(args.local, args.extra)), indent=2))
+    print(json.dumps(list(preflight(args.local, args.extra, args.campaign)), indent=2))

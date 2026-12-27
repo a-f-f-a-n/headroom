@@ -27,6 +27,7 @@ from headroom.profiling.gpu_monitor import GpuMonitor
 from headroom.types import RequestRecord
 
 WORKLOAD_MODES = (
+    "mixed_lookup",
     "graded",
     "graded_holdout",
     "calibration",
@@ -93,6 +94,10 @@ def _build_prompts(cfg: VLLMRunConfig) -> list[dict[str, Any]]:
             f"Unknown workload_mode {cfg.workload_mode!r}. Expected one of {WORKLOAD_MODES}."
         )
 
+    if cfg.workload_mode == "mixed_lookup":
+        from headroom.workloads.graded import mixed_lookup
+
+        return mixed_lookup(cfg)
     if cfg.workload_mode in ("graded", "graded_holdout"):
         from headroom.workloads.graded import graded
 
