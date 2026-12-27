@@ -59,6 +59,8 @@ def service(events, rows):
         steps.append(
             dict(
                 at=event["monotonic_s"],
+                tick=event["step"],
+                ready_ids=ready,
                 running=event["num_running"],
                 waiting=event["num_waiting"],
                 limit=event["token_limit"],
@@ -74,6 +76,12 @@ def service(events, rows):
         raise ValueError("No measured steps")
     for i, s in enumerate(steps):
         s["gap_ms"] = 1000 * (steps[i + 1]["at"] - s["at"]) if i + 1 < len(steps) else None
+        current = s.pop("ready_ids")
+        s["continuous"] = int(
+            i + 1 < len(steps)
+            and steps[i + 1]["tick"] == s["tick"] + 1
+            and bool(current & steps[i + 1]["ready_ids"])
+        )
         for k in s.pop("miss_ids"):
             lost[k] += s["gap_ms"] or 0
     for r in rows:

@@ -34,6 +34,7 @@ def test_trace_excludes_warmup_counts_skips_and_rejects_partial_service():
         return dict(
             event="step",
             monotonic_s=t,
+            step=t,
             num_running=2,
             num_waiting=0,
             token_limit=10,
@@ -109,3 +110,24 @@ def test_transfer_sources():
                 assert r.request_id not in seen
                 seen.add(r.request_id)
     assert len(seen) == 1200 and "azure600" not in seen and "azure601" in seen
+
+
+def test_budget_sharing_is_not_a_decode_reservation():
+    from benchmarks.order_probe import allocate
+    from headroom.schedulers.base import BatchPlan
+
+    plan = BatchPlan(prefill_chunks={"prompt": 500}, decode_ids=list("abcd"))
+    early = allocate(plan, ["prompt", *plan.decode_ids], 104)
+    late = allocate(plan, [*plan.decode_ids, "prompt"], 104)
+    assert early.decode_ids == [] and early.prefill_chunks == {"prompt": 104}
+    assert late.decode_ids == plan.decode_ids and late.prefill_chunks == {"prompt": 100}
+
+
+def test_interval_estimator_can_drop_negative_coefficients():
+    import numpy as np
+
+    from benchmarks.step_fidelity import nonnegative
+
+    x = np.array([[1.0, 0], [1, 1], [1, 2]])
+    assert np.allclose(nonnegative(x, np.array([2.0, 3, 4])), [2.0, 1])
+    assert np.allclose(nonnegative(x, np.array([4.0, 3, 2])), [3.0, 0])
