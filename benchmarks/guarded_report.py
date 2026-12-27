@@ -9,6 +9,7 @@ from zipfile import ZipFile
 import numpy as np
 
 from benchmarks.campaign import plan
+from benchmarks.guarded_replay import class_misses
 from benchmarks.regression import V2, service
 from benchmarks.sweep import write
 from headroom.metrics.collector import is_slo_met
@@ -86,6 +87,7 @@ def audit(root, local):
                     **{k: v for k, v in run.items() if not isinstance(v, dict)},
                     short=sum(is_slo_met(r) for r in records if r.workload_class == "interactive"),
                     docs=sum(is_slo_met(r) for r in records if r.workload_class == "long_context"),
+                    **class_misses(records),
                     skips=sum(skips.values()),
                     gap_max_ms=1000 * max(gaps),
                 )

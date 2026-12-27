@@ -83,3 +83,88 @@ def test_replay_cost_uses_development_steps_only():
         [dict(**common, key="factor711-1", gap_ms=39), dict(**common, key="factor714-1", gap_ms=75)]
     )
     assert samples.near(100, 1, 0.4) == [39]
+
+
+def test_guard_expands_only_for_urgent_work_with_unused_credit():
+    def second(elapsed, prompts):
+        guard = PaceGuard()
+        guard.limit(["int-a"], 0, 2048, 0)
+        guard.record({"int-a": 1})
+        return guard.limit(["int-a"], elapsed, 2048, 0, prompts)
+
+    urgent = [(850, 400)]
+    assert second(0.02, urgent) > second(0.02, [])
+    assert second(0.02, [(900, 2500)]) == second(0.02, [])
+    assert second(0.02, [(10, 10)]) == second(0.02, [])
+    assert second(0.05, urgent) == second(0.05, [])
+    assert second(0.02, urgent) - second(0.02, []) <= 32
+
+
+def test_guard_learns_from_continuous_mixed_grants_only():
+    guard = PaceGuard()
+    for i in range(20):
+        guard.limit(["int-a"], i * 0.08, 2048, 0)
+        guard.record({"int-a": 1, "lng-b": 100})
+    assert 4 < guard.margin_ms <= 8
+    for i in range(20, 65):
+        guard.limit(["int-a"], i * 0.08, 2048, 0)
+        guard.record({"int-a": 1})
+    assert guard.margin_ms == 8
+    guard.limit([], 90, 2048, 0)
+    assert guard.margin_ms == 4
+
+
+def test_native_prompt_deadlines_exclude_finished_prompts_and_cached_work():
+    from headroom.engine.vllm_scheduler import prompt_deadlines
+
+    def req(key, computed, output=0):
+        return SimpleNamespace(
+            request_id=key,
+            num_prompt_tokens=300,
+            num_computed_tokens=computed,
+            num_output_tokens=output,
+            arrival_time=10,
+        )
+
+    running = [req("lng-a", 150), req("int-b", 0, 1), req("int-c", 300)]
+    waiting = [req("int-d", 0)]
+    assert list(prompt_deadlines(running, waiting, {"int-d": 200}, 10.5)) == [
+        (150, 2000),
+        (100, 100),
+    ]
+
+
+def test_guard_does_not_count_credit_twice_or_expand_without_saving_a_turn():
+    guard = PaceGuard()
+    guard.limit(["int-a"], 0, 2048, 0)
+    guard.record({"int-a": 1})
+    # 8 ms saved. The ordinary chunk spends about 2 ms of that credit.
+    n = guard.limit(["int-a"], 0.042, 2048, 0)
+    assert guard.limit(["int-a"], 0.042, 2048, 0, [(n, 30)]) <= 1 + int(
+        (58 - 6.9314 - 6.0149 - 1.2597 - 4) / 0.1897
+    )
+    assert guard.extra_tokens > 0
+    assert guard.limit(["int-a"], 0.042, 2048, 0, [(2 * (n - 1) + 80, 30)]) == n
+
+
+def test_guard_ignores_skips_and_unrelated_steps():
+    guard = PaceGuard()
+    for i in range(12):
+        guard.limit(["int-a", "int-b"], i * 0.09, 2048, 0)
+        guard.record({"int-a": 1, "lng-x": 100})
+    assert guard.margin_ms == 4
+    for i in range(12):
+        key = f"int-new{i}"
+        guard.limit([key], 2 + i * 0.09, 2048, 0)
+        guard.record({key: 1, "lng-x": 100})
+    guard.limit(["int-a"], 3.2, 2048, 0)
+    assert guard.margin_ms == 4
+
+
+def test_guard_tightest_stream_vetoes_expansion():
+    guard = PaceGuard()
+    guard.limit(["lng-a"], 0, 2048, 0)
+    guard.record({"lng-a": 1})
+    ids = ["lng-a", "int-b"]
+    normal = guard.limit(ids, 0.015, 2048, 0)
+    assert guard.limit(ids, 0.015, 2048, 0, [(normal, 30)]) == normal

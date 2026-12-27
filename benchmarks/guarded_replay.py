@@ -14,7 +14,7 @@ from benchmarks.regression_tables import read_csv
 from benchmarks.replay_sim_fidelity import _records_to_specs
 from benchmarks.sweep import write
 from headroom.engine.vllm_scheduler import PaceGuard
-from headroom.metrics.collector import is_slo_met
+from headroom.metrics.collector import is_slo_met, timing_checks
 from headroom.schedulers.adaptive import HeadroomAdaptiveV2Policy
 from headroom.schedulers.experimental import AdaptiveV3
 from headroom.simulator.config import SimulatorConfig
@@ -33,10 +33,18 @@ class GuardedReplay(HeadroomAdaptiveV2Policy):
     def build_batch(self, state):
         plan = super().build_batch(state)
         ids = plan.decode_ids
+        requests = {r.request_id: r for r in (*state.running, *state.waiting, *state.preempted)}
+        prompts = (
+            (
+                requests[k].remaining_prompt_tokens,
+                1000 * (requests[k].arrival_time_s + requests[k].ttft_slo_s - state.now_s),
+            )
+            for k in plan.prefill_chunks
+            if not requests[k].generated_tokens
+        )
         budget = self.guard.limit(
-            ids, state.now_s, state.max_num_batched_tokens, state.kv_occupancy
+            ids, state.now_s, state.max_num_batched_tokens, state.kv_occupancy, prompts
         ) - len(ids)
-        self.guard.record(dict.fromkeys(ids, 1))
         for key, size in list(plan.prefill_chunks.items()):
             if budget <= 0:
                 del plan.prefill_chunks[key]
@@ -44,6 +52,7 @@ class GuardedReplay(HeadroomAdaptiveV2Policy):
                 plan.prefill_chunks[key] = min(size, budget)
                 budget -= plan.prefill_chunks[key]
         plan.admit_ids = [k for k in plan.admit_ids if k in plan.prefill_chunks]
+        self.guard.record(dict.fromkeys(ids, 1) | plan.prefill_chunks)
         return plan
 
 
@@ -96,6 +105,18 @@ def score(rows):
     )
 
 
+def class_misses(rows):
+    return {
+        f"{name}_{metric}_miss": sum(
+            r.workload_class == cls
+            and timing_checks(r).get(metric) is False
+            for r in rows
+        )
+        for name, cls in [("short", "interactive"), ("doc", "long_context")]
+        for metric in ("ttft", "tpot")
+    }
+
+
 def run():
     samples = Samples(read_csv("steps.csv"))
     for archive, prefix in [("regression", "factor"), ("boundary", "eval")]:
@@ -127,6 +148,7 @@ def run():
                             policy=policy,
                             **{f"measured_v2_{k}": v for k, v in score(rows).items()},
                             **scores,
+                            **class_misses(result.records),
                             **{
                                 k: stats[k]
                                 for k in (

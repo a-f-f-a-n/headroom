@@ -26,7 +26,9 @@ import json
 import math
 import os
 import time
+from collections import deque
 from dataclasses import dataclass
+from itertools import chain
 from pathlib import Path
 from typing import Any
 
@@ -189,34 +191,97 @@ def prepare_running(running, policy):
     return [r.request_id for r in running if not prompt_left(r)]
 
 
+def prompt_deadlines(running, waiting, cached, wall_s):
+    """Return remaining prompt work and milliseconds to first token in native order."""
+    for req in chain(running, waiting):
+        key = req.request_id
+        if req.num_output_tokens:
+            continue
+        tokens = req.num_prompt_tokens - max(req.num_computed_tokens, cached.get(str(key), 0))
+        if tokens > 0:
+            cls = infer_class_and_slo(str(key))[0]
+            target = {"long_context": 2500, "reasoning": 1500, "shared_prefix": 1000}.get(cls, 600)
+            yield tokens, target - 1000 * max(0, wall_s - req.arrival_time)
+
+
 class PaceGuard:
-    """Synchronous T4/Qwen3-0.6B controller. Track credit from actual decode grants."""
+    """Synchronous T4/Qwen3-0.6B controller using only observed service and queue state."""
+
+    prompt_ms = 0.1897
 
     def __init__(self):
         self._streams = {}
+        self._errors = deque(maxlen=32)
+        self._last = None
+        self._now = None
+        self.margin_ms = 4.0
+        self.extra_tokens = 0
 
-    def limit(self, ready, now_s, ceiling, kv_usage):
-        # A new stream starts at its first eligible decode. Forget departed streams.
+    def _observe(self, now_s, ready):
+        if self._now is not None and now_s - self._now > 1:
+            self._errors.clear()
+            self.margin_ms = 4.0
+            self._last = None
+        if self._last is None:
+            return
+        start, predicted, served = self._last
+        self._last = None
+        dt = 1000 * (now_s - start)
+        if dt > 0 and not served.isdisjoint(ready):
+            self._errors.append(dt - predicted)
+            if len(self._errors) >= 8:
+                q = sorted(self._errors)[math.ceil(0.75 * len(self._errors)) - 1]
+                self.margin_ms = min(8.0, max(2.0, q))
+
+    def _lookahead(self, prompts, normal, expanded):
+        # Compare two sustained chunk sizes for each prompt in service order.
+        # Execute only one turn, then refresh the forecast and earned credit.
+        total = 0
+        for tokens, remaining_ms in prompts:
+            total += tokens
+            if total <= normal:
+                continue
+            turns = math.ceil(total / normal)
+            finish_ms = turns * (self._fixed + self.margin_ms) + total * self.prompt_ms
+            if math.ceil(total / expanded) < turns and finish_ms * 2 >= remaining_ms:
+                return expanded
+        return normal
+
+    def limit(self, ready, now_s, ceiling, kv_usage, prompts=()):
+        self._observe(now_s, ready)
+        self.extra_tokens = 0
         self._streams = {key: self._streams.get(key, (now_s, 0)) for key in ready}
+        self._now = now_s
         if not ready:
             return ceiling
-        allowance = math.inf
+        allowance = available = math.inf
         for key, (start, grants) in self._streams.items():
             cls = infer_class_and_slo(str(key))[0]
             target = 60 if cls in ("long_context", "reasoning") else 50
             credit = grants * target - (now_s - start) * 1000
-            # Spend or repay over several steps. Bound the impact of stalls and idle gaps.
             allowance = min(allowance, target + max(-12, min(30, credit / 4)))
-        # T4 fit in experiments/regression/calibration.csv, mixed model. Leave
-        # 4 ms for error, and keep partial prompts advancing even under debt.
-        fixed_ms = 6.9314 + 6.0149 + 1.2597 * len(ready) + 6.9307 * kv_usage
-        prompt = max(64, int((allowance - fixed_ms - 4) / 0.1897))
-        return min(ceiling, len(ready) + prompt)
+            available = min(available, target + credit)
+        # T4 fit in experiments/regression/calibration.csv. The extra work
+        # must fit the full next-step allowance of every active stream.
+        self._fixed = 6.9314 + 6.0149 + 1.2597 * len(ready) + 6.9307 * kv_usage
+        overhead = self._fixed + self.margin_ms
+        normal = max(64, int((allowance - overhead) / self.prompt_ms))
+        expanded = min(
+            normal + 32, int((available - overhead) / self.prompt_ms), ceiling - len(ready)
+        )
+        if expanded > normal:
+            self.extra_tokens = self._lookahead(prompts, normal, expanded) - normal
+        return min(ceiling, len(ready) + normal + self.extra_tokens)
 
     def record(self, allocations):
+        served = set()
         for key, (start, grants) in self._streams.items():
             if allocations.get(key, 0):
                 self._streams[key] = (start, grants + 1)
+                served.add(key)
+        prompt = sum(n for k, n in allocations.items() if k not in self._streams)
+        if prompt and served and len(served) == len(self._streams):
+            self._last = (self._now, self._fixed + prompt * self.prompt_ms, served)
 
 
 def paced_limit(running, telemetry, ceiling):
@@ -871,7 +936,8 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             limit = ceiling
             try:
                 if self._hr_cfg.policy == "guarded_v4":
-                    limit = self._hr_guard.limit(ready, now_mono, ceiling, usage)
+                    prompts = prompt_deadlines(self.running, self.waiting, pre_cached_map, now_wall)
+                    limit = self._hr_guard.limit(ready, now_mono, ceiling, usage, prompts)
                     self.max_num_scheduled_tokens = limit
                 elif self._hr_cfg.policy in PACED:
                     limit = paced_limit(self.running, self._hr_telemetry, ceiling)
@@ -962,6 +1028,9 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     ready_decodes=ready,
                     allocations=dict(num_sched_map),
                     token_limit=limit,
+                    **({"margin_ms": self._hr_guard.margin_ms,
+                        "extra_tokens": self._hr_guard.extra_tokens}
+                       if self._hr_cfg.policy == "guarded_v4" else {}),
                     scheduled_tokens=sum(num_sched_map.values()),
                     ewma_decode_tok_s=round(self._hr_telemetry.ewma_decode_tok_s, 2),
                     ewma_prefill_tok_s=round(self._hr_telemetry.ewma_prefill_tok_s, 1),
