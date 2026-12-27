@@ -30,3 +30,14 @@ def test_mixed_gpu_plan():
     }
     assert all(len(r["gold"]) == 6 and r["gold"].isdigit() for r in prompts)
     assert sum(r["enable_thinking"] for r in prompts) == 6
+
+
+def test_limit_audit():
+    import pytest
+
+    from scripts.paced_report import limits
+
+    step = dict(event="step", token_limit=32, scheduled_tokens=32)
+    assert limits([step]) == dict(steps=1, reduced=1, binding=1)
+    with pytest.raises(ValueError):
+        limits([dict(step, scheduled_tokens=33)])

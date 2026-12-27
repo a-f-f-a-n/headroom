@@ -53,7 +53,8 @@ def measure(rows, manifest, summary, tok):
     retrieved = []
     if graded and not fixed:
         for r in rows:
-            answer = tok.decode(r.metadata["output_ids"], skip_special_tokens=True).strip()
+            # The recorded reasoning span includes the closing delimiter.
+            answer = tok.decode(r.metadata["output_ids"][r.reasoning_tokens:], skip_special_tokens=True).strip()
             if answer_complete(r) and answer == prompts[r.request_id]["gold"]:
                 correct.append(r)
             if answer_complete(r) and unique_value(answer, prompts[r.request_id]["gold"]):
