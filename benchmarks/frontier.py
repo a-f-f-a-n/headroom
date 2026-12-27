@@ -24,10 +24,10 @@ def frontier(points):
     )
 
 
-def summarize(rows):
+def summarize(rows, policies=POLICIES):
     out = []
     for blocks in [192, 384]:
-        for policy in POLICIES:
+        for policy in policies:
             contiguous = True
             for rate in RATES:
 

@@ -65,3 +65,7 @@ python -m benchmarks.mixed_sensitivity
 python -m benchmarks.replication
 python -m benchmarks.explorer
 ```
+
+## Does the gain increase the Azure load limit?
+
+The [Azure extension](../experiments/paced_limits.csv) uses the [earlier protocol](protocol.md), a separate workload with no reasoning labels. Across the same five evaluation windows, v3 and v2 both passed through 0.25 requests/s at 192 blocks and 0.30 at 384 blocks. At the smaller capacity and 0.30 requests/s, v3 passed 179 of 200 scored arrivals. FCFS met the threshold with 180. V3 did not raise this observed limit. These windows had already been inspected before designing v3. They provide an exploratory check and cannot prove stability. Run `python -m benchmarks.paced_sweep` to replay v3 and merge with the original sweep.
