@@ -8,7 +8,7 @@ Classification legend:
 | Paper / System | Venue / Date | Problem Addressed | Core Scheduling Mechanism | Memory / KV Strategy | Requires Future Lengths? | Hardware in Paper | Single-GPU Suitability | Headroom Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Orca | OSDI 2022 | Static batching head-of-line waste | Iteration-level continuous batching | Static/contiguous | No | Multi-GPU | High | Substrate (sim + vLLM) |
-| vLLM (PagedAttention) | SOSP 2023 | KV fragmentation & low batching | FCFS + reactive preemption | Paged block KV, CoW prefix | No | Single/Multi-GPU | High | **Faithful** (real GPU baseline + sim `fcfs`) |
+| vLLM (PagedAttention) | SOSP 2023 | KV fragmentation & low batching | FCFS + reactive preemption | Paged block KV, CoW prefix | No | Single/Multi-GPU | High | **Faithful** stock GPU baseline, **Adapted** simulator FCFS |
 | Sarathi-Serve | OSDI 2024 | Prefill-induced decode stalls | Chunked prefill + stall-free hybrid batches | Paged KV | No | Single/Multi-GPU | High | **Adapted** (token-budget chunked prefill in sim) |
 | DistServe / Splitwise | OSDI/ISCA 2024 | P/D interference | Disaggregated P and D pools | KV transfer across pools | No | Multi-GPU | Low (needs >=2 GPUs) | Reference |
 | SGLang | NeurIPS 2024 | Redundant prefix recompute | RadixAttention cache-aware scheduling | Radix-tree LRU KV | No | Single/Multi-GPU | High | **Adapted** (prefix-reuse workload + cache-aware score) |
@@ -26,5 +26,5 @@ Classification legend:
 
 ## Explicit Distinction: Oracle vs. Realistic Policies
 
-- **Oracle baselines** (marked `oracle=True` in code and charts): `srpt_oracle` and `sjf_oracle` access ground-truth `target_output_tokens`. They serve strictly as theoretical upper bounds to quantify the *cost of length uncertainty*.
+- **Oracle baselines** (marked `oracle=True` in code and charts): `srpt_oracle` and `sjf_oracle` access ground-truth `target_output_tokens`. They provide privileged references. Minimizing remaining work does not guarantee maximal deadline goodput.
 - **Realistic policies** (`oracle=False`): Only observe `prompt_len`, elapsed time, generated tokens so far, phase transitions (`</think>`), prefix cache hit count, KV occupancy, and historical class statistics (online EWMA estimator).
