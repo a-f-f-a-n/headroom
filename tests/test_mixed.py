@@ -35,3 +35,33 @@ def test_class_accounting():
     for key in ("hits", "goodput", "n", "failed", "wait10", "recomputed", "preemptions"):
         assert all_rows[key] == pytest.approx(sum(r[key] for r in groups))
     assert all_rows["worst"] == min(r["attainment"] for r in groups)
+
+
+def test_protect_decode():
+    from benchmarks.mixed import policy_for
+    from headroom.simulator.engine import _SimRequest
+    from headroom.types import EngineState, RequestPhase
+
+    a, b, c = [_SimRequest(s).to_view(64, False) for s in workload(401, "balanced", 1)[:3]]
+    state = EngineState(10, 192, 8, 64, 32, 2048, False, [b, c], [a], [])
+    a.phase = RequestPhase.ANSWERING
+    a.prefilled_tokens = a.prompt_tokens
+    a.tpot_slo_s = 0.001
+    policy = policy_for("adaptive_v3")
+    batch = policy.build_batch(state)
+    assert batch.decode_ids == [a.request_id]
+    assert sum(batch.prefill_chunks.values()) == 1
+    assert batch.admit_ids == list(batch.prefill_chunks)
+    a.tpot_slo_s = 0.05
+    assert sum(policy.build_batch(state).prefill_chunks.values()) <= 116
+    state.running.clear()
+    assert policy.build_batch(state) == policy_for("elastic").build_batch(state)
+
+
+def test_paired_interval():
+    import numpy as np
+
+    from benchmarks.mixed_report import interval
+
+    low, high = interval(np.array([[1, -2]] * 5))
+    assert list(low) == list(high) == [1, -2]

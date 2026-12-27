@@ -37,6 +37,7 @@ class HeadroomAdaptivePolicy(SchedulerPolicy):
         uncertainty_margin: float = 1.15,
         starvation_threshold_s: float = 6.0,
         reasoning_demotion_tokens: int = 1024,
+        enable_reasoning_protection: bool = True,
         **kwargs,
     ) -> None:
         super().__init__(
@@ -44,6 +45,7 @@ class HeadroomAdaptivePolicy(SchedulerPolicy):
             starvation_threshold_s=starvation_threshold_s if enable_aging else None,
             **kwargs,
         )
+        self.enable_reasoning_protection = enable_reasoning_protection
         self.enable_memory_reserve = enable_memory_reserve
         self.enable_latency_budget = enable_latency_budget
         self.enable_phase_awareness = enable_phase_awareness
@@ -105,7 +107,7 @@ class HeadroomAdaptivePolicy(SchedulerPolicy):
         if self.enable_phase_awareness:
             if req.workload_class == WorkloadClass.INTERACTIVE and req.remaining_prompt_tokens > 0:
                 score += 3.0
-            elif req.in_reasoning_phase and req.generated_tokens < self.reasoning_demotion_tokens:
+            elif self.enable_reasoning_protection and req.in_reasoning_phase and req.generated_tokens < self.reasoning_demotion_tokens:
                 score += 2.0
             elif req.phase == RequestPhase.ANSWERING:
                 score -= 0.5
@@ -145,6 +147,7 @@ class HeadroomAdaptivePolicy(SchedulerPolicy):
             progress_penalty = 1.0 + 0.04 * req.generated_tokens + 0.5 * req.num_preemptions
             phase_protect = 1.6 if (
                 self.enable_phase_awareness
+                and self.enable_reasoning_protection
                 and req.in_reasoning_phase
                 and req.generated_tokens < self.reasoning_demotion_tokens
             ) else 1.0
@@ -276,7 +279,7 @@ class HeadroomAdaptiveV2Policy(HeadroomAdaptivePolicy):
         if self.enable_phase_awareness:
             if req.workload_class == WorkloadClass.INTERACTIVE and req.remaining_prompt_tokens > 0:
                 score += 3.0
-            elif req.in_reasoning_phase and req.generated_tokens < self.reasoning_demotion_tokens:
+            elif self.enable_reasoning_protection and req.in_reasoning_phase and req.generated_tokens < self.reasoning_demotion_tokens:
                 score += 2.0
             elif req.phase == RequestPhase.ANSWERING:
                 score -= 0.5

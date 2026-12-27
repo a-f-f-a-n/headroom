@@ -9,6 +9,7 @@ import numpy as np
 from benchmarks.sweep import simulate, write
 from headroom.metrics.collector import is_slo_met, jain_fairness_index, timing_checks
 from headroom.schedulers import make_policy
+from headroom.schedulers.experimental import AdaptiveV3
 from headroom.types import WorkloadClass
 from headroom.workloads.generator import WorkloadConfig, _build_single_request
 
@@ -62,11 +63,22 @@ def metrics(rows, elapsed):
     )
 
 
+FOLLOW = ("fcfs", V2, "no_reasoning", "decode_cap", "elastic", "adaptive_v3")
+
+
+def policy_for(name):
+    if name == "no_phase":
+        return make_policy(V2, enable_phase_awareness=False)
+    if name == "no_reasoning":
+        return make_policy(V2, enable_reasoning_protection=False)
+    if name in ("decode_cap", "elastic", "adaptive_v3"):
+        return AdaptiveV3(elastic=name != "decode_cap", protect_decode=name != "elastic")
+    return make_policy(name)
+
+
 def run(job):
     seed, mix, rate, blocks, name = job
-    policy = (
-        make_policy(V2, enable_phase_awareness=False) if name == "no_phase" else make_policy(name)
-    )
+    policy = policy_for(name)
     specs = workload(seed, mix, rate)
     result = simulate(specs, blocks, policy)
     key = dict(seed=seed, mix=mix, rate=rate, blocks=blocks, policy=name)
@@ -101,4 +113,11 @@ def campaign(path, seeds, policies):
 
 
 if __name__ == "__main__":
-    campaign("experiments/mixed.csv", range(301, 306), BASE)
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--follow", action="store_true")
+    if parser.parse_args().follow:
+        campaign("experiments/mixed_follow.csv", range(401, 406), FOLLOW)
+    else:
+        campaign("experiments/mixed.csv", range(301, 306), BASE)
