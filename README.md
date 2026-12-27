@@ -8,7 +8,7 @@ When short questions, long documents and reasoning requests compete for limited 
 
 ## Findings
 
-- **Guarded v4 in CPU replay.** The candidate raised simulated timely throughput from 4.59 to 5.31 responses/s across ten workloads. Mean P95 first-token delay rose from 0.37 to 1.51 seconds. Hardware validation remains pending. [Results](docs/guarded_results.md) · [Test plan](docs/guarded_protocol.md)
+- **Guarded v4 in CPU replay.** At six arrivals/s, v2, previous v4 and updated v4 averaged 4.59, 5.31 and 5.48 timely responses/s. Mean P95 first-token delays were 0.37, 1.51 and 1.55 seconds. At eight arrivals/s updated v4 trailed previous v4. Hardware validation remains pending. [Results](docs/guarded_results.md) · [Test plan](docs/guarded_protocol.md)
 
 - **What caused the 89/96 to 13/96 drop?** In 25 controlled T4 runs, a continuing prompt could spend v3's shared token budget before active answers got a turn. Moving those answers first eliminated 8,223 skips and improved timing from 145 to 386 passes out of 480. V2 had 377. The variant lost 47 short-question passes and gained 56 document passes versus v2. Keep decoder priority experimental. [Results](docs/regression_results.md) · [Reasoning and simulation checks](docs/transfer_checks.md)
 

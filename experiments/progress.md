@@ -82,3 +82,7 @@ The runner recorded a successful stop and a balance of 195.44 CU, down 0.92 from
 ## M77–M79 · Guarded v4
 
 [Protocol and commands](../docs/guarded_protocol.md) · [CPU results](../docs/guarded_results.md). The candidate keeps the v2 memory reserve, applies decoder priority and budgets mixed work from the tightest stream's time margin. The 270 main simulations and 100 exploratory load runs overlap at 6/s. No new hardware time was used.
+
+## M80–M81 · Guarded v4 update
+
+[Results](../docs/guarded_results.md) compare the adaptive margin and first-token forecast with the original 695fa66 controller. The main and load CSVs were regenerated and the unchanged control rows checked against the earlier revision. A separate [burst replay](guarded_burst.csv) measures clearance of outstanding work. No GPU credits were used.

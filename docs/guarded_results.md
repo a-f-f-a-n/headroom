@@ -1,56 +1,54 @@
 ---
-title: "Headroom | Can v4 improve on v2?"
+title: "Headroom | Guarded v4 update"
 subtitle: "CPU replay of T4 workloads · Hardware validation pending"
 geometry: margin=0.85in
 fontsize: 11pt
 ---
 
-## The candidate
+## What changed
 
-**Guarded v4** gives ongoing answers the first turn. It then estimates how much prompt reading fits into the time left. An answer running ahead of schedule can share a little of its spare time. An answer falling behind reduces the next prompt chunk. The tightest active answer sets the limit. V2's cache reserve stays in place.
+The policy still runs as `guarded_v4`. It continues to give active answers the first turn and keeps v2's memory reserve. Two changes govern how much prompt reading can share the turn.
 
-## Results at six arrivals per second
+**Learn the timing margin.** Compare actual scheduler intervals with predictions for the work granted. After eight eligible observations, use the 75th percentile of the last 32 prediction errors, bounded between 2 and 8 ms. Start at 4 ms and reset after a gap above one second. Learn only from mixed steps where every active decoder got service and at least one continued.
 
-The values below are simulation averages over ten workloads with three timing draws each. A timely answer meets all original timing targets. This replay cannot measure correctness.
+**Check waiting deadlines.** Estimate how many turns each prompt will need, including work ahead of it. Compare normal chunks with chunks up to 32 tokens larger. Allow extra work if the forecast saves a turn and the normal estimate consumes at least half the remaining first-token time. Check the entire proposed step against every active stream's earned time. Commit one turn and reassess. The forecast assumes steady batch size and repeated chunks. Future arrivals and changes to the batch can invalidate it.
 
-| Per run | V2 | V3, decoders first¹ | Guarded v4 |
+## Six requests per second
+
+| Average per 96 requests | V2 | Previous v4 | Updated v4 |
 |:--|--:|--:|--:|
-| Timely answers per second | 4.586 | 4.622 | 5.313 |
-| Timely answers out of 96 | 74.63 | 78.00 | 91.27 |
-| Timely short questions | 37.53 | 29.10 | 40.20 |
-| Timely documents | 37.10 | 48.90 | 51.07 |
-| P95 first token, seconds | 0.37 | 1.16 | 1.51 |
+| Timely answers per second | 4.586 | 5.313 | **5.482** |
+| All timing goals met | 74.63 | 91.27 | **94.53** |
+| Short questions on time | 37.53 | 40.20 | **43.40** |
+| Documents on time | 37.10 | 51.07 | **51.13** |
+| Mean P95 first-token delay | **0.37 s** | 1.51 s | 1.55 s |
 
-¹ The middle column is the previous v3 pacing and elastic reserve with active answers first. P95 is computed within each run and then averaged.
+The updated policy gained 3.2% in timely throughput over the previous v4 and 19.5% over v2. Across 2,880 executions per policy, average streaming pace misses fell from 140 to 43 versus the previous v4. One document missed its first-token deadline. Short questions accounted for 36 of the 43 pace misses.
 
-**V4 gained 15.8% in simulated timely throughput.** It beat v2 on mean throughput for each of the ten workloads. It lost 0.67 short passes on seed 714. The aggregate class gains do not guarantee every workload benefits.
-
-**The cost is slower starts.** At nominal speed, v4 missed two first-token deadlines across 2,880 executions and v2 missed zero. With step durations increased 10%, v4 missed 434 and v2 missed 26. Mean timely throughput at that speed was 3.50 versus 2.82 per second. When steps were 10% faster, it was 5.81 versus 5.52.
-
-**Confidence limit.** The simulator predicted 74.63 passes for v2 against 76.20 measured on average, but missed individual workload averages by up to 16.33 passes. There is no measured v4 result. Keep v2 as the reference.
+**The main tradeoff remains slower starts.** P95 measures the point at which 95% of requests have started. We average this value across runs. Timely throughput counts complete answers meeting all timing targets divided by elapsed time including the final drain. These simulations replay recorded lengths. They do not evaluate answer correctness.
 
 \newpage
 
-## Where the tradeoff appears
+## How sensitive is the result?
 
-The exploratory load sweep kept the questions and answer lengths fixed and changed the spacing of arrivals. These are ten workloads per rate and policy with one timing draw each. The six-per-second row reuses the first draw from the preceding table.
+When every step took 10% longer, timely throughput rose from 3.50 for the previous v4 to 3.91 for the update. Missed first-token deadlines fell from 434 to 424, including 423 documents in the updated run. Missed streaming targets fell from 548 to 292. A request can miss both targets. With steps 10% faster, the change in timely throughput was small, from 5.81 to 5.84.
 
-| Arrivals/s | Timely/s v2 | Timely/s v4 | P95 start v2 (s) | P95 start v4 (s) |
+The load sweep holds the lengths fixed and changes the spacing of arrivals. It uses one timing draw per workload, including the first draw of the main study at six arrivals/s.
+
+| Arrivals/s | V2 timely/s | Previous v4 | Updated v4 | Updated P95 start |
 |--:|--:|--:|--:|--:|
-| 4 | 3.98 | 3.99 | 0.24 | 0.32 |
-| 5 | 4.73 | 4.84 | 0.26 | 0.62 |
-| 6 | 4.58 | 5.29 | 0.38 | 1.61 |
-| 7 | 2.59 | 5.10 | 0.82 | 2.62 |
-| 8 | 1.17 | 4.81 | 1.69 | 3.32 |
+| 4 | 3.98 | 3.99 | 3.99 | 0.35 s |
+| 5 | 4.73 | 4.84 | 4.89 | 0.68 s |
+| 6 | 4.58 | 5.29 | 5.53 | 1.45 s |
+| 7 | 2.59 | 5.10 | 5.11 | 2.56 s |
+| 8 | 1.17 | 4.81 | 4.72 | 3.44 s |
 
-At four arrivals/s v2 already passes nearly everything. At eight, v4 averages 19.6 late starts per 96. The heavier loads extend beyond the calibration rate. These short inputs cannot establish sustainable capacity.
+At eight arrivals/s the previous v4 was faster. At seven, the update missed 104 first-token deadlines versus 95 previously. These workloads cannot establish sustained capacity.
 
-## How the comparison works
+## Recovery from a burst
 
-The 270 main replays use the recorded v2 arrivals and output lengths on seeds 510, 711–714 and 201–205. Only the simulator knows the output lengths. The same simulator handles memory and admission for each variant. The replay samples one of 12 nearby measured scheduler intervals by step type, prompt tokens, decoder count and approximate cache occupancy. Timing samples come from 510, 711 and 712. It adjusts for prompt size at 0.19 ms/token. Samples omit many effects of worker execution, queue order and correlations between consecutive slow steps. The boundary workloads are separate from the fit. Three timing draws do not create three independent workloads.
+We shuffled each workload and scheduled three groups of 32 requests at 4, 8 and 4 arrivals/s. After the burst ended, work that arrived before the end of the burst took 2.49 seconds on average to finish under updated v4, 2.53 under previous v4 and 1.64 under v2. They delivered 94.5, 91.3 and 65.2 timely answers per 96 respectively. This measures clearance of earlier work while new requests continue arriving.
 
-The controller estimates mixed-step time from the earlier T4 regression fit. It adds a quarter of each stream's earned time margin to its 50 or 60 ms target, bounded between a 12 ms reduction and a 30 ms increase. It leaves a 4 ms margin for timing errors, allows at least 64 prompt tokens when capacity permits and respects the native ceiling. These are engineering choices for synchronous Qwen3-0.6B on a T4. The controller knows request classes via the benchmark ID prefixes. Client delivery can differ from scheduler time.
+## Evidence limits
 
-## Before making a hardware claim
-
-The registered test pairs v2 and v4 on eight fresh seeds with 960 MiB cache. A win requires a positive lower 95% paired bootstrap bound on timely throughput, no aggregate losses on either class or strict correctness, complete responses and no skipped v4 decoder turns. A passing result still needs separate mixed-traffic testing. See the repository's guarded protocol and reproduction guide.
+Previous v4 is commit 695fa66. The main 270 simulations use ten archived workloads with three policies, three timing scales and three draws. Samples come from T4 observations on three of the ten workloads. We examined multiple margin and forecast choices on these same workloads. Results are exploratory. We retained the sustained-chunk forecast for its results at six arrivals/s and under slower steps. No updated v4 run here preempted work. The model approximates native admission and timing. A fresh paired T4 comparison and separate cache-pressure tests remain necessary.

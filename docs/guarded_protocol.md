@@ -8,14 +8,15 @@ For offline screening, replay archived v2 lengths and arrivals from seeds 510 an
 
 ## Reproduction guide
 
-From the repository root in the development environment, run the following offline. The second command is an exploratory rate sweep.
+From the repository root in the development environment, run the following offline. The second command is an exploratory rate sweep. The third measures the time for pre-burst and burst work to finish after arrivals slow down.
 
 ```bash
 python -m benchmarks.guarded_replay
 python -m benchmarks.guarded_load
+python -m benchmarks.guarded_burst
 ```
 
-[Interpretation](guarded_results.md) · [Main rows](../experiments/guarded_replay.csv) · [Rate sweep](../experiments/guarded_load.csv)
+[Interpretation](guarded_results.md) · [Main rows](../experiments/guarded_replay.csv) · [Rate sweep](../experiments/guarded_load.csv) · [Burst recovery](../experiments/guarded_burst.csv)
 
 The following separate command allocates a paid T4 using the official authenticated Colab CLI in PATH. Use a clean commit and a fresh output directory. The prior spend estimate of 9 CU rounds up the ledger at M76. Update it for any later spend. The runner checks balance and account activity, downloads and verifies the archive and stops its runtime. Use the tokenizer environment described in [regression reproduction](regression_reproduction.md) for the report.
 
@@ -25,3 +26,10 @@ python -m benchmarks.guarded_report results/gpu_guarded
 ```
 
 The report writes experiments/guarded_gpu.csv and experiments/guarded_gpu.json after archive, input and timing checks. The GPU policy uses actual grants. The CPU planner counts planned grants before simulated eviction. No simulated v4 preemptions occurred in the main study or exploratory load sweep.
+
+
+## In-place revision before GPU testing
+
+Use the updated `guarded_v4` implementation from 61d3437 or its documented successor. The campaign name, seed pairs and evaluation criteria are unchanged. Record the source commit with each archive because the policy name alone no longer distinguishes the two revisions. The previous controller and its original CSVs remain at 695fa66. To reproduce the historical burst comparison, use the current guarded_burst.py driver with that checkout's modules and inputs.
+
+The adaptive timing reserve follows ideas from [VelServe](https://arxiv.org/abs/2611.18392) and [Tokens in the Bank](https://arxiv.org/abs/2612.10091). The forecast draws on [Urgency](https://arxiv.org/abs/2612.33869) and [Caesura](https://arxiv.org/abs/2612.30744). Our simplified controller retains decoder priority. It leaves admission ordering and eviction scoring unchanged. The native trace reports margin_ms and extra_tokens, which describe the budget decision. Actual allocated work can be smaller. The native forecast uses remaining eligible prompt work and engine arrival timestamps. Replay uses prompts included in the initial simulated batch plan and intended arrivals. Both use only observed progress. The timing model assumes synchronous Qwen3-0.6B serving on a T4.
