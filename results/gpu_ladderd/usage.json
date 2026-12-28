@@ -1,0 +1,92 @@
+{
+  "session": "headroom-2cfb440cf0a6",
+  "commit": "e2b8288a2da8a6ecbb1792f6df7cb448d8b710aa",
+  "before": 191.8,
+  "prior_phase_cu": 2.3,
+  "started": "2026-12-28T02:31:09.192705+00:00",
+  "gpu": "T4",
+  "jobs": {
+    "ladder1505-0": {
+      "policy": "guarded_v4_page",
+      "seed": 1505,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1505-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 1505,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960,
+      "async_scheduling": true
+    },
+    "ladder1505-2": {
+      "policy": "guarded_v4_hybrid",
+      "seed": 1505,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1505-3": {
+      "policy": "guarded_v4_table",
+      "seed": 1505,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1505-4": {
+      "policy": "guarded_v4",
+      "seed": 1505,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1505-5": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 1505,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1505-6": {
+      "policy": "guarded_v4_online",
+      "seed": 1505,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    }
+  },
+  "finished": [
+    "ladder1505-0",
+    "ladder1505-1",
+    "ladder1505-2",
+    "ladder1505-3",
+    "ladder1505-4",
+    "ladder1505-5",
+    "ladder1505-6"
+  ],
+  "stage": "complete",
+  "hourly_rate": 1.32,
+  "time_limit_s": 5400.0,
+  "errors": [],
+  "sha256": "05432d0e604ea941773854cb088b2f7607a19a4c2d90a0531b6702918ffb1a10",
+  "stop_requested": true,
+  "ended": "2026-12-28T02:44:00.700865+00:00",
+  "after": 191.61,
+  "rate_after": 0.0
+}

@@ -1,0 +1,163 @@
+{
+  "session": "headroom-e698eeaa72bf",
+  "commit": "e2b8288a2da8a6ecbb1792f6df7cb448d8b710aa",
+  "before": 192.21,
+  "prior_phase_cu": 1.85,
+  "started": "2026-12-28T02:11:06.692298+00:00",
+  "gpu": "T4",
+  "jobs": {
+    "ladder1503-0": {
+      "policy": "guarded_v4",
+      "seed": 1503,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1503-1": {
+      "policy": "guarded_v4_hybrid",
+      "seed": 1503,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1503-2": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 1503,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1503-3": {
+      "policy": "guarded_v4_online",
+      "seed": 1503,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1503-4": {
+      "policy": "guarded_v4_table",
+      "seed": 1503,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1503-5": {
+      "policy": "guarded_v4_page",
+      "seed": 1503,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1503-6": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 1503,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960,
+      "async_scheduling": true
+    },
+    "ladder1504-0": {
+      "policy": "guarded_v4_page",
+      "seed": 1504,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1504-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 1504,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960,
+      "async_scheduling": true
+    },
+    "ladder1504-2": {
+      "policy": "guarded_v4_hybrid",
+      "seed": 1504,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1504-3": {
+      "policy": "guarded_v4",
+      "seed": 1504,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1504-4": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 1504,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1504-5": {
+      "policy": "guarded_v4_online",
+      "seed": 1504,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "ladder1504-6": {
+      "policy": "guarded_v4_table",
+      "seed": 1504,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    }
+  },
+  "finished": [
+    "ladder1503-0",
+    "ladder1503-1",
+    "ladder1503-2",
+    "ladder1503-3",
+    "ladder1503-4",
+    "ladder1503-5",
+    "ladder1503-6",
+    "ladder1504-0",
+    "ladder1504-1",
+    "ladder1504-2",
+    "ladder1504-3",
+    "ladder1504-4",
+    "ladder1504-5",
+    "ladder1504-6"
+  ],
+  "stage": "complete",
+  "hourly_rate": 1.32,
+  "time_limit_s": 5400.0,
+  "errors": [],
+  "sha256": "47449d3541448ad2253680f56a098da61985102836730ece675924d4e2e7d851",
+  "stop_requested": true,
+  "ended": "2026-12-28T02:31:01.046441+00:00",
+  "after": 191.8,
+  "rate_after": 0.0
+}
