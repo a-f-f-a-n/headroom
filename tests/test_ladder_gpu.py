@@ -55,3 +55,15 @@ def test_pair_by_seed_and_measure_only_matching_shapes():
     )
     assert result["all"]["offered"] == 2 and result["all"]["matched"] == 1
     assert result["all"]["table"]["mae"] == 10
+
+
+def test_split_ladder_keeps_seed_groups():
+    import pytest
+
+    from scripts.slack_t4 import split_ladder
+
+    jobs = plan("ladder")
+    assert len(split_ladder(jobs, ["ladder1501", "probe"])) == 8
+    assert len(split_ladder(jobs, ["control1501", "ladder1502"])) == 11
+    with pytest.raises(ValueError):
+        split_ladder(jobs, ["ladder1503-1"])

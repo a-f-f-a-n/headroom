@@ -91,15 +91,37 @@ def plan(name):
         return jobs
     if name == "ladder":
         for seed in range(1501, 1506):
-            policies = ["guarded_v4", "guarded_v4_table", "guarded_v4_online",
-                        "guarded_v4_page", "guarded_v4_hybrid",
-                        "headroom_adaptive_v2", "headroom_adaptive_v2_async"]
-            group(f"ladder{seed}", policies, seed=seed, workload="graded_holdout",
-                  rate=6, requests=96, interactive=256, kv_mib=960)
+            policies = [
+                "guarded_v4",
+                "guarded_v4_table",
+                "guarded_v4_online",
+                "guarded_v4_page",
+                "guarded_v4_hybrid",
+                "headroom_adaptive_v2",
+                "headroom_adaptive_v2_async",
+            ]
+            group(
+                f"ladder{seed}",
+                policies,
+                seed=seed,
+                workload="graded_holdout",
+                rate=6,
+                requests=96,
+                interactive=256,
+                kv_mib=960,
+            )
             if seed == 1501:
                 jobs["probe"] = {"repeats": 2}
-                group("control1501", ["fcfs","fcfs_async","fcfs_instrumented","fcfs_instrumented_async"],
-                      seed=seed, workload="graded_holdout", rate=6, requests=96, interactive=256, kv_mib=960)
+                group(
+                    "control1501",
+                    ["fcfs", "fcfs_async", "fcfs_instrumented", "fcfs_instrumented_async"],
+                    seed=seed,
+                    workload="graded_holdout",
+                    rate=6,
+                    requests=96,
+                    interactive=256,
+                    kv_mib=960,
+                )
         for job in jobs.values():
             if job.get("policy", "").endswith("_async"):
                 job["policy"] = job["policy"].removesuffix("_async")
@@ -278,7 +300,7 @@ def plan(name):
 
 
 def command(key, params):
-    if key=="probe":
+    if key == "probe":
         return f"""
 result=subprocess.run([sys.executable,'-m','benchmarks.mixed_probe','--output','runs/probe','--repeats','{params["repeats"]}'],cwd="pilot",capture_output=True,text=True)
 result.check_returncode()
@@ -308,13 +330,20 @@ def verify_campaign(path, jobs, commit):
             def read(name, key=key):
                 return json.loads(z.read(f"{key}/{name}.json"))
 
-            if key=="probe":
+            if key == "probe":
                 import csv
 
                 from benchmarks.mixed_probe import matrix
-                rows=list(csv.DictReader(z.read("probe/mixed.csv").decode().splitlines()))
-                shapes=[tuple(int(r[f]) for f in ("target_decoders","context","target_prompt")) for r in rows]
-                if shapes!=matrix(params["repeats"]) or not z.getinfo("probe/trace.jsonl").file_size:
+
+                rows = list(csv.DictReader(z.read("probe/mixed.csv").decode().splitlines()))
+                shapes = [
+                    tuple(int(r[f]) for f in ("target_decoders", "context", "target_prompt"))
+                    for r in rows
+                ]
+                if (
+                    shapes != matrix(params["repeats"])
+                    or not z.getinfo("probe/trace.jsonl").file_size
+                ):
                     raise ValueError("Invalid probe")
                 continue
             m = read("manifest")
@@ -348,12 +377,16 @@ def verify_campaign(path, jobs, commit):
                 raise ValueError("Trial settings changed")
             if cfg.get("adaptive_thinking", False) != params.get("adaptive_thinking", False):
                 raise ValueError("Unexpected thinking policy")
-            if key.startswith(("ladder","control1501")):
-                if cfg.pop("async_scheduling") != params.get("async_scheduling",False):
+            if key.startswith(("ladder", "control1501")):
+                if cfg.pop("async_scheduling") != params.get("async_scheduling", False):
                     raise ValueError("Unexpected overlap mode")
-                versions={r["name"]:r["version"] for r in json.loads(m["packages"])}
-                if ("T4" not in m["gpu"] or versions["vllm"]!="0.35.0" or
-                    versions["transformers"]!="5.25.1" or m["revision"]!="c1899de289a04d12100db370d81485cdf75e47ca"):
+                versions = {r["name"]: r["version"] for r in json.loads(m["packages"])}
+                if (
+                    "T4" not in m["gpu"]
+                    or versions["vllm"] != "0.35.0"
+                    or versions["transformers"] != "5.25.1"
+                    or m["revision"] != "c1899de289a04d12100db370d81485cdf75e47ca"
+                ):
                     raise ValueError("Unexpected runtime")
             if key.startswith("thinking925-"):
                 cfg.pop("adaptive_thinking", None)

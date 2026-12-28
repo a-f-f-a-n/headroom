@@ -85,10 +85,21 @@ def gate():
         raise ValueError("CPU promotion failed")
 
 
-def run(root, spent, resume=None, campaign="slack"):
-    if campaign=="slack":
+def split_ladder(jobs, groups):
+    available = {key.rsplit("-", 1)[0] for key in jobs}
+    if not groups or not set(groups) <= available:
+        raise ValueError("Select existing full seed groups or probe")
+    return {k: v for k, v in jobs.items() if k.rsplit("-", 1)[0] in groups}
+
+
+def run(root, spent, resume=None, campaign="slack", groups=None):
+    if campaign == "slack":
         gate()
     jobs = plan(campaign)
+    if groups:
+        if campaign != "ladder":
+            raise ValueError("Only ladder groups can be split")
+        jobs = split_ladder(jobs, groups)
     root.mkdir(parents=True, exist_ok=False)
     source = root / "pilot.zip"
     commit = snapshot(source)
@@ -101,8 +112,16 @@ def run(root, spent, resume=None, campaign="slack"):
             or hashlib.sha256(archive.read_bytes()).hexdigest() != previous["sha256"]
         ):
             raise ValueError("Unexpected source, plan or checkpoint")
-        done = {key: jobs.pop(key) for key in previous["finished"]}
+        done = {
+            key: jobs[key] for key in previous["finished"] if key not in previous.get("errors", [])
+        }
         verify_campaign(archive, done, commit)
+        if campaign == "ladder":
+            for key in list(done):
+                group = key.rsplit("-", 1)[0]
+                if any(k not in done for k in jobs if k.rsplit("-", 1)[0] == group):
+                    del done[key]
+        jobs = {k: v for k, v in jobs.items() if k not in done}
         if not jobs:
             raise ValueError("All trials are complete")
         spent = max(spent, previous["prior_phase_cu"] + previous["before"] - previous["after"])
@@ -168,11 +187,14 @@ def run(root, spent, resume=None, campaign="slack"):
                         if hashlib.sha256(target.read_bytes()).hexdigest() != digest:
                             raise RuntimeError("Digest mismatch")
                         subset = {k: jobs[k] for k in list(jobs)[:n]}
-                        if campaign=="ladder":
+                        if campaign == "ladder":
                             import zipfile
+
                             with zipfile.ZipFile(target) as z:
-                                data["errors"]=[k for k in subset if k+"/failure.json" in z.namelist()]
-                            subset={k:v for k,v in subset.items() if k not in data["errors"]}
+                                data["errors"] = [
+                                    k for k in subset if k + "/failure.json" in z.namelist()
+                                ]
+                            subset = {k: v for k, v in subset.items() if k not in data["errors"]}
                         verify_campaign(target, subset, commit)
                         target.replace(root / "artifacts.zip")
                         data.update(sha256=digest, finished=list(jobs)[:n])
@@ -185,7 +207,7 @@ def run(root, spent, resume=None, campaign="slack"):
                     raise ValueError("Remote trial failed")
             except (subprocess.TimeoutExpired, RuntimeError) as exc:
                 if isinstance(exc, RuntimeError) and "ls failed" in str(exc):
-                    if usage()[1]==0:
+                    if usage()[1] == 0:
                         raise RuntimeError("Assignment ended") from exc
                 print(timestamp(), type(exc).__name__, flush=True)
             time.sleep(18)
@@ -209,6 +231,7 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("--spent", type=float, required=True)
     parser.add_argument("--resume", type=Path, help="Previous verified checkpoint directory")
-    parser.add_argument("--campaign",choices=["slack","ladder"],default="slack")
+    parser.add_argument("--campaign", choices=["slack", "ladder"], default="slack")
+    parser.add_argument("--groups", nargs="+", help="Complete groups, e.g. ladder1502 ladder1503")
     args = parser.parse_args()
-    run(args.root, args.spent, args.resume, args.campaign)
+    run(args.root, args.spent, args.resume, args.campaign, args.groups)

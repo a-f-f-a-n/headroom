@@ -178,23 +178,36 @@ def evaluate(roots, local=None, partial=False):
     done = set()
     controls = {}
     tok = None
+    commit = None
+    interrupted = []
+    assignments = {}
     for root in roots:
         ledger = json.loads((root / "usage.json").read_text())
+        commit = commit or ledger["commit"]
+        if ledger["commit"] != commit:
+            raise ValueError("Different scheduler snapshots")
         path = root / "artifacts.zip"
         if hashlib.sha256(path.read_bytes()).hexdigest() != ledger["sha256"]:
             raise ValueError("Digest mismatch")
         with ZipFile(path) as z:
             jobs = {}
             for k in ledger["finished"]:
-                if expected[k] != ledger["jobs"][k] or k in done:
+                if expected[k] != ledger["jobs"][k] or k in jobs:
                     raise ValueError("Unexpected trial")
                 if k + "/failure.json" in z.namelist():
                     failed[root.name + "/" + k] = json.loads(z.read(k + "/failure.json"))
                 else:
                     jobs[k] = expected[k]
-                    done.add(k)
+
             verify_campaign(path, jobs, ledger["commit"])
             for key, job in jobs.items():
+                group = key.rsplit("-", 1)[0]
+                complete = all(k in jobs for k in expected if k.rsplit("-", 1)[0] == group)
+                if complete:
+                    if key in done:
+                        raise ValueError("Duplicate complete trial")
+                    done.add(key)
+                    assignments[key] = root.name
                 if key == "probe":
                     measured = probe(z)
                     continue
@@ -206,13 +219,23 @@ def evaluate(roots, local=None, partial=False):
                     )
                 if controls.setdefault(job["seed"], manifest["prompts"]) != manifest["prompts"]:
                     raise ValueError("Different prompts")
-                row, outputs[key] = trial(z, key, job, tok)
-                rows.append(row)
+                row, tokens = trial(z, key, job, tok)
+                if complete:
+                    outputs[key] = tokens
+                    rows.append(row)
+                else:
+                    interrupted.append(dict(row, assignment=root.name))
     missing = sorted(expected.keys() - done)
     if missing and not partial:
         raise ValueError(f"Missing trials {missing}")
     return rows, dict(
-        **aggregate(rows, outputs), failures=failed, missing=missing, probe=probe_summary(measured)
+        **aggregate(rows, outputs),
+        failures=failed,
+        missing=missing,
+        probe=probe_summary(measured),
+        interrupted=interrupted,
+        assignments=assignments,
+        commit=commit,
     )
 
 
