@@ -54,8 +54,8 @@ ruff check headroom benchmarks tests scripts
 pytest
 ```
 
-### GPU tools awaiting hardware validation
+### GPU tools and follow-up validation
 
 The [controlled probe](../benchmarks/mixed_probe.py) runs on an already provisioned GPU. It injects a prompt after the background streams have started generating, records actual token grants and preserves mismatches as unmatched trials. The grid contains 104 requested shapes per repetition, filtering by estimated T4 capacity. It varies context, decoder count and prompt length. Cache occupancy is measured, not independently controlled. Use `python -m benchmarks.mixed_probe --output results/tmp/mixed --repeats 3` with the pinned GPU dependencies.
 
-For overlap experiments, `python -m benchmarks.pilot --policy headroom_adaptive_v2 --async-scheduling --output results/tmp/overlap` selects the [native async hooks](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/core/sched/async_scheduler.py). Stock and instrumented FCFS also support the flag. V4 pacing stays synchronous because overlapping dispatch intervals cannot measure completed GPU work. Async grants may include in-flight or discarded tokens. Validate output IDs and completion clocks separately before comparing speed. Neither GPU tool has been validated on hardware in this round.
+For overlap experiments, `python -m benchmarks.pilot --policy headroom_adaptive_v2 --async-scheduling --output results/tmp/overlap` selects the [native async hooks](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/v1/core/sched/async_scheduler.py). Stock and instrumented FCFS also support the flag. V4 pacing stays synchronous because overlapping dispatch intervals cannot measure completed GPU work. Async grants may include in-flight or discarded tokens. Validate output IDs and completion clocks separately before comparing speed. Both tools were subsequently tested in the [T4 follow-up](ladder_gpu.md).

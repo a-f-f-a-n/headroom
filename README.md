@@ -19,6 +19,8 @@ When short questions, long documents and reasoning requests compete for limited 
 
 ## Findings
 
+- **[Follow-up T4 trials](docs/ladder_gpu.md)** across five new parcel seeds gave table-based v4 474/480 timely responses versus 472 for guarded v4. Mean first-token P95 fell from 1,129 to 935 ms. Async v2 gained 52 timely answers over synchronous v2 with identical token sequences. No run met both targets.
+
 - **V4 timing calibration.** On archived T4 traces, the new table reduced P95 timing underestimation from 25.5 to 12.5 ms but raised average absolute error. Across 368 CPU trials, none of the new settings achieved both targets at six requests/s. [Controller comparison and reproduction](docs/v4_ladder.md)
 
 - **17 T4 transfer trials.** V4 met both targets on shared prefixes, gained five timely answers over v2 on 1.7B and missed the target under pressure. A simulated v4 recovery rule reached 254 ms and 99.74% on retrospective parcel replays, then missed both targets with 10% slower steps. [Hardware results](docs/v4_transfer.md) · [Latency research](docs/v4_tail.md)
