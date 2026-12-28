@@ -19,6 +19,8 @@ When short questions, long documents and reasoning requests compete for limited 
 
 ## Findings
 
+- **V4 timing calibration.** On archived T4 traces, the new table reduced P95 timing underestimation from 25.5 to 12.5 ms but raised average absolute error. Across 368 CPU trials, none of the new settings achieved both targets at six requests/s. [Controller comparison and reproduction](docs/v4_ladder.md)
+
 - **17 T4 transfer trials.** V4 met both targets on shared prefixes, gained five timely answers over v2 on 1.7B and missed the target under pressure. A simulated v4 recovery rule reached 254 ms and 99.74% on retrospective parcel replays, then missed both targets with 10% slower steps. [Hardware results](docs/v4_transfer.md) · [Latency research](docs/v4_tail.md)
 
 - **Guarded v4 on a T4.** At six parcel requests/s, v4 met all deadlines for 763/768 requests versus 719/768 for v2. Mean timely throughput rose 5.5%, while mean first-token P95 rose from 264 to 648 ms. Neither policy gave a strictly correct answer. Keep v4 opt-in. [Full v4 findings](docs/v4_findings.md) · [Paired analysis](experiments/guarded_gpu.json) · [Trial data](experiments/guarded_gpu.csv)
