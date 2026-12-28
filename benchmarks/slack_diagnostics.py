@@ -11,6 +11,7 @@ from benchmarks.deadlines import read
 from benchmarks.guarded_replay import ReplayCost
 from benchmarks.regression import service
 from benchmarks.replay_sim_fidelity import _records_to_specs
+from benchmarks.slack_archives import combined, sources
 from benchmarks.sweep import write
 from benchmarks.v4_tail import donors
 from headroom.metrics.collector import is_slo_met
@@ -58,4 +59,5 @@ def diagnostics(root):
 
 
 if __name__ == "__main__":
-    write(Path("experiments/slack_diagnostics.csv"), list(diagnostics(Path("results/gpu_slack"))))
+    with combined(sources()) as root:
+        write(Path("experiments/slack_diagnostics.csv"), list(diagnostics(root)))

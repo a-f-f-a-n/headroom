@@ -50,8 +50,7 @@ def execute_matrix():
             Path('/content/started-'+key).touch()
             exec(cmd,globals())
             done.append(key)
-            if len(done)%6==0 or len(done)==len(matrix):
-                checkpoint(done)
+            checkpoint(done)
     except Exception:
         if done:
             checkpoint(done)
@@ -77,12 +76,26 @@ def gate():
         raise ValueError("CPU promotion failed")
 
 
-def run(root, spent):
+def run(root, spent, resume=None):
     gate()
     jobs = plan("slack")
     root.mkdir(parents=True, exist_ok=False)
     source = root / "pilot.zip"
     commit = snapshot(source)
+    if resume:
+        previous = json.loads((resume / "usage.json").read_text())
+        archive = resume / "artifacts.zip"
+        if (
+            previous["commit"] != commit
+            or previous["jobs"] != jobs
+            or hashlib.sha256(archive.read_bytes()).hexdigest() != previous["sha256"]
+        ):
+            raise ValueError("Unexpected source, plan or checkpoint")
+        done = {key: jobs.pop(key) for key in previous["finished"]}
+        verify_campaign(archive, done, commit)
+        if not jobs:
+            raise ValueError("All trials are complete")
+        spent = max(spent, previous["prior_phase_cu"] + previous["before"] - previous["after"])
     before, rate = usage()
     if rate or not 0 <= spent < 6 or min(before - 40, 6 - spent) < 1:
         raise RuntimeError("Check balance and concurrent sessions")
@@ -177,5 +190,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
     parser.add_argument("--spent", type=float, required=True)
+    parser.add_argument("--resume", type=Path, help="Previous verified checkpoint directory")
     args = parser.parse_args()
-    run(args.root, args.spent)
+    run(args.root, args.spent, args.resume)

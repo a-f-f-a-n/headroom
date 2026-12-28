@@ -14,6 +14,7 @@ import numpy as np
 from benchmarks.campaign import plan
 from benchmarks.client_scores import scores
 from benchmarks.regression import service, trace_summary
+from benchmarks.slack_archives import combined, sources
 from benchmarks.sweep import write
 from headroom.metrics.collector import is_slo_met, timing_checks
 from headroom.types import RequestRecord
@@ -176,7 +177,9 @@ def evaluate(root, local, partial=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--local", type=Path)
-    rows, changes, pooled = evaluate(Path("results/gpu_slack"), parser.parse_args().local)
+    local = parser.parse_args().local
+    with combined(sources()) as root:
+        rows, changes, pooled = evaluate(root, local)
     result = summarize(rows, changes, pooled)
     write(Path("experiments/slack_gpu.csv"), rows)
     Path("experiments/slack_stats.json").write_text(
