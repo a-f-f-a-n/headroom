@@ -89,6 +89,19 @@ def plan(name):
         )
         jobs["thinking925-1"]["adaptive_thinking"] = True
         return jobs
+    if name == "slack":
+        for seed in range(1201, 1209):
+            group(
+                f"slack{seed}",
+                ["headroom_adaptive_v2", "guarded_v4", "guarded_v4_slack"],
+                seed=seed,
+                workload="graded_holdout",
+                rate=6,
+                requests=96,
+                interactive=256,
+                kv_mib=960,
+            )
+        return jobs
     if name == "guarded":
         for seed in range(801, 809):
             group(

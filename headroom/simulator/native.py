@@ -87,7 +87,7 @@ class NativePlanner:
             )
         ready = v.prepare_running(running, cfg.policy)
         free = state.free_kv_blocks
-        guarded = cfg.policy == "guarded_v4"
+        guarded = cfg.policy in v.GUARDED
 
         def growth(r, tokens, resident):
             return self.live.forecast.growth(

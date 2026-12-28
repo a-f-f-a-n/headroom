@@ -35,7 +35,8 @@ from typing import Any
 from headroom.engine.forecast import GrowthForecast, release_cost
 
 PACED = ("adaptive_v3", "paced_only", "paced_decode_first")
-V2_POLICIES = ("headroom_adaptive_v2", "elastic_reserve", "guarded_v4", *PACED)
+GUARDED = ("guarded_v4", "guarded_v4_slack")
+V2_POLICIES = ("headroom_adaptive_v2", "elastic_reserve", *GUARDED, *PACED)
 
 SUPPORTED_VLLM_POLICIES = (
     "fcfs_instrumented",
@@ -190,7 +191,7 @@ def prepare_running(running, policy):
     def prompt_left(req):
         return req.num_computed_tokens < req.num_prompt_tokens
 
-    if policy in ("paced_decode_first", "guarded_v4"):
+    if policy in ("paced_decode_first", *GUARDED):
         running.sort(key=prompt_left)
     return [r.request_id for r in running if not prompt_left(r)]
 
@@ -337,6 +338,10 @@ class SlackGuard(PaceGuard):
             return ceiling
         self.mode = "recover" if credit < -self.debt_ms else "tight"
         return min(ceiling,len(ready)+(0 if self.mode=="recover" else self.cap))
+
+
+def guard_for(policy):
+    return SlackGuard(560, 25) if policy == "guarded_v4_slack" else PaceGuard()
 
 
 def paced_limit(running, telemetry, ceiling):
@@ -597,7 +602,7 @@ def score_waiting_request(
             uncached_prompt = max(0, prompt_tokens - max(cached_tokens, num_computed_tokens))
             score -= min(4.0, 0.004 * uncached_prompt)
 
-        if cfg.policy=="guarded_v4" and wclass=="reasoning" and (not generated_tokens or in_reasoning):
+        if cfg.policy in GUARDED and wclass=="reasoning" and (not generated_tokens or in_reasoning):
             score += 2.5
         # Normalized aging inside Tier 1.
         score += 2.0 * (age / max(1.0, e2e_slo_s))
@@ -663,7 +668,7 @@ def victim_eviction_score(
     preempts = int(info.get("num_preemptions", 0))
     prompt_toks = int(info.get("prompt_tokens", 1))
     n_comp = int(info.get("num_computed_tokens", 0))
-    if cfg.policy == "guarded_v4" and telemetry is not None:
+    if cfg.policy in GUARDED and telemetry is not None:
         remaining = telemetry.forecast.remaining(infer_class_and_slo(rid)[0],gen)
         return (release_cost(kv_blocks,n_comp,info.get("cached_tokens",0),remaining,preempts,in_rea),arr,rid)
     progress_penalty = (1.0 + 0.015 * (prompt_toks + gen)) * (2.5**preempts)
@@ -745,7 +750,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             super().__init__(*args, **kwargs)
             self._hr_cfg = HeadroomVLLMConfig.from_env()
             self._hr_trace = _JsonlTraceLogger(self._hr_cfg.trace_path)
-            self._hr_guard = PaceGuard()
+            self._hr_guard = guard_for(self._hr_cfg.policy)
             self._hr_step = 0
             self._hr_t0 = time.monotonic()
             self._hr_seen_admits: set[str] = set()
@@ -933,7 +938,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     # parking large prompts that would exceed headroom reserve.
                     rem_free = free_blocks
                     running_cnt = len(self.running)
-                    guarded = self._hr_cfg.policy == "guarded_v4"
+                    guarded = self._hr_cfg.policy in GUARDED
                     if guarded:
                         forecast = self._hr_telemetry.forecast
                         future = sum(forecast.growth(
@@ -1009,7 +1014,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             ceiling = self.max_num_scheduled_tokens
             limit = ceiling
             try:
-                if self._hr_cfg.policy == "guarded_v4":
+                if self._hr_cfg.policy in GUARDED:
                     prompts = prompt_deadlines(self.running, self.waiting, pre_cached_map, now_wall)
                     limit = self._hr_guard.limit(ready, now_mono, ceiling, usage, prompts)
                     self.max_num_scheduled_tokens = limit
@@ -1066,7 +1071,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
 
             # Snapshot step token counts to measure next step's wall duration accurately.
             num_sched_map = getattr(output, "num_scheduled_tokens", None) or {}
-            if self._hr_cfg.policy == "guarded_v4":
+            if self._hr_cfg.policy in GUARDED:
                 self._hr_guard.record(num_sched_map)
             prefill_toks_step = 0
             decode_reqs_step = 0
@@ -1104,7 +1109,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     token_limit=limit,
                     **({"mode": self._hr_guard.mode, "margin_ms": self._hr_guard.margin_ms,
                         "extra_tokens": self._hr_guard.extra_tokens}
-                       if self._hr_cfg.policy == "guarded_v4" else {}),
+                       if self._hr_cfg.policy in GUARDED else {}),
                     scheduled_tokens=sum(num_sched_map.values()),
                     ewma_decode_tok_s=round(self._hr_telemetry.ewma_decode_tok_s, 2),
                     ewma_prefill_tok_s=round(self._hr_telemetry.ewma_prefill_tok_s, 1),
