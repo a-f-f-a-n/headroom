@@ -1,5 +1,54 @@
 # When should v4 slow down prompt processing?
 
+**Keep frozen v4 when timely responses matter most.** The CPU winner improved first-token latency on hardware relative to frozen v4, but 52 fewer requests met all deadlines. None of the 24 T4 runs combined first-token P95 below 300 ms with at least 99% attainment.
+
+## Paired T4 validation
+
+We randomized policy order within each of eight fresh parcel seeds (1201–1208). Each policy saw the same 96 questions per seed at six arrivals/s. Settings were 960 MiB KV, vLLM 0.35.0, Transformers 5.25.1 and [pinned Qwen3-0.6B](../configs/qwen3_revisions.json). We verified manifests, token clocks and request IDs. The [archived trials](../experiments/slack_gpu.csv) ran at commit `b8f4b59`.
+
+| Policy | All deadlines | Timely/s | TTFT / TTFAT P95 | TPOT P95 | E2E P95 | Pooled / worst-run TTFT P95 |
+|---|---:|---:|---:|---:|---:|---:|
+| V2 | 601/768 (78.26%) | 4.587 | 468.6 | 79.52 | 1,683.7 | 408.3 / 1,227.4 |
+| Guarded v4 | 736/768 (95.83%) | 5.418 | 1,195.9 | 52.42 | 1,963.1 | 1,429.2 / 2,694.9 |
+| Slack-gated v4 | 684/768 (89.06%) | 5.185 | 693.5 | 56.39 | 1,505.2 | 676.9 / 1,269.1 |
+
+Latencies are milliseconds, averaged over eight run-level P95s unless labeled. The first token was the first answer token on this non-thinking workload. TPOT measures average time per subsequent token within a request. All policies recorded **zero failures, truncations, preemptions, missing latencies and skipped decode grants**. No policy missed an end-to-end deadline. First-token and first-answer misses were identical (7, 13, 1 respectively). TPOT misses were 167, 20 and 83. Misses can overlap.
+
+| Policy | Short timely /393 | Long timely /375 | Raw correct | Parser accepted | Parsed correct | Parsed and timely | Correct and timely/s after parsing |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| V2 | 333 | 268 | 0 | 765 | 701 | 555 | 4.236 |
+| Guarded v4 | 375 | 361 | 0 | 765 | 701 | 673 | 4.957 |
+| Slack-gated v4 | 334 | 350 | 0 | 765 | 700 | 617 | 4.679 |
+
+Slack gating lost 41 timely short answers and 11 timely long answers relative to frozen v4. Generated token sequences changed on 2/768 requests for v4 versus v2, 1/768 for slack versus v2 and 3/768 for slack versus frozen v4. Strict client format compliance remained zero. The task-specific parser recovered most answers, including 700/768 correct answers for slack.
+
+### Paired uncertainty
+
+The unit is a seed, with the same seed resampled for both policies. The [complete statistics](../experiments/slack_stats.json) give all three contrasts, seed differences, two-sided p-values and intervals. Exact percentile intervals weight 6,435 distinct seed count vectors by multiplicity over all 16,777,216 ordered bootstrap samples. Sign flips enumerate all 256 assignments, including ties. These are different procedures and can disagree near a cutoff. The intervals have bootstrap uncertainty with only eight seeds. P-values are unadjusted.
+
+| Slack minus frozen v4 | Mean difference | 95% paired bootstrap | Sign-flip p |
+|---|---:|---:|---:|
+| TTFT and TTFAT P95, ms | −502.40 | [−975.17, −36.09] | 0.0859375 |
+| TPOT P95, ms | +3.97 | [+2.64, +5.31] | 0.0078125 |
+| E2E P95, ms | −457.91 | [−926.90, +1.39] | 0.1171875 |
+| Deadline attainment, percentage points | −6.77 | [−11.33, −2.60] | 0.0234375 |
+| Timely/s | −0.232 | [−0.491, +0.023] | 0.15625 |
+| Parsed correct and timely/s | −0.278 | [−0.539, −0.026] | 0.0703125 |
+
+Versus v2, frozen v4 gained 0.831 timely/s [0.360, 1.463], p = 0.0078125. Slack gained 0.599 [0.156, 1.189], p = 0.03125. Frozen v4's 95.83% here was below its earlier 763/768 result. The seeds and sessions differ, so treat that historical comparison as descriptive.
+
+### Why the CPU winner fell short
+
+In a [post-hoc check](../experiments/slack_diagnostics.csv), we replayed the actual arrivals and lengths five times using the original timing donors. Slack still predicted 274 ms and 95.13 passes per 96, versus the observed 694 ms and 85.5 passes. The discrepancy persists after matching the offered work.
+
+Holding observed grants fixed, compare the mean gap to the next continuous step with the donor estimate for that batch. For slack, mixed prefill/decode steps averaged 93.38 ms against a predicted 78.82 ms. Decode-only steps averaged 12.01 versus 11.51 ms. Frozen v4 mixed steps averaged 52.83 versus 50.56 ms. These are means of within-run means. A decoder can receive a grant every turn and still wait too long when reading a large prompt takes more time than expected. This is evidence of cost-model error, without isolating its hardware cause. Before further promotion, validate the upper tail of mixed-step costs by prompt size and active decoder count on independent sessions.
+
+### Resource accounting
+
+Live usage showed 193.73 CU and zero sessions at the start. Colab ended the first session before its third checkpoint. The first twelve trials were already downloaded and SHA-256 verified. Four additional trial commands appear to have finished and a fifth had started, but their results were unavailable. We reran the entire unverified half with the original order and commit and verified each checkpoint locally before requesting shutdown. The [first](../results/gpu_slack/usage.json) and [second](../results/gpu_slack_retry/usage.json) ledgers preserve both sessions. Seeds 1201–1204 and 1205–1208 therefore ran on different T4 assignments, each triplet within a single assignment.
+
+The [elapsed-time estimate](../experiments/colab_usage.csv) is 0.883 CU at 1.32 CU/hour. The final live balance was 192.98 CU, a reported decrease of 0.75 CU. Billing updates can lag. Both measures are below the 6 CU cap, with more than 40 CU reserved. Final live usage was 0.00 CU/hour with zero active assignments.
+
 ## Why the CPU prediction reversed
 
 The old simulator reserved a token for each active answer before trimming prompt work. On the T4, v3 lowered a **shared** budget. A long prompt already in the running queue could spend the entire allowance before an answer got its next token. All 96 output sequences matched in the original pair. Neither policy preempted a request. The [instrumented reruns](regression_results.md) found 8,223 skipped decode opportunities for v3 and zero for v2. Putting decodes first restored service even with the cap.
@@ -98,6 +147,7 @@ python -m benchmarks.azure_rejection
 python -m benchmarks.survival_study
 python -m benchmarks.client_scores --local /path/to/tokenizers
 python -m benchmarks.slack_report --local /path/to/tokenizers
+python -m benchmarks.slack_diagnostics
 ruff check headroom benchmarks tests scripts
 pytest
 ```

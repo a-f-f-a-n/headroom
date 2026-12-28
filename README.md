@@ -1,5 +1,16 @@
 # Headroom
 
+## TL;DR
+
+| Policy on T4 | Earlier regression passes /480 | New passes /768 | TTFT P95 | TPOT P95 | Timely/s |
+|---|---:|---:|---:|---:|---:|
+| v2 | 377 | 601 (78.26%) | 469 ms | 79.5 ms | 4.59 |
+| v3 | 145 | — | — | — | — |
+| Guarded v4 | — | **736 (95.83%)** | 1,196 ms | **52.4 ms** | **5.42** |
+| Slack-gated v4 | — | 684 (89.06%) | 694 ms | 56.4 ms | 5.19 |
+
+**Guarded v4 delivered the most timely answers.** Slack gating cut first-token P95 by 42% versus guarded v4 but lost 52 timely answers. No policy met both 300 ms and 99%. The earlier five-seed regression exposed v3 skipping decodes. The last four columns cover eight fresh paired seeds at six parcel requests/s and average run-level P95s. [T4 results, CPU replay and accuracy](docs/slack_results.md) · [Paired intervals and p-values](experiments/slack_stats.json)
+
 When short questions, long documents and reasoning requests compete for limited GPU memory, which scheduling decisions improve timely answers, and which users wait longer?
 
 [Regression report](research/regression.pdf) · [Paper review](research/regression_review.md) · [Interactive decoder traces](experiments/decoder_view.html) · [Reproduce the analysis](docs/regression_reproduction.md)
