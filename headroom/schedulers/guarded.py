@@ -3,7 +3,7 @@
 from math import ceil
 
 from headroom.engine.forecast import GrowthForecast, release_cost
-from headroom.engine.vllm_scheduler import PaceGuard
+from headroom.engine.vllm_scheduler import PaceGuard, guard_for
 from headroom.schedulers.adaptive import HeadroomAdaptiveV2Policy
 
 
@@ -108,3 +108,13 @@ class GuardedV4(HeadroomAdaptiveV2Policy):
 
     def record_grants(self, plan):
         self.guard.record(dict.fromkeys(plan.decode_ids, 1) | plan.prefill_chunks)
+
+
+class SlackGuardedV4(GuardedV4):
+    """Frozen opt-in v4 configuration from the CPU frontier."""
+
+    name = "guarded_v4_slack"
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.guard = guard_for(self.name)
