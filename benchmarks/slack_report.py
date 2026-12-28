@@ -15,6 +15,7 @@ from benchmarks.campaign import plan
 from benchmarks.client_scores import scores
 from benchmarks.regression import service, trace_summary
 from benchmarks.sweep import write
+from headroom.metrics.collector import is_slo_met, timing_checks
 from headroom.types import RequestRecord
 from scripts.campaign_report import report
 
@@ -112,12 +113,20 @@ def evaluate(root, local, partial=False):
     data = report(root, local, partial)
     rows = []
     pooled = {p: {m: [] for m in LATENCY} for p in POLICIES}
+    revisions = json.loads(Path("configs/qwen3_revisions.json").read_text())
     tok = None
     with ZipFile(root / "artifacts.zip") as z:
         for key, run in data["runs"].items():
             m = json.loads(z.read(key + "/manifest.json"))
             if "T4" not in run["gpu_type"] or run["n"] != 96:
                 raise ValueError("Unexpected device or sample size")
+            packages = {r["name"]: r["version"] for r in json.loads(m["packages"])}
+            if (
+                packages.get("vllm") != "0.35.0"
+                or packages.get("transformers") != "5.25.1"
+                or m["revision"] != revisions[run["model"]]
+            ):
+                raise ValueError("Unexpected runtime or model revision")
             if tok is None:
                 tok = AutoTokenizer.from_pretrained(
                     local / "0.6B" if local else run["model"], revision=m["revision"]
@@ -148,7 +157,13 @@ def evaluate(root, local, partial=False):
                 parsed_goodput=stats["all"]["timely"] / run["seconds"],
                 **trace_summary(steps),
             )
+            for category in ("interactive", "long_context"):
+                group = [r for r in records if r.workload_class == category]
+                row[category + "_hits"] = sum(map(is_slo_met, group))
+                for label, count in stats[category].items():
+                    row[category + "_" + label] = count
             for name, attr in LATENCY.items():
+                row[name + "_misses"] = sum(timing_checks(r).get(name) is False for r in records)
                 times = [1000 * getattr(r, attr) for r in records if getattr(r, attr) is not None]
                 row[name + "_missing"] = len(records) - len(times)
                 row[name] = float(np.percentile(times, 95))
