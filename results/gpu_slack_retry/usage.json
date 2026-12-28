@@ -1,0 +1,140 @@
+{
+  "session": "headroom-0ae46099e568",
+  "commit": "b8f4b591282f0f46ba5b3d99f3e2f914f35f842c",
+  "before": 193.26,
+  "prior_phase_cu": 0.6,
+  "started": "2026-12-28T00:56:54.170161+00:00",
+  "gpu": "T4",
+  "jobs": {
+    "slack1205-0": {
+      "policy": "guarded_v4_slack",
+      "seed": 1205,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "slack1205-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 1205,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "slack1205-2": {
+      "policy": "guarded_v4",
+      "seed": 1205,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "slack1206-0": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 1206,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "slack1206-1": {
+      "policy": "guarded_v4_slack",
+      "seed": 1206,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "slack1206-2": {
+      "policy": "guarded_v4",
+      "seed": 1206,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "slack1207-0": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 1207,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "slack1207-1": {
+      "policy": "guarded_v4",
+      "seed": 1207,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "slack1207-2": {
+      "policy": "guarded_v4_slack",
+      "seed": 1207,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "slack1208-0": {
+      "policy": "guarded_v4",
+      "seed": 1208,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "slack1208-1": {
+      "policy": "headroom_adaptive_v2",
+      "seed": 1208,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    },
+    "slack1208-2": {
+      "policy": "guarded_v4_slack",
+      "seed": 1208,
+      "workload": "graded_holdout",
+      "rate": 6,
+      "requests": 96,
+      "interactive": 256,
+      "kv_mib": 960
+    }
+  },
+  "finished": [
+    "slack1205-0",
+    "slack1205-1",
+    "slack1205-2",
+    "slack1206-0",
+    "slack1206-1",
+    "slack1206-2",
+    "slack1207-0",
+    "slack1207-1",
+    "slack1207-2",
+    "slack1208-0",
+    "slack1208-1",
+    "slack1208-2"
+  ],
+  "stage": "complete",
+  "hourly_rate": 1.32,
+  "time_limit_s": 5399.999999999998,
+  "sha256": "76069d337eec39e1c32867a8774581a178479c6ed9ba40a11d7b6f3326d7867a",
+  "stop_requested": true,
+  "ended": "2026-12-28T01:13:57.108847+00:00",
+  "after": 192.98,
+  "rate_after": 0.0
+}
