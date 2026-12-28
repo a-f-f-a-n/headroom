@@ -53,9 +53,9 @@ def measure(events, cases):
                 matched=agreed,
                 decoders=len(ready),
                 prompt=grants[key],
-                kv=s["kv_usage"],
+                kv=s["kv_before"],
                 gap_ms=dt,
-                predicted_ms=t4_cost().predict(p, b, s["kv_usage"]) if agreed else None,
+                predicted_ms=t4_cost().predict(p, b, s["kv_before"]) if agreed else None,
             )
     for i, (b, c, p) in enumerate(cases):
         empty = dict(

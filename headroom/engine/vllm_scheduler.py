@@ -1168,6 +1168,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     num_waiting=len(self.waiting),
                     free_blocks=free_after,
                     total_blocks=total_after,
+                    kv_before=round(usage, 4),
                     kv_usage=round(usage_after, 4),
                     deferred_admission=defer_flag,
                     ready_decodes=ready,

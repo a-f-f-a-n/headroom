@@ -19,9 +19,13 @@ def samples(root, train):
             if (job["seed"] <= 1204) != train:
                 continue
             steps = service(map(json.loads, z.open(key + "/trace.jsonl")), records)[0]
-            for s in steps:
+            # Old traces log occupancy after allocation. Use only the last
+            # known measurement when forecasting the next turn.
+            for prior, s in zip(steps, steps[1:], strict=False):
+                if prior["tick"] + 1 != s["tick"]:
+                    continue
                 if s["continuous"] and s["granted"] and s["prompt"]:
-                    yield s["prompt"], s["granted"], s["kv"], s["gap_ms"]
+                    yield s["prompt"], s["granted"], prior["kv"], s["gap_ms"]
 
 
 def fit(rows):

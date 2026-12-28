@@ -10,7 +10,7 @@ def test_shape_and_mismatch_accounting():
             event="step",
             step=i,
             monotonic_s=i * 0.05,
-            kv_usage=0.3,
+            kv_before=0.3,
             ready_decodes=["stream-0-0"],
             allocations=grants,
         )
