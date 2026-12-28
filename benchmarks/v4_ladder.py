@@ -30,7 +30,7 @@ def timing():
         return Empirical(profile(root, "slack", range(1205, 1209)))
 
 
-def sweep(job):
+def sweep(job, policies=POLICIES, factory=make_policy):
     seed, (rate, blocks) = job
     rng = Random(seed)
     sample = rng.sample([r for group in cases().values() for r in group], 96)
@@ -39,11 +39,11 @@ def sweep(job):
         for i, r in enumerate(_records_to_specs(sample))
     ]
     trials = []
-    for name in POLICIES:
+    for name in policies:
         cfg = ReplayCost(timing(), seed, 1)
         cfg.batch_construction = "vllm_exact"
         cfg.total_kv_blocks = blocks
-        result = DiscreteEventSimulator(cfg).run(specs, make_policy(name))
+        result = DiscreteEventSimulator(cfg).run(specs, factory(name))
         rows = result.records
         if len(rows) != 96 or {r.request_id for r in rows} != {r.request_id for r in specs}:
             raise ValueError("Incomplete trial")

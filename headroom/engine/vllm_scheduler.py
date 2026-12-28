@@ -345,8 +345,12 @@ class SlackGuard(PaceGuard):
 class CalibratedGuard(PaceGuard):
     """Use the tightest decoder's accrued credit for one synchronous mixed turn."""
 
-    def __init__(self, online=True):
+    def __init__(self, online=True, fraction=1.0, buffer_ms=0.0):
         super().__init__()
+        if not 0 < fraction <= 1 or buffer_ms < 0:
+            raise ValueError("Invalid decode credit settings")
+        self.fraction = fraction
+        self.buffer_ms = buffer_ms
         self.cost = t4_cost()
         self.online = online
         self.margin_ms = 0.0
@@ -380,7 +384,7 @@ class CalibratedGuard(PaceGuard):
                 category = infer_class_and_slo(str(key))[0]
                 target = 60 if category in ("long_context", "reasoning") else 50
             credit = grants * target - (now_s - start) * 1000
-            allowance = min(allowance, target + min(credit, 2 * target))
+            allowance = min(allowance, target + min(credit * self.fraction, 2 * target) - self.buffer_ms)
         chunk = self.cost.budget(allowance - self.margin_ms, len(ready), kv_usage, maximum)
         self.mode = "mixed" if chunk else "recover"
         return len(ready) + chunk
