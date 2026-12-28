@@ -1,0 +1,7 @@
+# V4 slack experiment
+
+Freeze the controller after the CPU development screen. Use empirical step times from earlier T4 seeds 801–804. Replay the five regression pairs including their failures and compare absolute error in deadline passes per 96 and goodput. The separate CPU frontier uses parcel streams formed from resampling archived v2 lengths, 96 arrivals at 6/s with jitter, 960 MiB equivalent cache. Use seeds 1001–1008 for development and 1101–1112 once for checking the selected rule. The splits hold out arrival and length sequences, not templates. Never fit to the validation scores.
+
+A candidate must cut mean run first-token P95 by at least 20%, improve it in at least 10 of 12 check pairs, maintain at least 99% all-deadline attainment, lose at most 1% of mean timely goodput, and increase mean TPOT P95 by at most 5 ms versus frozen v4. Require a non-dominated point and no failures. Report strict Pareto dominance separately. These are practical tolerances on a three-dimensional frontier. Keep rejection disabled throughout.
+
+Only on passage, run fresh seeds 1201–1208 as randomized T4 triplets of v2, frozen v4 and the one selected v4 configuration. Preserve model, engine, cache, prompt and generation limits and all scoring rules. Report mean paired differences, exact percentile intervals over all seed bootstrap resamples and exact two-sided sign flips. Primary goals are mean run TTFT P95 below 300 ms and aggregate attainment at least 99%. Report worst and pooled P95 and per-run outcomes. No default promotion from CPU results.
