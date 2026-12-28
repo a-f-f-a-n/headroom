@@ -165,6 +165,12 @@ def load_deduplicated_real_traces(result_dirs: list[Path]) -> list[dict[str, Any
                 if key in seen:
                     continue
                 seen.add(key)
+                kind = rec.workload_class if rec.workload_class in ("reasoning", "long_context") else "interactive"
+                limit = run_cfg.get("max_tokens_" + kind)
+                finish = rec.metadata.get("finish_reason")
+                censored = finish == "length" or bool(rec.metadata.get("truncated")) or (
+                    finish is None and limit is not None and rec.output_tokens >= limit
+                )
                 rows.append(
                     {
                         "model": model,
@@ -174,6 +180,7 @@ def load_deduplicated_real_traces(result_dirs: list[Path]) -> list[dict[str, Any
                         "workload_class": rec.workload_class,
                         "prompt_tokens": rec.prompt_tokens,
                         "output_tokens": rec.output_tokens,
+                        "censored": censored,
                         "enable_thinking": bool(rec.metadata.get("enable_thinking", rec.workload_class == "reasoning")),
                         "metadata": rec.metadata,
                     }
