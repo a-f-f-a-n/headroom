@@ -460,6 +460,18 @@ def _build_engine_args_kwargs(cfg: VLLMRunConfig, async_engine_args_cls: Any) ->
             kwargs["kv_cache_memory_bytes"] = cfg.kv_cache_memory_bytes
         elif "kv_cache_memory" in field_names:
             kwargs["kv_cache_memory"] = cfg.kv_cache_memory_bytes
+    async_cls = "headroom.engine.async_scheduler.HeadroomAsyncScheduler"
+    if cfg.async_scheduling:
+        if "async_scheduling" not in field_names:
+            raise ValueError("Installed engine does not support async scheduling")
+        if cfg.scheduler_cls == "headroom.engine.vllm_scheduler.HeadroomVLLMScheduler":
+            raise ValueError("Use HeadroomAsyncScheduler for async scheduling")
+        if cfg.scheduler_cls and "scheduler_cls" not in field_names:
+            raise ValueError("Installed engine cannot select an async scheduler")
+    if cfg.scheduler_cls == async_cls and (
+        not cfg.async_scheduling or cfg.policy_label not in ("headroom_adaptive_v2", "fcfs_instrumented")
+    ):
+        raise ValueError("Async adapter requires async scheduling with an unpaced policy")
     if cfg.scheduler_cls is not None and "scheduler_cls" in field_names:
         kwargs["scheduler_cls"] = cfg.scheduler_cls
     if "async_scheduling" in field_names:

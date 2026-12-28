@@ -68,6 +68,7 @@ def main():
     parser.add_argument("--interactive", type=int, default=96)
     parser.add_argument("--reasoning", type=int, default=3072)
     parser.add_argument("--invariant", action="store_true")
+    parser.add_argument("--async-scheduling", action="store_true")
     parser.add_argument("--isolated", action="store_true")
     parser.add_argument("--profile", action="store_true")
     parser.add_argument("--adaptive-thinking", action="store_true")
@@ -76,6 +77,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--revision", help="Override the pinned HF commit for model and tokenizer")
     a = parser.parse_args()
+    if a.async_scheduling and a.policy not in ("fcfs", "fcfs_instrumented", "headroom_adaptive_v2"):
+        parser.error("Async pilot supports FCFS and v2 only. Pacing requires synchronous timing.")
     import re
 
     model = "Qwen/Qwen3-" + a.model
@@ -97,7 +100,11 @@ def main():
     scheduler = None
     if a.policy not in ("fcfs", "priority"):
         trace = str(a.output.resolve() / "trace.jsonl")
-        scheduler = "headroom.engine.vllm_scheduler.HeadroomVLLMScheduler"
+        scheduler = (
+            "headroom.engine.async_scheduler.HeadroomAsyncScheduler"
+            if a.async_scheduling
+            else "headroom.engine.vllm_scheduler.HeadroomVLLMScheduler"
+        )
         os.environ.update(
             HEADROOM_VLLM_POLICY=a.policy,
             HEADROOM_VLLM_TRACE_PATH=trace,
@@ -123,6 +130,7 @@ def main():
         arrival_rate_rps=a.rate,
         trace_path=trace,
         scheduler_cls=scheduler,
+        async_scheduling=a.async_scheduling,
         output_dir=str(a.output),
         kv_cache_memory_bytes=a.kv_mib * 1024**2 if a.kv_mib else None,
     )
