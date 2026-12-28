@@ -25,11 +25,11 @@ ROOT = Path("results/gpu_guarded")
 FIT = range(801, 805)
 
 
-def profile(root):
+def profile(root, prefix="guard", seeds=FIT):
     steps = []
     with ZipFile(root / "artifacts.zip") as z:
-        for key, job, _ in read(root, "guard"):
-            if job["seed"] not in FIT:
+        for key, job, _ in read(root, prefix):
+            if job["seed"] not in seeds:
                 continue
             rows = [
                 r for r in map(json.loads, z.open(key + "/trace.jsonl")) if r["event"] == "step"
