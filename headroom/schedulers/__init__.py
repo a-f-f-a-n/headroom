@@ -10,7 +10,14 @@ from headroom.schedulers.baselines import (
     SRPTOraclePolicy,
 )
 from headroom.schedulers.experimental import AdaptiveV3
-from headroom.schedulers.guarded import GuardedV4, SlackGuardedV4
+from headroom.schedulers.guarded import (
+    GuardedV4,
+    HybridGuardedV4,
+    OnlineGuardedV4,
+    PageGuardedV4,
+    SlackGuardedV4,
+    TableGuardedV4,
+)
 from headroom.schedulers.memory_aware import (
     KVCacheAwarePolicy,
     NestedWAITPolicy,
@@ -26,6 +33,10 @@ POLICY_REGISTRY: dict[str, type[SchedulerPolicy]] = {
     "guarded_v4": GuardedV4,
     "guarded_v4_slack": SlackGuardedV4,
     "adaptive_v3": AdaptiveV3,
+    TableGuardedV4.name: TableGuardedV4,
+    OnlineGuardedV4.name: OnlineGuardedV4,
+    PageGuardedV4.name: PageGuardedV4,
+    HybridGuardedV4.name: HybridGuardedV4,
     "fcfs": FCFSPolicy,
     "rr": RoundRobinPolicy,
     "sjf_oracle": SJFOraclePolicy,

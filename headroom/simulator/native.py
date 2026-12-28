@@ -94,7 +94,8 @@ class NativePlanner:
                 v.infer_class_and_slo(r.request_id)[0], r.num_output_tokens, tokens, resident, bs
             )
 
-        if guarded:
+        forecast = guarded and cfg.policy != "guarded_v4_page"
+        if forecast:
             future = sum(
                 growth(r, r.num_prompt_tokens, ceil(r.num_computed_tokens / bs)) for r in running
             )
@@ -105,7 +106,7 @@ class NativePlanner:
         for r in waiting:
             r.num_computed_tokens = min(r.cached_tokens, r.num_prompt_tokens - 1)
             work = r.num_prompt_tokens - r.num_computed_tokens
-            blocks = growth(r, work, 0) if guarded else ceil(work / bs)
+            blocks = growth(r, work, 0) if forecast else ceil(work / bs)
             if v.can_admit_request(
                 blocks,
                 free,

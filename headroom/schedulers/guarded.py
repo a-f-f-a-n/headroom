@@ -118,3 +118,40 @@ class SlackGuardedV4(GuardedV4):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.guard = guard_for(self.name)
+
+
+class TableGuardedV4(GuardedV4):
+    name = "guarded_v4_table"
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.guard = guard_for(self.name)
+
+
+class OnlineGuardedV4(TableGuardedV4):
+    name = "guarded_v4_online"
+
+
+class PageGuardedV4(OnlineGuardedV4):
+    name = "guarded_v4_page"
+
+    def required_initial_blocks(self, req, state):
+        return max(
+            1, ceil((req.prompt_tokens - req.cached_prefix_tokens) / state.block_size_tokens)
+        )
+
+    def admission_block_reserve(self, state):
+        return 0
+
+    def can_admit(self, req, free_blocks, num_running, state):
+        return (
+            num_running < state.max_num_seqs
+            and self.required_initial_blocks(req, state) + num_running <= free_blocks
+        )
+
+
+class HybridGuardedV4(OnlineGuardedV4):
+    name = "guarded_v4_hybrid"
+
+    def admission_block_reserve(self, state):
+        return max(len(state.running), super().admission_block_reserve(state))

@@ -33,9 +33,11 @@ from pathlib import Path
 from typing import Any
 
 from headroom.engine.forecast import GrowthForecast, release_cost
+from headroom.engine.step_cost import t4_cost
 
 PACED = ("adaptive_v3", "paced_only", "paced_decode_first")
-GUARDED = ("guarded_v4", "guarded_v4_slack")
+CALIBRATED = ("guarded_v4_table", "guarded_v4_online", "guarded_v4_page", "guarded_v4_hybrid")
+GUARDED = ("guarded_v4", "guarded_v4_slack", *CALIBRATED)
 V2_POLICIES = ("headroom_adaptive_v2", "elastic_reserve", *GUARDED, *PACED)
 
 SUPPORTED_VLLM_POLICIES = (
@@ -340,7 +342,63 @@ class SlackGuard(PaceGuard):
         return min(ceiling,len(ready)+(0 if self.mode=="recover" else self.cap))
 
 
+class CalibratedGuard(PaceGuard):
+    """Use the tightest decoder's accrued credit for one synchronous mixed turn."""
+
+    def __init__(self, online=True):
+        super().__init__()
+        self.cost = t4_cost()
+        self.online = online
+        self.margin_ms = 0.0
+
+    def limit(self, ready, now_s, ceiling, kv_usage, prompts=(), targets_ms=None):
+        # Only a continuous stream makes the previous grant-to-grant gap meaningful.
+        if self._now is not None and now_s - self._now > 1:
+            self.margin_ms = 0.0
+            self._last = None
+        if self._last is not None:
+            start, prediction, served = self._last
+            dt = (now_s - start) * 1000
+            if 0 < dt <= 1000 and not served.isdisjoint(ready):
+                error = min(35.0, max(-12.0, dt - prediction))
+                self.margin_ms += 0.2 * (error - self.margin_ms)
+            self._last = None
+        self._now = now_s
+        self._streams = {key: self._streams.get(key, (now_s, 0)) for key in ready}
+        self._usage = kv_usage
+        self.mode = "idle"
+        if not ready:
+            return ceiling
+        maximum = min(ceiling - len(ready), sum(n for n, _ in prompts))
+        if maximum <= 0:
+            return ceiling
+        allowance = math.inf
+        for key, (start, grants) in self._streams.items():
+            if targets_ms is not None:
+                target = targets_ms[key]
+            else:
+                category = infer_class_and_slo(str(key))[0]
+                target = 60 if category in ("long_context", "reasoning") else 50
+            credit = grants * target - (now_s - start) * 1000
+            allowance = min(allowance, target + min(credit, 2 * target))
+        chunk = self.cost.budget(allowance - self.margin_ms, len(ready), kv_usage, maximum)
+        self.mode = "mixed" if chunk else "recover"
+        return len(ready) + chunk
+
+    def record(self, allocations):
+        served = set()
+        for key, (start, grants) in self._streams.items():
+            if allocations.get(key, 0):
+                self._streams[key] = (start, grants + 1)
+                served.add(key)
+        prompt = sum(n for k, n in allocations.items() if k not in self._streams)
+        if self.online and prompt and served and len(served) == len(self._streams):
+            self._last = (self._now, self.cost.predict(prompt, len(served), self._usage), served)
+
+
 def guard_for(policy):
+    if policy in CALIBRATED:
+        return CalibratedGuard(online=policy != "guarded_v4_table")
     return SlackGuard(560, 25) if policy == "guarded_v4_slack" else PaceGuard()
 
 
@@ -476,6 +534,10 @@ def can_admit_request(
     ):
         return True
     reserve = dynamic_reserve_blocks(total_blocks, kv_usage, cfg, telemetry=telemetry)
+    if cfg.policy == "guarded_v4_page":
+        return max(1, prompt_blocks) + num_running <= free_blocks
+    if cfg.policy == "guarded_v4_hybrid":
+        reserve = max(num_running, reserve)
     needed = max(1, prompt_blocks) + 1
     return needed <= max(0, free_blocks - reserve)
 
@@ -938,7 +1000,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     # parking large prompts that would exceed headroom reserve.
                     rem_free = free_blocks
                     running_cnt = len(self.running)
-                    guarded = self._hr_cfg.policy in GUARDED
+                    guarded = self._hr_cfg.policy in GUARDED and self._hr_cfg.policy != "guarded_v4_page"
                     if guarded:
                         forecast = self._hr_telemetry.forecast
                         future = sum(forecast.growth(
