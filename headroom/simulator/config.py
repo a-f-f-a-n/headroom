@@ -26,6 +26,13 @@ class SimulatorConfig:
     max_num_batched_tokens: int = 2048
     enable_prefix_caching: bool = True
 
+    batch_construction: str = "legacy"
+    # Additional wrapper time only. Keep zero for measured intervals including dispatch.
+    native_overhead_s: float = 0.0
+    prefix_cache_blocks: int | None = None  # default to total_kv_blocks
+    legacy_unbounded_prefix: bool = False
+    reject_unrecoverable: bool = False
+
     # White-box iteration time model (seconds):
     #   dt = step_overhead_s
     #      + prefill_ms_per_token * 1e-3 * num_prefill_tokens

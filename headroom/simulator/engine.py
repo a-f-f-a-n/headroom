@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import time
+from collections import OrderedDict
 from dataclasses import dataclass, field
 
 from headroom.profiling.trace import TraceWriter
 from headroom.schedulers.base import SchedulerPolicy, blocks_for_tokens
 from headroom.simulator.config import SimulatorConfig
+from headroom.simulator.native import NativePlanner
 from headroom.types import (
     EngineState,
     RequestPhase,
@@ -128,10 +130,36 @@ class SimulationResult:
     total_scheduler_overhead_s: float
     peak_kv_occupancy: float
     mean_kv_occupancy: float
+    skipped_decodes: int = 0
     kv_occupancy_timeline: list[tuple[float, float]] = field(default_factory=list)
     queue_depth_timeline: list[tuple[float, int]] = field(default_factory=list)
     preemption_events: list[tuple[float, str, int]] = field(default_factory=list)
     is_simulated: bool = True
+
+
+class PrefixLRU(OrderedDict):
+    """Disposable prefix blocks. Peeking in the queue never changes recency."""
+
+    def __init__(self, cfg):
+        super().__init__()
+        self.block = cfg.block_size_tokens
+        self.capacity = (
+            cfg.total_kv_blocks if cfg.prefix_cache_blocks is None else cfg.prefix_cache_blocks
+        )
+        self.unbounded = cfg.legacy_unbounded_prefix
+        self.used = 0
+        if self.capacity < 0:
+            raise ValueError("Negative prefix cache capacity")
+
+    def store(self, key, tokens):
+        if not self.unbounded and blocks_for_tokens(tokens, self.block) > self.capacity:
+            return
+        old = self.pop(key, 0)
+        self[key] = max(old, tokens)
+        self.used += blocks_for_tokens(self[key], self.block) - blocks_for_tokens(old, self.block)
+        while not self.unbounded and self.used > self.capacity:
+            _, n = self.popitem(last=False)
+            self.used -= blocks_for_tokens(n, self.block)
 
 
 class DiscreteEventSimulator:
@@ -144,14 +172,18 @@ class DiscreteEventSimulator:
         bs = self.config.block_size_tokens
         return sum(r.kv_blocks(bs) for r in running)
 
-    def _maybe_refresh_prefix_hit(self, req: _SimRequest, cached_prefix_groups: set[str]) -> None:
+    def _maybe_refresh_prefix_hit(self, req: _SimRequest, cached_prefix_groups: PrefixLRU) -> None:
         if (
             self.config.enable_prefix_caching
             and req.spec.prefix_group_id
             and req.spec.prefix_group_id in cached_prefix_groups
             and req.spec.shared_prefix_tokens > 0
         ):
-            req.cached_prefix_tokens = req.spec.shared_prefix_tokens
+            req.cached_prefix_tokens = min(
+                req.spec.shared_prefix_tokens,
+                cached_prefix_groups[req.spec.prefix_group_id],
+                max(0, req.spec.prompt_tokens - 1),
+            )
         else:
             req.cached_prefix_tokens = 0
 
@@ -170,7 +202,10 @@ class DiscreteEventSimulator:
         running: list[_SimRequest] = []
         preempted: list[_SimRequest] = []
         finished: list[_SimRequest] = []
-        cached_prefix_groups: set[str] = set()
+        cached_prefix_groups = PrefixLRU(cfg)
+        if cfg.batch_construction not in ("legacy", "vllm_exact") or cfg.native_overhead_s < 0:
+            raise ValueError("Invalid batch construction or step overhead")
+        native = NativePlanner(policy) if cfg.batch_construction == "vllm_exact" else None
 
         now_s = pending[0].arrival_time_s if pending else 0.0
         num_iterations = 0
@@ -208,6 +243,27 @@ class DiscreteEventSimulator:
 
             admit_arrivals()
 
+            if cfg.reject_unrecoverable:
+                # Best-case cost under this simulator: no interference, no queueing,
+                # and full potential prefix reuse. Never reject running requests.
+                if type(cfg) is not SimulatorConfig:
+                    raise ValueError("Rejection requires the analytic step model")
+                for r in list(waiting):
+                    tokens = max(
+                        0,
+                        r.spec.prompt_tokens
+                        - (r.spec.shared_prefix_tokens if cfg.enable_prefix_caching else 0),
+                    )
+                    minimum = cfg.estimate_step_time_s(tokens, 0, 0)
+                    if now_s - r.spec.arrival_time_s + minimum > r.spec.e2e_slo_s:
+                        waiting.remove(r)
+                        r.phase = RequestPhase.FAILED
+                        r.completion_time_s = now_s
+                        r.error = "rejected_unrecoverable"
+                        finished.append(r)
+                if not waiting and not running and not preempted:
+                    continue
+
             # Refresh prefix-hit visibility for waiting/preempted requests.
             for r in waiting:
                 self._maybe_refresh_prefix_hit(r, cached_prefix_groups)
@@ -237,7 +293,10 @@ class DiscreteEventSimulator:
             )
 
             t0 = time.perf_counter()
-            plan = policy.build_batch(state)
+            plan = native.build(state) if native else policy.build_batch(state)
+            if native:
+                order = {rid: i for i, rid in enumerate(native.order)}
+                running.sort(key=lambda r: order[r.spec.request_id])
             scheduler_overhead_s += time.perf_counter() - t0
 
             # Lookup map for admitting requests
@@ -473,13 +532,23 @@ class DiscreteEventSimulator:
                         _fail_request(stuck, "kv_capacity_exceeded")
                     continue
 
+            if native:
+                dt += cfg.native_overhead_s
+            for key in plan.admit_ids:
+                req = run_map.get(key)
+                if req and req.cached_prefix_tokens:
+                    cached_prefix_groups.move_to_end(req.spec.prefix_group_id)
             now_s += dt
             num_iterations += 1
             for rid in (*plan.prefill_chunks, *plan.decode_ids):
                 active = run_map.get(rid)
                 if active and active.first_scheduled_time_s is None:
                     active.first_scheduled_time_s = now_s - dt
-            policy.record_grants(plan)
+            completed_before = len(finished)
+            if native:
+                native.observe(plan, dt, step_preemptions)
+            else:
+                policy.record_grants(plan)
             policy.on_step_complete(dt, num_prefill_tokens, num_decode_tokens, step_preemptions)
 
             # Advance prefill chunks.
@@ -507,7 +576,9 @@ class DiscreteEventSimulator:
                         and sr.spec.prefix_group_id
                         and sr.spec.shared_prefix_tokens > 0
                     ):
-                        cached_prefix_groups.add(sr.spec.prefix_group_id)
+                        cached_prefix_groups.store(
+                            sr.spec.prefix_group_id, sr.spec.shared_prefix_tokens
+                        )
                     # Prefill produces the first output token.
                     if sr.generated_tokens == 0:
                         sr.generated_tokens = 1
@@ -544,6 +615,10 @@ class DiscreteEventSimulator:
                 if sr.generated_tokens >= sr.spec.target_output_tokens:
                     self._complete_request(sr, now_s, running, finished, policy, cfg, trace)
 
+            if native:
+                for done in finished[completed_before:]:
+                    native.live.observe_completion(done.spec.request_id, done.generated_tokens)
+
         total_time = max(0.0, now_s - (pending[0].arrival_time_s if pending else 0.0))
         mean_occ = occ_sum / max(1, num_iterations)
         records = [r.to_record(policy.name) for r in finished]
@@ -555,6 +630,7 @@ class DiscreteEventSimulator:
             records=records,
             total_time_s=total_time,
             num_iterations=num_iterations,
+            skipped_decodes=native.skips if native else 0,
             total_scheduler_overhead_s=scheduler_overhead_s,
             peak_kv_occupancy=peak_occ,
             mean_kv_occupancy=mean_occ,
