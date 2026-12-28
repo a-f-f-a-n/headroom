@@ -46,3 +46,6 @@ ignore = ["E501"]
 
 [project.scripts]
 headroom = "headroom.cli:main"
+
+[tool.setuptools.package-data]
+"headroom.engine" = ["t4_mixed.json"]
