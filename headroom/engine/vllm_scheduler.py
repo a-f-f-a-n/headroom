@@ -303,6 +303,42 @@ class PaceGuard:
             self._last = (self._now, self._fixed + prompt * self.prompt_ms, served)
 
 
+class SlackGuard(PaceGuard):
+    """V4 option. Charge a projected mixed turn against each stream's accrued time."""
+
+    def __init__(self, cap=640, debt_ms=10.0, release_ms=15.0):
+        super().__init__()
+        if cap < 1 or debt_ms < 0 or release_ms <= 0:
+            raise ValueError("Invalid slack guard settings")
+        self.cap = cap
+        self.debt_ms = debt_ms
+        self.release_ms = release_ms
+        self.tight = False
+
+    def limit(self, ready, now_s, ceiling, kv_usage, prompts=(), targets_ms=None):
+        # Keep v4's error feedback and grant clock, but make the gate independently.
+        super().limit(ready, now_s, ceiling, kv_usage, (), targets_ms)
+        work = min(ceiling - len(ready), sum(p for p, _ in prompts))
+        if not ready or work <= 0:
+            self.tight = False
+            self.mode = "idle"
+            return ceiling
+        projected = self._fixed + self.margin_ms + work * self.prompt_ms
+        slack = credit = math.inf
+        for key, (start, grants) in self._streams.items():
+            target = (targets_ms[key] if targets_ms is not None else
+                60 if infer_class_and_slo(str(key))[0] in ("long_context","reasoning") else 50)
+            earned = grants * target - 1000*(now_s-start)
+            credit = min(credit, earned)
+            slack = min(slack, earned + target - projected)
+        self.tight = slack < (self.release_ms if self.tight else 0)
+        if not self.tight:
+            self.mode = "open"
+            return ceiling
+        self.mode = "recover" if credit < -self.debt_ms else "tight"
+        return min(ceiling,len(ready)+(0 if self.mode=="recover" else self.cap))
+
+
 def paced_limit(running, telemetry, ceiling):
     """Reserve one slot per live decode and approximate residual prefill time."""
     targets = [

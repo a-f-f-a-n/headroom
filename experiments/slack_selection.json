@@ -1,0 +1,12 @@
+{
+  "cap": 560,
+  "debt": 25,
+  "wins": 8,
+  "attainment": 0.9986979166666666,
+  "failed": 0,
+  "ttft": 258.7547677954402,
+  "tpot": 44.8636175857118,
+  "goodput": 5.930118949507786,
+  "frontier": true,
+  "eligible": true
+}
