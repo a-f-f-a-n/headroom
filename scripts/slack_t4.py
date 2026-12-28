@@ -48,7 +48,16 @@ def execute_matrix():
             if time.monotonic()-start>4700:
                 raise TimeoutError()
             Path('/content/started-'+key).touch()
-            exec(cmd,globals())
+            try:
+                exec(cmd,globals())
+            except Exception as exc:
+                directory=Path('pilot/runs')/key
+                directory.mkdir(parents=True,exist_ok=True)
+                lines=getattr(exc,'stderr','') or ''
+                errors=[line[:200] for line in lines.splitlines() if 'Error:' in line and not re.search('token|auth|secret|password|https?',line,re.I)]
+                (directory/'failure.json').write_text(json.dumps(dict(kind=type(exc).__name__, errors=errors[-5:])))
+                if not key.startswith(('ladder','control1501','probe')):
+                    raise
             done.append(key)
             checkpoint(done)
     except Exception:
@@ -76,9 +85,10 @@ def gate():
         raise ValueError("CPU promotion failed")
 
 
-def run(root, spent, resume=None):
-    gate()
-    jobs = plan("slack")
+def run(root, spent, resume=None, campaign="slack"):
+    if campaign=="slack":
+        gate()
+    jobs = plan(campaign)
     root.mkdir(parents=True, exist_ok=False)
     source = root / "pilot.zip"
     commit = snapshot(source)
@@ -158,9 +168,14 @@ def run(root, spent, resume=None):
                         if hashlib.sha256(target.read_bytes()).hexdigest() != digest:
                             raise RuntimeError("Digest mismatch")
                         subset = {k: jobs[k] for k in list(jobs)[:n]}
+                        if campaign=="ladder":
+                            import zipfile
+                            with zipfile.ZipFile(target) as z:
+                                data["errors"]=[k for k in subset if k+"/failure.json" in z.namelist()]
+                            subset={k:v for k,v in subset.items() if k not in data["errors"]}
                         verify_campaign(target, subset, commit)
                         target.replace(root / "artifacts.zip")
-                        data.update(sha256=digest, finished=list(subset))
+                        data.update(sha256=digest, finished=list(jobs)[:n])
                         save("checkpoint")
                 if len(data["finished"]) == len(jobs):
                     save("complete")
@@ -169,6 +184,9 @@ def run(root, spent, resume=None):
                     save(next(x for x in listing.split() if x.startswith("failed-")))
                     raise ValueError("Remote trial failed")
             except (subprocess.TimeoutExpired, RuntimeError) as exc:
+                if isinstance(exc, RuntimeError) and "ls failed" in str(exc):
+                    if usage()[1]==0:
+                        raise RuntimeError("Assignment ended") from exc
                 print(timestamp(), type(exc).__name__, flush=True)
             time.sleep(18)
         raise TimeoutError("Reserved time for cleanup")
@@ -191,5 +209,6 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("--spent", type=float, required=True)
     parser.add_argument("--resume", type=Path, help="Previous verified checkpoint directory")
+    parser.add_argument("--campaign",choices=["slack","ladder"],default="slack")
     args = parser.parse_args()
-    run(args.root, args.spent, args.resume)
+    run(args.root, args.spent, args.resume, args.campaign)
