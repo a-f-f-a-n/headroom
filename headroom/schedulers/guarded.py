@@ -3,7 +3,7 @@
 from math import ceil
 
 from headroom.engine.forecast import GrowthForecast, release_cost
-from headroom.engine.vllm_scheduler import PaceGuard, guard_for
+from headroom.engine.pacing import PaceGuard, guard_for
 from headroom.schedulers.adaptive import HeadroomAdaptiveV2Policy
 
 

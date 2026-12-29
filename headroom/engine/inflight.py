@@ -1,6 +1,6 @@
 """Virtual GPU queue for overlap. Completion callbacks retire actual batches."""
 
-from headroom.engine.vllm_scheduler import CalibratedGuard
+from headroom.engine.pacing import CalibratedGuard
 
 
 class InflightGuard(CalibratedGuard):
