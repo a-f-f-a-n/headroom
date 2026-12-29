@@ -107,6 +107,6 @@ def infer_class_and_slo(request_id: str) -> tuple[str, float]:
 
 def class_and_slo(request_id, telemetry):
     if telemetry is None:
-        return infer_class_and_slo(request_id)
+        return INTERACTIVE.workload_class, INTERACTIVE.e2e_slo_s
     targets = telemetry.service(request_id)
     return targets.workload_class, targets.e2e_slo_s

@@ -7,8 +7,8 @@ from collections import deque
 from itertools import chain
 
 from headroom.engine.policy_config import CALIBRATED, GUARDED
+from headroom.engine.service import INTERACTIVE, ServiceTargets
 from headroom.engine.step_cost import t4_cost
-from headroom.engine.telemetry import infer_class_and_slo
 
 
 def prepare_running(running, policy):
@@ -33,17 +33,14 @@ def prompt_deadlines(running, waiting, cached, wall_s, telemetry=None):
             if telemetry is not None:
                 target = 1000 * telemetry.service(key).ttft_slo_s
             else:
-                cls = infer_class_and_slo(str(key))[0]
-                target = {"long_context": 2500, "reasoning": 1500, "shared_prefix": 1000}.get(
-                    cls, 600
-                )
+                target = 1000 * ServiceTargets.from_request(req).ttft_slo_s
             yield tokens, target - 1000 * max(0, wall_s - req.arrival_time)
 
 
 def decode_target(key, targets_ms):
     if targets_ms is not None:
         return targets_ms[key]
-    return 60 if infer_class_and_slo(str(key))[0] in ("long_context", "reasoning") else 50
+    return INTERACTIVE.tpot_slo_s * 1000
 
 
 class PaceGuard:

@@ -33,6 +33,12 @@ class ServiceTargets:
         return cls(category, **{k: item.get(k, v) for k, v in values.items()})
 
     @classmethod
+    def from_view(cls, view):
+        return cls(
+            view.workload_class, view.ttft_slo_s, view.ttfat_slo_s, view.tpot_slo_s, view.e2e_slo_s
+        )
+
+    @classmethod
     def from_request(cls, request):
         params = getattr(request, "sampling_params", None)
         extra = getattr(params, "extra_args", None) or {}

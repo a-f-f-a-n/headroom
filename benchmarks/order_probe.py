@@ -9,6 +9,7 @@ from benchmarks.mixed import metrics
 from benchmarks.regression import FIRST, V3
 from benchmarks.replay_sim_fidelity import _records_to_specs
 from benchmarks.sweep import write
+from headroom.engine.service import ServiceTargets
 from headroom.engine.vllm_scheduler import (
     HeadroomVLLMConfig,
     OnlineEngineTelemetry,
@@ -49,7 +50,9 @@ class OrderedReplay(AdaptiveV3):
         self.omitted = 0
 
     def on_request_complete(self, req, output_tokens):
+        self.online.targets[req.request_id] = ServiceTargets.from_view(req)
         self.online.observe_completion(req.request_id, output_tokens)
+        self.online.targets.pop(req.request_id)
         super().on_request_complete(req, output_tokens)
 
     def on_step_complete(self, dt_s, num_prefill_tokens, num_decode_tokens, num_preemptions=0):
@@ -62,6 +65,7 @@ class OrderedReplay(AdaptiveV3):
             return plan
 
         def score(r):
+            self.online.targets[r.request_id] = ServiceTargets.from_view(r)
             computed = r.prefilled_tokens + max(0, r.generated_tokens - 1)
             info = dict(
                 request_id=r.request_id,

@@ -49,9 +49,7 @@ class NativePlanner:
 
         def proxy(r):
             if r.request_id not in self.live.targets:
-                self.live.targets[r.request_id] = ServiceTargets(
-                    r.workload_class, r.ttft_slo_s, r.ttfat_slo_s, r.tpot_slo_s, r.e2e_slo_s
-                )
+                self.live.targets[r.request_id] = ServiceTargets.from_view(r)
             # The last sampled token has not entered KV yet.
             p = r.prompt_tokens + r.replay_tokens
             computed = r.prefilled_tokens + max(0, r.generated_tokens - r.replay_tokens - 1)

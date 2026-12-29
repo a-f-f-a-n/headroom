@@ -18,8 +18,10 @@ def test_guard_only_spends_earned_time_and_forgets_departures():
 
 def test_guard_respects_tightest_target_occupancy_and_native_limit():
     def budget(ids, usage=0, ceiling=2048):
-        return PaceGuard().limit(ids, 0, ceiling, usage)
+        targets = {"int-1": 50, "lng-1": 60, "lng-2": 60}
+        return PaceGuard().limit(ids, 0, ceiling, usage, targets_ms=targets)
 
+    assert PaceGuard().limit(["lng-1"], 0, 2048, 0) == budget(["int-1"])
     assert budget(["lng-1"]) > budget(["int-1"]) > budget(["int-1"], 0.9)
     assert budget(["int-1", "lng-1"]) < budget(["lng-1", "lng-2"])
     assert budget(["int-1"], ceiling=12) == 12
@@ -127,6 +129,9 @@ def test_native_prompt_deadlines_exclude_finished_prompts_and_cached_work():
         )
 
     running = [req("lng-a", 150), req("int-b", 0, 1), req("int-c", 300)]
+    running[0].sampling_params = SimpleNamespace(
+        extra_args={"headroom": {"workload_class": "long_context"}}
+    )
     waiting = [req("int-d", 0)]
     assert list(prompt_deadlines(running, waiting, {"int-d": 200}, 10.5)) == [
         (150, 2000),

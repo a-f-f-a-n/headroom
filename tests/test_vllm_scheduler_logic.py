@@ -122,7 +122,12 @@ def test_score_waiting_request_ordering_and_aging() -> None:
 
     # Under no starvation, interactive short prefill beats unstarted long_context.
     k_int = score_waiting_request("int-0003", 9.9, 64, 0, 0, 0, False, 0.5, 10.0, cfg)
-    k_lng = score_waiting_request("lng-0004", 9.8, 800, 0, 0, 0, False, 0.5, 10.0, cfg)
+    from headroom.engine.service import ServiceTargets
+    from headroom.engine.telemetry import OnlineEngineTelemetry
+
+    live = OnlineEngineTelemetry()
+    live.targets["lng-0004"] = ServiceTargets.from_item({"workload_class": "long_context"})
+    k_lng = score_waiting_request("lng-0004", 9.8, 800, 0, 0, 0, False, 0.5, 10.0, cfg, live)
     assert k_int < k_lng
 
     # PASCAL places reasoning under cap ahead of answering.
