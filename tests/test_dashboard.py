@@ -87,6 +87,7 @@ def test_dashboard_matches_archived_runs():
     assert data == json.loads(packaged)
     assert len(data["runs"]) == 10
     assert len(data["capacity"]) == 24
+    assert len(data["sustained"]) == 9
     for run in data["runs"]:
         assert run["samples"][-1][3] == (18 if run["policy"].startswith("mixed-") else 96)
         assert bool(run["steps"]) == (run["policy"] != "mixed-fcfs_async")

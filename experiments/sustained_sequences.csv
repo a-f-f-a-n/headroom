@@ -1,0 +1,10 @@
+seed,rate,a,b,n,changed
+1641,4,fcfs_async,guarded_v4_table,288,1
+1641,4,fcfs_async,guarded_v4_table_async,288,2
+1641,4,guarded_v4_table,guarded_v4_table_async,288,3
+1641,5,fcfs_async,guarded_v4_table,360,1
+1641,5,fcfs_async,guarded_v4_table_async,360,1
+1641,5,guarded_v4_table,guarded_v4_table_async,360,2
+1641,6,fcfs_async,guarded_v4_table,432,2
+1641,6,fcfs_async,guarded_v4_table_async,432,2
+1641,6,guarded_v4_table,guarded_v4_table_async,432,0
