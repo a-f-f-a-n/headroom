@@ -2,9 +2,10 @@
 
 from math import ceil
 
-from headroom.engine.admission import oldest_due
+from headroom.engine.admission import protection
 from headroom.engine.forecast import GrowthForecast, release_cost
 from headroom.engine.pacing import PaceGuard, guard_for
+from headroom.engine.policy_config import ADMISSION_MODES
 from headroom.schedulers.adaptive import HeadroomAdaptiveV2Policy
 
 
@@ -126,10 +127,11 @@ class TableGuardedV4(GuardedV4):
     name = "guarded_v4_table"
 
     def order_waiting(self, candidates, state):
+        self.reserved = 0
         ordered = super().order_waiting(candidates, state)
         if self.name != "guarded_v4_table" or not self.enable_aging:
             return ordered
-        due = oldest_due(
+        due, weight = protection(
             (
                 (r, r.arrival_time_s, r.prompt_tokens + r.generated_tokens, r.e2e_slo_s)
                 for r in ordered
@@ -137,14 +139,27 @@ class TableGuardedV4(GuardedV4):
             state.now_s,
             state.total_kv_blocks * state.block_size_tokens,
             self.starvation_slo_frac,
+            self.admission_mode,
         )
         if due is None:
             return ordered
         if not self.can_admit(due, state.free_kv_blocks, len(state.running), state):
-            return []
+            if weight >= 1:
+                return []
+            self.reserved = ceil(weight * self.required_initial_blocks(due, state))
+            return [r for r in ordered if r is not due]
         return [due, *(r for r in ordered if r is not due)]
 
-    def __init__(self, **kwargs):
+    def admission_block_reserve(self, state):
+        return super().admission_block_reserve(state) + self.reserved
+
+    def __init__(self, *, admission_mode="hard", **kwargs):
+        if admission_mode not in ADMISSION_MODES or (
+            admission_mode != "hard" and self.name != "guarded_v4_table"
+        ):
+            raise ValueError("Invalid calibrated admission mode")
+        self.admission_mode = admission_mode
+        self.reserved = 0
         super().__init__(**kwargs)
         self.guard = guard_for(self.name)
 

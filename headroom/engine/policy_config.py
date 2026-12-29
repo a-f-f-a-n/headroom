@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+ADMISSION_MODES = ("off", "hard", "gradual")
 PACED = ("adaptive_v3", "paced_only", "paced_decode_first")
 CALIBRATED = ("guarded_v4_table", "guarded_v4_online", "guarded_v4_page", "guarded_v4_hybrid")
 GUARDED = ("guarded_v4", "guarded_v4_slack", *CALIBRATED)
@@ -38,6 +39,14 @@ class HeadroomVLLMConfig:
     uncertainty_margin: float = 1.15
     trace_step_interval: int = 5
 
+    admission_mode: str = "hard"
+
+    def __post_init__(self):
+        if self.admission_mode not in ADMISSION_MODES:
+            raise ValueError("Unknown admission mode")
+        if self.admission_mode != "hard" and self.policy != "guarded_v4_table":
+            raise ValueError("Admission experiments require calibrated v4")
+
     @classmethod
     def from_env(cls) -> HeadroomVLLMConfig:
         policy = os.environ.get("HEADROOM_VLLM_POLICY", "headroom_adaptive").strip()
@@ -49,6 +58,7 @@ class HeadroomVLLMConfig:
         think_id = int(think_raw) if think_raw and think_raw.lower() != "none" else None
         return cls(
             policy=policy,
+            admission_mode=os.environ.get("HEADROOM_ADMISSION_MODE", "hard"),
             trace_path=os.environ.get("HEADROOM_VLLM_TRACE_PATH") or None,
             think_end_token_id=think_id,
             base_reserve_frac=float(os.environ.get("HEADROOM_VLLM_BASE_RESERVE_FRAC", "0.08")),

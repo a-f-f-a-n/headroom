@@ -37,7 +37,9 @@ class NativePlanner:
             name = "fcfs_instrumented"
         if name not in v.SUPPORTED_VLLM_POLICIES:
             raise ValueError(f"No native adapter for {name}")
-        self.cfg = v.HeadroomVLLMConfig(policy=name)
+        self.cfg = v.HeadroomVLLMConfig(
+            policy=name, admission_mode=getattr(policy, "admission_mode", "hard")
+        )
         self.live = v.OnlineEngineTelemetry(ewma_prefill_tok_s=self.cfg.est_prefill_tok_s)
         self.guard = getattr(policy, "guard", None)
         self.skips = 0

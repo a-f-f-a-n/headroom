@@ -32,6 +32,7 @@ class OnlineEngineTelemetry:
         self.steps_observed: int = 0
         self.forecast = GrowthForecast()
 
+        self.blocked_for_age = False
         self.targets: dict[str, ServiceTargets] = {}
 
     def service(self, request_id):

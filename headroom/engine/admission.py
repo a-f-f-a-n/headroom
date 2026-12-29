@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from math import ceil
+
 from headroom.engine.policy_config import V2_POLICIES, HeadroomVLLMConfig
 from headroom.engine.telemetry import OnlineEngineTelemetry
 
@@ -111,6 +113,29 @@ def can_admit_request(
     return needed <= max(0, free_blocks - reserve)
 
 
+def protection(candidates, now, capacity_tokens, fraction, mode):
+    """During the final quarter of the age limit, progressively restrict backfill.
+
+    A fully due request always takes priority over one still in the ramp.
+    Return the protected request and the fraction of its demand to withhold.
+    """
+    if mode == "off":
+        return None, 0.0
+    candidates = list(candidates)
+    due = oldest_due(candidates, now, capacity_tokens, fraction)
+    if due is not None or mode == "hard":
+        return due, float(due is not None)
+    oldest = None
+    weight = 0.0
+    earliest = float("inf")
+    for request, arrival, tokens, slo in candidates:
+        limit = max(2.5, fraction * slo)
+        progress = (now - arrival) / limit
+        if tokens <= capacity_tokens and arrival < earliest and progress > 0.75:
+            earliest, oldest, weight = arrival, request, min(1.0, 4 * progress - 3)
+    return oldest, weight
+
+
 def oldest_due(candidates, now, capacity_tokens, fraction):
     """Return the oldest aged request whose actual context can fit an empty pool.
 
@@ -127,9 +152,10 @@ def oldest_due(candidates, now, capacity_tokens, fraction):
 
 def partition_waiting(candidates, free, total, running, usage, cfg, live, now, block_size):
     """Partition scored (request, estimated blocks) pairs before native scheduling."""
+    live.blocked_for_age = False
     protected = None
     if cfg.policy == "guarded_v4_table":
-        protected = oldest_due(
+        protected, weight = protection(
             (
                 (
                     r,
@@ -142,14 +168,16 @@ def partition_waiting(candidates, free, total, running, usage, cfg, live, now, b
             now,
             total * block_size,
             cfg.starvation_slo_frac,
+            cfg.admission_mode,
         )
-        if not running and total:
+        if cfg.admission_mode != "off" and not running and total:
             # The idle-engine escape hatch hands the first job to vLLM even
             # when its forecast exceeds capacity. Prefer a job that can fit.
             candidates = sorted(
                 candidates,
-                key=lambda pair: pair[0].num_prompt_tokens + pair[0].num_output_tokens
-                > total * block_size,
+                key=lambda pair: (
+                    pair[0].num_prompt_tokens + pair[0].num_output_tokens > total * block_size
+                ),
             )
         if protected is not None:
             # Relative age ordering can put a newer short-deadline request first.
@@ -161,6 +189,12 @@ def partition_waiting(candidates, free, total, running, usage, cfg, live, now, b
             admitted.append(r)
             free = max(0, free - blocks)
         elif r is protected:
+            if weight < 1:
+                # Bookkeeping only. Existing decoders can still use these blocks.
+                free = max(0, free - ceil(weight * blocks))
+                parked.append(r)
+                continue
+            live.blocked_for_age = True
             # The protected request is first. Let running jobs drain and retry
             # the whole waiting queue next step, including after cancellation.
             return [], [req for req, _ in candidates]

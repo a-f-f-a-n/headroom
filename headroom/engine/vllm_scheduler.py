@@ -113,6 +113,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             self._hr_block_size = int(getattr(self.cache_config, "block_size", 16) or 16)
             self._hr_trace.log(
                 "init",
+                admission_mode=self._hr_cfg.admission_mode,
                 time_s=0.0,
                 policy=self._hr_cfg.policy,
                 total_blocks=self._hr_total_blocks,
@@ -436,6 +437,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     kv_before=round(usage, 4),
                     kv_usage=round(usage_after, 4),
                     deferred_admission=defer_flag,
+                    blocked_for_age=self._hr_telemetry.blocked_for_age,
                     ready_decodes=ready,
                     in_flight=len(getattr(self._hr_guard, "pending", ())),
                     backlog_ms=round(getattr(self._hr_guard, "buffer_ms", 0), 3),
@@ -476,6 +478,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             self._hr_step += 1
             now_wall = time.time()
             usage, free_blocks, total_blocks = self._hr_kv_state()
+            self._hr_telemetry.blocked_for_age = False
             parked = []
             pre_cached_map = {}
             if self._hr_cfg.policy != "fcfs_instrumented":
