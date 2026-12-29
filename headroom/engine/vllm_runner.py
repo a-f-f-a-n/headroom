@@ -603,15 +603,26 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
     emitted = 0
     live = (out_dir / "live.jsonl").open("w")
 
-    async def publish():
+    def publish_sample():
         from headroom.metrics.collector import is_slo_met
+
+        gpu = monitor.samples[-1].utilization_pct if monitor.samples else None
+        stamp = time.monotonic()
+        sample = dict(
+            t=stamp - t_start,
+            clock=stamp,
+            gpu=gpu,
+            tokens=emitted,
+            done=len(records),
+            hits=sum(map(is_slo_met, records)),
+        )
+        live.write(json.dumps(sample) + "\n")
+        live.flush()
+
+    async def publish():
         while True:
-            gpu = monitor.samples[-1].utilization_pct if monitor.samples else None
-            stamp = time.monotonic()
-            live.write(json.dumps(dict(t=stamp-t_start,clock=stamp,gpu=gpu,tokens=emitted,
-                done=len(records),hits=sum(map(is_slo_met, records))))+"\n")
-            live.flush()
-            await asyncio.sleep(.25)
+            publish_sample()
+            await asyncio.sleep(0.25)
 
     publisher = asyncio.create_task(publish())
 
@@ -750,6 +761,7 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
         else:
             await asyncio.gather(*(handle_one(p) for p in prompts))
         makespan = time.monotonic() - t_start
+        publish_sample()
     finally:
         publisher.cancel()
         await asyncio.gather(publisher, return_exceptions=True)

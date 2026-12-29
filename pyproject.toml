@@ -30,7 +30,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["headroom*", "benchmarks*", "scripts*"]
+include = ["headroom*", "benchmarks*", "scripts*", "dashboard*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -46,6 +46,8 @@ ignore = ["E501"]
 
 [project.scripts]
 headroom = "headroom.cli:main"
+headroom-dashboard = "dashboard.server:main"
 
 [tool.setuptools.package-data]
+dashboard = ["*.html", "*.js", "*.css", "*.woff2", "*.txt"]
 "headroom.engine" = ["t4_mixed.json"]

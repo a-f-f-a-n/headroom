@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Headroom · Inference monitor</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <a class="brand" href="#monitor"
+          ><svg viewBox="0 0 34 34" aria-hidden="true">
+            <rect width="34" height="34" rx="9" fill="#103d36" />
+            <path
+              stroke="#93f0c4"
+              stroke-width="4"
+              d="M9 24V15 M17 24V7 M25 24V11"
+            /></svg
+          >Headroom</a
+        >
+        <nav>
+          <a href="#monitor" id="home"><i data-i="pulse"></i>Monitor</a
+          ><a href="#benchmarks" id="bench"><i data-i="bars"></i>Benchmarks</a>
+        </nav>
+        <div class="right">
+          <button id="help">
+            <i data-i="info"></i><span>How to read this</span></button
+          ><a
+            class="git"
+            href="https://github.com/a-f-f-a-n/headroom"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Headroom on GitHub"
+            ><i data-i="git"></i
+          ></a>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="monitor">
+        <div class="heading">
+          <div>
+            <div class="title">
+              <h1>Inference monitor</h1>
+              <span class="tag" id="status">T4 replay</span>
+            </div>
+            <div class="context" id="context"></div>
+          </div>
+          <label class="picker"
+            ><i data-i="layers"></i
+            ><select id="policy" aria-label="Scheduler"></select
+            ><i data-i="down"></i
+          ></label>
+        </div>
+        <div id="metrics"></div>
+        <div class="split">
+          <section class="plot">
+            <div class="row">
+              <h2>Token throughput</h2>
+              <span id="phase"></span>
+            </div>
+            <div class="big">
+              <span id="speed">—</span> <small>tokens/s</small>
+            </div>
+            <div
+              id="graph"
+              aria-label="Rolling output tokens per second"
+              role="img"
+            ></div>
+            <div class="playback" id="playback">
+              <button id="play" aria-label="Play"></button
+              ><button id="reset" aria-label="Restart replay">
+                <i data-i="restart"></i>
+              </button>
+              <input
+                type="range"
+                min="0"
+                max="10000"
+                value="0"
+                id="seek"
+                aria-label="Replay position"
+              />
+              <span id="time"></span
+              ><select id="pace" aria-label="Playback speed">
+                <option value=".25">0.25×</option>
+                <option value=".5" selected>0.5×</option>
+                <option value="1">1×</option>
+                <option value="2">2×</option>
+              </select>
+            </div>
+            <div id="liveNote" hidden>
+              Following the local benchmark · 250 ms samples
+            </div>
+          </section>
+          <section class="panel decisions">
+            <div class="row">
+              <h2>Scheduling decisions</h2>
+              <span id="step"></span>
+            </div>
+            <div class="legend">
+              <span>Time</span><span>Action</span><span>Token allocation</span>
+            </div>
+            <div id="feed"></div>
+          </section>
+        </div>
+        <section class="panel compare">
+          <div class="row">
+            <h2>Scheduler comparison</h2>
+            <span class="sub">5 paired seeds · 480 requests per policy</span>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Scheduler</th>
+                  <th>TTFT P95</th>
+                  <th>TPOT P95</th>
+                  <th>Timely req/s</th>
+                  <th>Deadline attainment</th>
+                </tr>
+              </thead>
+              <tbody id="stats"></tbody>
+            </table>
+          </div>
+          <p class="note">
+            Select a scheduler to replay seed 1501. The table shows five-seed
+            means and pooled attainment.
+          </p>
+        </section>
+      </section>
+      <section id="benchmarks" hidden>
+        <div class="heading">
+          <div>
+            <h1>Throughput benchmarks</h1>
+            <div class="context">
+              NVIDIA T4 · Qwen3-0.6B · 3 matched seeds · 144 requests per rate
+            </div>
+          </div>
+          <label class="picker"
+            ><i data-i="bars"></i
+            ><select id="measure" aria-label="Benchmark metric">
+              <option value="goodput">Timely requests/s</option>
+              <option value="ttft">First-token P95 (ms)</option>
+              <option value="attainment">Deadline attainment (%)</option>
+              <option value="tpot">TPOT P95 (ms)</option></select
+            ><i data-i="down"></i
+          ></label>
+        </div>
+        <div id="limits"></div>
+        <section class="panel comparisonPlot">
+          <h2 id="chartTitle"></h2>
+          <div id="keys"></div>
+          <div id="frontier"></div>
+          <div class="axis">Offered requests per second</div>
+          <p class="note">
+            Highest contiguous passing rate requires ≥99% pooled attainment,
+            first-token P95 below 300 ms on every seed and stable latency. Short
+            windows estimate capacity for this workload only.
+          </p>
+        </section>
+        <section class="panel compare">
+          <div class="row">
+            <h2>Transfer tests</h2>
+            <select id="scenario" aria-label="Transfer workload"></select>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Scheduler</th>
+                  <th>TTFT P95</th>
+                  <th>TPOT P95</th>
+                  <th>Timely req/s</th>
+                  <th>Within deadline</th>
+                </tr>
+              </thead>
+              <tbody id="probes"></tbody>
+            </table>
+          </div>
+          <p class="note" id="details"></p>
+        </section>
+      </section>
+      <footer>
+        <span>Headroom &nbsp; / &nbsp; vLLM 0.35.0</span
+        ><a
+          href="https://github.com/a-f-f-a-n/headroom/tree/main/docs"
+          target="_blank"
+          rel="noreferrer"
+          >Methodology ↗</a
+        >
+      </footer>
+    </main>
+    <dialog>
+      <div class="row">
+        <h2 id="dialogTitle"></h2>
+        <button id="close" aria-label="Close">✕</button>
+      </div>
+      <div id="description"></div>
+    </dialog>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
