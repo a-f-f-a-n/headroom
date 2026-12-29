@@ -24,3 +24,6 @@ results/sim/records/
 
 # Transient code snapshot staged by the GPU runner
 results/gpu_*/pilot.zip
+
+# Regenerate with python -m benchmarks.plots.plot_results
+/results/charts/*.png

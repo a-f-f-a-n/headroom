@@ -11,7 +11,6 @@ from headroom.schedulers.adaptive import HeadroomAdaptiveV2Policy
 
 class GuardedV4(HeadroomAdaptiveV2Policy):
     name = "guarded_v4"
-    guarantees_no_starvation = False
 
     def __init__(self, *, predict_growth=True, **kwargs):
         super().__init__(**kwargs)

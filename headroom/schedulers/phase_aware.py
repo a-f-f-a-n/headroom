@@ -18,7 +18,6 @@ class PascalPhaseAwarePolicy(SchedulerPolicy):
 
     name = "pascal_phase"
     oracle = False
-    guarantees_no_starvation = True
 
     def __init__(
         self,

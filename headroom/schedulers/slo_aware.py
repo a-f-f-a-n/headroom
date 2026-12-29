@@ -11,7 +11,6 @@ class EDFPolicy(SchedulerPolicy):
 
     name = "edf"
     oracle = False
-    guarantees_no_starvation = True
 
     def order_waiting(self, candidates: list[RequestView], state: EngineState) -> list[RequestView]:
         return sorted(
@@ -33,7 +32,6 @@ class LSTFPolicy(SchedulerPolicy):
 
     name = "lstf"
     oracle = False
-    guarantees_no_starvation = False
 
     def __init__(self, est_prefill_tok_s: float = 4000.0, est_decode_tok_s: float = 55.0, **kwargs) -> None:
         super().__init__(**kwargs)
@@ -74,7 +72,6 @@ class CascadeBudgetPolicy(SchedulerPolicy):
 
     name = "cascade_budget"
     oracle = False
-    guarantees_no_starvation = True
 
     def __init__(
         self,

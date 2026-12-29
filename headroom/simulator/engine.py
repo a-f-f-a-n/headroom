@@ -193,6 +193,8 @@ class DiscreteEventSimulator:
         policy: SchedulerPolicy,
         trace: TraceWriter | None = None,
         max_iterations: int = 250_000,
+        *,
+        collect_queue_depth: bool = False,
     ) -> SimulationResult:
         """Simulate executing ``requests`` under ``policy`` until completion."""
         cfg = self.config
@@ -276,7 +278,8 @@ class DiscreteEventSimulator:
             occ_sum += occ
             if num_iterations % 10 == 0:
                 kv_timeline.append((now_s, occ))
-                q_timeline.append((now_s, len(waiting) + len(preempted)))
+                if collect_queue_depth:
+                    q_timeline.append((now_s, len(waiting) + len(preempted)))
 
             state = EngineState(
                 now_s=now_s,
@@ -289,7 +292,6 @@ class DiscreteEventSimulator:
                 waiting=[r.to_view(cfg.block_size_tokens, policy.oracle) for r in waiting],
                 running=[r.to_view(cfg.block_size_tokens, policy.oracle) for r in running],
                 preempted=[r.to_view(cfg.block_size_tokens, policy.oracle) for r in preempted],
-                cached_prefix_groups=set(cached_prefix_groups),
             )
 
             t0 = time.perf_counter()
@@ -447,7 +449,6 @@ class DiscreteEventSimulator:
                     waiting=[],
                     running=victim_views,
                     preempted=[],
-                    cached_prefix_groups=set(cached_prefix_groups),
                 )
                 victim_view = policy.select_preemption_victim(victim_views, v_state)
                 if victim_view is None:

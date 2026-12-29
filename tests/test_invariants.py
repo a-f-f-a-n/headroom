@@ -89,3 +89,18 @@ def test_non_oracle_policies_never_see_future_lengths() -> None:
     sim.run(reqs, SpyFCFS())
     assert seen_oracle_values
     assert all(v is None for v in seen_oracle_values)
+
+
+def test_optional_queue_samples_leave_service_unchanged():
+    requests = generate_workload(
+        WorkloadConfig(category="heterogeneous", num_requests=12, arrival_rate_rps=4, seed=7)
+    )
+    sim = DiscreteEventSimulator(SimulatorConfig())
+    default = sim.run(requests, make_policy("fcfs"))
+    sampled = sim.run(requests, make_policy("fcfs"), collect_queue_depth=True)
+    assert not default.queue_depth_timeline
+    assert sampled.queue_depth_timeline
+    assert [t for t, _ in sampled.queue_depth_timeline] == [
+        t for t, _ in sampled.kv_occupancy_timeline
+    ]
+    assert default.records == sampled.records

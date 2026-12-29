@@ -20,7 +20,6 @@ class HeadroomAdaptivePolicy(SchedulerPolicy):
 
     name = "headroom_adaptive"
     oracle = False
-    guarantees_no_starvation = True
 
     def __init__(
         self,
@@ -180,7 +179,6 @@ class HeadroomAdaptiveV2Policy(HeadroomAdaptivePolicy):
 
     name = "headroom_adaptive_v2"
     oracle = False
-    guarantees_no_starvation = True
 
     def __init__(
         self,

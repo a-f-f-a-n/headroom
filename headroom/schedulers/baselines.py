@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from headroom.schedulers.base import BatchPlan, SchedulerPolicy
-from headroom.types import EngineState, RequestPhase, RequestView
+from headroom.schedulers.base import SchedulerPolicy
+from headroom.types import EngineState, RequestView
 
 
 class FCFSPolicy(SchedulerPolicy):
@@ -11,7 +11,6 @@ class FCFSPolicy(SchedulerPolicy):
 
     name = "fcfs"
     oracle = False
-    guarantees_no_starvation = True
 
     def order_waiting(self, candidates: list[RequestView], state: EngineState) -> list[RequestView]:
         # Preempted requests keep original arrival order ahead of newer arrivals.
@@ -23,7 +22,6 @@ class RoundRobinPolicy(SchedulerPolicy):
 
     name = "rr"
     oracle = False
-    guarantees_no_starvation = True
 
     def __init__(self, quantum_tokens: int = 128, **kwargs) -> None:
         super().__init__(**kwargs)
@@ -43,7 +41,6 @@ class SJFOraclePolicy(SchedulerPolicy):
 
     name = "sjf_oracle"
     oracle = True
-    guarantees_no_starvation = False
 
     def order_waiting(self, candidates: list[RequestView], state: EngineState) -> list[RequestView]:
         def key(r: RequestView) -> tuple[float, float, str]:
@@ -58,7 +55,6 @@ class SRPTOraclePolicy(SchedulerPolicy):
 
     name = "srpt_oracle"
     oracle = True
-    guarantees_no_starvation = False
 
     def _remaining(self, r: RequestView) -> int:
         out = r.oracle_target_output_tokens or 0
@@ -92,7 +88,6 @@ class SkipJoinMLFQPolicy(SchedulerPolicy):
 
     name = "skip_join_mlfq"
     oracle = False
-    guarantees_no_starvation = True
 
     def __init__(
         self,
@@ -150,10 +145,3 @@ class SkipJoinMLFQPolicy(SchedulerPolicy):
             running,
             key=lambda r: (self._effective_level(r, state.now_s), r.kv_blocks, r.arrival_time_s),
         )
-
-    def build_batch(self, state: EngineState) -> BatchPlan:
-        plan = super().build_batch(state)
-        for req in state.running:
-            if req.phase in (RequestPhase.REASONING, RequestPhase.ANSWERING):
-                plan.notes.setdefault(req.request_id, f"mlfq_lvl={self._effective_level(req, state.now_s)}")
-        return plan

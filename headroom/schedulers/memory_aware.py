@@ -11,7 +11,6 @@ class KVCacheAwarePolicy(SchedulerPolicy):
 
     name = "kv_cache_aware"
     oracle = False
-    guarantees_no_starvation = True
 
     def __init__(self, cache_hit_weight: float = 2.0, age_weight: float = 0.5, **kwargs) -> None:
         super().__init__(**kwargs)
@@ -40,7 +39,6 @@ class NestedWAITPolicy(SchedulerPolicy):
 
     name = "nested_wait"
     oracle = False
-    guarantees_no_starvation = True
 
     def __init__(
         self,

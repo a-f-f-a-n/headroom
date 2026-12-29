@@ -212,7 +212,6 @@ class EngineState:
     waiting: list[RequestView]
     running: list[RequestView]
     preempted: list[RequestView]
-    cached_prefix_groups: set[str] = field(default_factory=set)
 
     @property
     def free_kv_blocks(self) -> int:

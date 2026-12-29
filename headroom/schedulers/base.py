@@ -20,10 +20,8 @@ class BatchPlan:
     """Decisions emitted by a scheduler for a single engine iteration."""
 
     admit_ids: list[str] = field(default_factory=list)
-    preempt_ids: list[str] = field(default_factory=list)
     prefill_chunks: dict[str, int] = field(default_factory=dict)
     decode_ids: list[str] = field(default_factory=list)
-    notes: dict[str, str] = field(default_factory=dict)
 
 
 class SchedulerPolicy:
@@ -40,8 +38,6 @@ class SchedulerPolicy:
 
     name: str = "base"
     oracle: bool = False
-    supports_chunked_prefill: bool = True
-    guarantees_no_starvation: bool = False
 
     def __init__(
         self,
@@ -92,9 +88,6 @@ class SchedulerPolicy:
         num_preemptions: int = 0,
     ) -> None:
         """Optional hook called after each engine step for online speed/pressure estimation."""
-
-    def on_prefill_start(self, req: RequestView, state: EngineState) -> None:
-        """Optional hook called when a request starts prefilling."""
 
     def order_waiting(self, candidates: list[RequestView], state: EngineState) -> list[RequestView]:
         """Return waiting/preempted candidates ordered highest-priority first."""
