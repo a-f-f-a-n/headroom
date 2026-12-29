@@ -20,11 +20,15 @@ def replay(z, key):
         return list(map(json.loads, z.open(f"{key}/{name}.jsonl")))
 
     records = [RequestRecord(**r) for r in events("records")]
-    trace = events("trace")
+    trace = events("trace") if f"{key}/trace.jsonl" in z.namelist() else []
     admissions = {
         normalize(e["request_id"]): e["monotonic_s"] for e in trace if e["event"] == "enqueue"
     }
-    starts = [admissions[r.request_id] - r.metadata["engine_admitted_s"] for r in records]
+    starts = (
+        [admissions[r.request_id] - r.metadata["engine_admitted_s"] for r in records]
+        if trace
+        else [json.loads(z.read(f"{key}/summary.json"))["monotonic_origin_s"]]
+    )
     if max(starts) - min(starts) > 0.001:
         raise ValueError("Inconsistent trace clock")
     start = starts[0]
@@ -93,6 +97,22 @@ def build():
         for name, stat in meta["policies"].items()
         if not name.startswith("fcfs")
     ]
+    transfer = [r for r in read_csv("capacity") if r["workload"] != "capacity"]
+    root = Path("results/gpu_capf")
+    archive = root / "artifacts.zip"
+    if (
+        hashlib.sha256(archive.read_bytes()).hexdigest()
+        != json.loads((root / "usage.json").read_text())["sha256"]
+    ):
+        raise ValueError("Mixed trial digest mismatch")
+    with ZipFile(archive) as z:
+        for r in transfer:
+            if r["workload"] != "mixed_lookup":
+                continue
+            data = replay(z, r["key"])
+            if data["samples"][-1][-2:] != [int(r["n"]), int(r["hits"])]:
+                raise ValueError("Replay counters disagree with report")
+            runs.append(dict(policy="mixed-" + r["policy"], **data))
     return dict(
         runs=runs,
         stats=stats,
@@ -100,9 +120,7 @@ def build():
         if Path("experiments/capacity_summary.csv").exists()
         else [],
         sustained=read_csv("sustained") if Path("experiments/sustained.csv").exists() else [],
-        transfer=[r for r in read_csv("capacity") if r["workload"] != "capacity"]
-        if Path("experiments/capacity.csv").exists()
-        else [],
+        transfer=transfer,
     )
 
 

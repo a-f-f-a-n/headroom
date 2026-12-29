@@ -5,7 +5,7 @@
 From the repository root run `python demo.py` with Python 3.11 or newer. Visit [localhost:8765](http://127.0.0.1:8765). The server uses the standard library, binds to loopback by default and serves bundled assets. No GPU, account, npm or external requests are required. Use `--port 8766` if the default port is occupied.
 
 1. **Monitor** opens partway through a recorded NVIDIA T4 run. Press play or click the throughput chart to seek. Select a mixed decision to inspect how many tokens went to reading prompts and how many went to active decodes.
-2. **Scheduler comparison** switches the replay between policies. All seven saw the same 96 requests on seed 1501. The table summarizes [five seeds](ladder_gpu.md), so the counters during a replay need not equal the table.
+2. **Scheduler comparison** switches the replay between policies. The seven parcel policies saw the same 96 requests on seed 1501. The table summarizes [five seeds](ladder_gpu.md), so the counters during a replay need not equal the table. The scheduler menu also includes **Mixed reasoning**, which replays async v4, synchronous v4 and stock vLLM on the same 18 arrivals.
 3. **Benchmarks** covers a separate test against native async vLLM. Change the metric, inspect a load level, then switch between transfer workloads. See the [protocol](capacity_protocol.md) for thresholds and timing definitions.
 
 ## Follow a live pilot

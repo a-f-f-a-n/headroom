@@ -44,7 +44,7 @@ $("close").onclick = () => document.querySelector("dialog").close();
 $("help").onclick = () =>
   show(
     "Reading the monitor",
-    `<p><b>Replay</b> follows a recorded 96-request T4 trial. Scrub the chart, change speed or select a decision to inspect a single scheduler turn.</p><p><b>Prefill</b> reads input tokens. <b>Decode</b> generates the next tokens for active answers. A mixed turn does both. The GPU shares a token budget across these tasks.</p><p><b>KV cache</b> stores prior attention state. Active requests occupy running slots. Queued requests wait for admission.</p><p><b>Deadline attainment</b> counts completed answers meeting every timing target. It measures delivery, not correctness. TTFT measures first-token delay. TPOT measures average time per subsequent token. P95 is the 95th percentile.</p><p><b>Live mode</b> follows a local pilot with <code>python demo.py --live RUN_DIRECTORY</code>. Stock vLLM lacks internal scheduler telemetry.</p>`,
+    `<p><b>Replay</b> follows a T4 trial with 96 parcel queries or 18 mixed requests. Scrub the chart, change speed or select a decision to inspect a single scheduler turn.</p><p><b>Prefill</b> reads input tokens. <b>Decode</b> generates the next tokens for active answers. A mixed turn does both. The GPU shares a token budget across these tasks.</p><p><b>KV cache</b> stores prior attention state. Active requests occupy running slots. Queued requests wait for admission.</p><p><b>Deadline attainment</b> counts completed answers meeting every timing target. Answer accuracy is scored separately. TTFT measures first-token delay. TPOT measures average time per subsequent token. P95 is the 95th percentile.</p><p><b>Live mode</b> follows a local pilot with <code>python demo.py --live RUN_DIRECTORY</code>. Stock vLLM lacks internal scheduler telemetry.</p>`,
   );
 let run,
   t = 0,
@@ -273,15 +273,41 @@ const table = (g, interactive) =>
     )
     .join("");
 const stats = DATA.stats.sort((a, b) => b.goodput - a.goodput);
-$("policy").innerHTML = stats
-  .map((r) => `<option value="${r.policy}">${names[r.policy]}</option>`)
-  .join("");
+const mixed = DATA.transfer
+  .filter((r) => r.workload === "mixed_lookup")
+  .map((r) => ({ ...r, policy: "mixed-" + r.policy }))
+  .sort((a, b) => b.goodput - a.goodput);
+for (const row of mixed) names[row.policy] = names[row.policy.slice(6)];
+function options(label, rows) {
+  return (
+    `<optgroup label="${label}">` +
+    rows
+      .map((r) => `<option value="${r.policy}">${names[r.policy]}</option>`)
+      .join("") +
+    "</optgroup>"
+  );
+}
+$("policy").innerHTML =
+  options("Parcel retrieval", stats) + options("Mixed reasoning", mixed);
 function choose(policy) {
   pause();
   selected = policy;
   live = policy === "live";
   $("policy").value = policy;
-  $("stats").innerHTML = table(stats, true);
+  const reasoning = policy.startsWith("mixed-");
+  $("stats").innerHTML = table(reasoning ? mixed : stats, true);
+  put(
+    "scope",
+    reasoning
+      ? "1 seed · 18 requests per policy"
+      : "5 paired seeds · 480 requests per policy",
+  );
+  put(
+    "compareNote",
+    reasoning
+      ? "Select a scheduler to replay seed 1631. Each run had one length stop. Stock vLLM lacks internal scheduler events."
+      : "Select a scheduler to replay seed 1501. The table shows five-seed means and pooled attainment.",
+  );
   $("playback").hidden = live;
   $("liveNote").hidden = !live;
   if (live) {
@@ -289,8 +315,9 @@ function choose(policy) {
     return;
   }
   put("status", "T4 replay");
-  $("context").innerHTML =
-    "Qwen3-0.6B <b>·</b> Parcel retrieval <b>·</b> 6 requests/s <b>·</b> Seed 1501";
+  $("context").innerHTML = reasoning
+    ? "Qwen3-0.6B <b>·</b> Mixed reasoning <b>·</b> 4 requests/s <b>·</b> Seed 1631"
+    : "Qwen3-0.6B <b>·</b> Parcel retrieval <b>·</b> 6 requests/s <b>·</b> Seed 1501";
   run = DATA.runs.find((r) => r.policy === policy);
   prepare();
   t = end() * 0.68;
