@@ -231,7 +231,9 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("--spent", type=float, required=True)
     parser.add_argument("--resume", type=Path, help="Previous verified checkpoint directory")
-    parser.add_argument("--campaign", choices=["slack", "ladder", "capacity"], default="slack")
+    parser.add_argument(
+        "--campaign", choices=["slack", "ladder", "capacity", "sustained"], default="slack"
+    )
     parser.add_argument("--groups", nargs="+", help="Complete groups, e.g. ladder1502 ladder1503")
     args = parser.parse_args()
     run(args.root, args.spent, args.resume, args.campaign, args.groups)

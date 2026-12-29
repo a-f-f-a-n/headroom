@@ -1,0 +1,97 @@
+{
+  "session": "headroom-8ff11165341f",
+  "commit": "2894a04069f4d79f2fca5164208e7c059410de5c",
+  "before": 190.05,
+  "prior_phase_cu": 4.385701310666667,
+  "started": "2026-12-29T07:24:17.754055+00:00",
+  "gpu": "T4",
+  "jobs": {
+    "cap1621-0": {
+      "policy": "fcfs",
+      "seed": 1621,
+      "workload": "graded_holdout",
+      "requests": 48,
+      "model": "1.7B",
+      "context": 2048,
+      "rate": 6,
+      "kv_mib": 768,
+      "interactive": 256,
+      "async_scheduling": true
+    },
+    "cap1621-1": {
+      "policy": "guarded_v4_table",
+      "seed": 1621,
+      "workload": "graded_holdout",
+      "requests": 48,
+      "model": "1.7B",
+      "context": 2048,
+      "rate": 6,
+      "kv_mib": 768,
+      "interactive": 256
+    },
+    "cap1621-2": {
+      "policy": "guarded_v4_table",
+      "seed": 1621,
+      "workload": "graded_holdout",
+      "requests": 48,
+      "model": "1.7B",
+      "context": 2048,
+      "rate": 6,
+      "kv_mib": 768,
+      "interactive": 256,
+      "async_scheduling": true
+    },
+    "cap1622-0": {
+      "policy": "fcfs",
+      "seed": 1622,
+      "workload": "graded_holdout",
+      "requests": 48,
+      "model": "4B",
+      "context": 2048,
+      "rate": 6,
+      "kv_mib": 768,
+      "interactive": 256,
+      "async_scheduling": true
+    },
+    "cap1622-1": {
+      "policy": "guarded_v4_table",
+      "seed": 1622,
+      "workload": "graded_holdout",
+      "requests": 48,
+      "model": "4B",
+      "context": 2048,
+      "rate": 6,
+      "kv_mib": 768,
+      "interactive": 256
+    },
+    "cap1622-2": {
+      "policy": "guarded_v4_table",
+      "seed": 1622,
+      "workload": "graded_holdout",
+      "requests": 48,
+      "model": "4B",
+      "context": 2048,
+      "rate": 6,
+      "kv_mib": 768,
+      "interactive": 256,
+      "async_scheduling": true
+    }
+  },
+  "finished": [
+    "cap1621-0",
+    "cap1621-1",
+    "cap1621-2",
+    "cap1622-0",
+    "cap1622-1",
+    "cap1622-2"
+  ],
+  "stage": "complete",
+  "hourly_rate": 1.32,
+  "time_limit_s": 3522.106231272728,
+  "errors": [],
+  "sha256": "358db073724b8ba77f1756f3a5e7802e6b15f0c483847cd0884fbd347e146759",
+  "stop_requested": true,
+  "ended": "2026-12-29T07:44:16.460888+00:00",
+  "after": 189.72,
+  "rate_after": 0.0
+}
