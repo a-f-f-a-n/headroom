@@ -53,3 +53,15 @@ def test_ttft_tail_uses_same_requests_for_each_phase():
         assert row["ttft_ms"] == pytest.approx(
             row["ingress_ms"] + row["queue_ms"] + row["scheduled_to_token_ms"]
         )
+
+
+def test_verified_t4_admission_pairs():
+    from benchmarks.admission_report import contrasts, evaluate
+
+    rows = evaluate()
+    assert len(rows) == 4
+    assert all(r["failed"] == 0 and r["n"] == r["length_stops"] == 24 for r in rows)
+    assert sum(r["blocked_steps"] for r in rows) == 700
+    assert sum(r["pair_sequence_diffs"] for r in rows if r["mode"] == "hard") == 3
+    stats = {x["metric"]: x for x in contrasts(rows)}
+    assert stats["hits"] == dict(metric="hits", pairs=2, mean=0.5, low=0, high=1, p=1)

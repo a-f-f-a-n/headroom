@@ -1,0 +1,69 @@
+{
+  "session": "headroom-cea158f0ee2c",
+  "commit": "395d7def6088b0b541e1c739b52f0340698b418f",
+  "before": 189.17,
+  "prior_phase_cu": 5.42,
+  "started": "2026-12-29T17:46:38.541553+00:00",
+  "gpu": "T4",
+  "jobs": {
+    "cap1651-0": {
+      "seed": 1651,
+      "policy": "guarded_v4_table",
+      "admission_mode": "hard",
+      "workload": "azure",
+      "requests": 24,
+      "fixed": true,
+      "rate": 2,
+      "kv_mib": 960,
+      "async_scheduling": true
+    },
+    "cap1651-1": {
+      "seed": 1651,
+      "policy": "guarded_v4_table",
+      "admission_mode": "off",
+      "workload": "azure",
+      "requests": 24,
+      "fixed": true,
+      "rate": 2,
+      "kv_mib": 960,
+      "async_scheduling": true
+    },
+    "cap1652-0": {
+      "seed": 1652,
+      "policy": "guarded_v4_table",
+      "admission_mode": "off",
+      "workload": "burst",
+      "requests": 24,
+      "fixed": true,
+      "rate": 2,
+      "kv_mib": 960,
+      "async_scheduling": true
+    },
+    "cap1652-1": {
+      "seed": 1652,
+      "policy": "guarded_v4_table",
+      "admission_mode": "hard",
+      "workload": "burst",
+      "requests": 24,
+      "fixed": true,
+      "rate": 2,
+      "kv_mib": 960,
+      "async_scheduling": true
+    }
+  },
+  "finished": [
+    "cap1651-0",
+    "cap1651-1",
+    "cap1652-0",
+    "cap1652-1"
+  ],
+  "stage": "complete",
+  "hourly_rate": 1.32,
+  "time_limit_s": 1265.454545454546,
+  "errors": [],
+  "sha256": "8560082b9d1fc9beaa0c028c06c3bb8710101b1aa8cff25a00d0912abd000c2a",
+  "stop_requested": true,
+  "ended": "2026-12-29T17:57:30.266087+00:00",
+  "after": 188.99,
+  "rate_after": 0.0
+}

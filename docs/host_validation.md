@@ -64,3 +64,20 @@ Run `python -m benchmarks.reservation` to reproduce [216 simulations](../experim
 | Gradual | 2,044 | 828 | 14.13 s | 14.46 s | 4 |
 
 All requests completed. At 0.5 requests/s all modes tied on deadline counts. At 2 requests/s they met 390, 378 and 379 of 2,160 deadlines respectively. Gradual reservation beat the default on timely requests per second in seven windows, tied in 58 and lost in seven. A one-request net gain and unchanged long-input total give little reason to switch defaults. Gradual remains CPU-only in this evaluation.
+
+### T4 admission check
+
+Four async calibrated v4 trials on one T4 used Qwen3-0.6B, vLLM 0.35.0, Transformers 5.25.1 and a 960 MiB KV budget. Each pair replayed the same 24 input and output lengths from the beginning of the [derived sample](../configs/transfer.md) with synthetic token IDs and arrivals scaled to 2 requests/s. Azure ran the guard first and BurstGPT ran it second. This tests timing under overload. The forced lengths preclude conclusions about answer quality.
+
+| Replay | Guard | On time | Longest wait | First token P95 | Visible answer P95 | Per-token P95 | End-to-end P95 | Steps blocked by age |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Azure | Off | 1/24 | 27.54 s | 21.24 s | 21.48 s | 47.03 ms | 30.54 s | 0/1,219 |
+| Azure | Default | 2/24 | 21.54 s | 20.57 s | 20.68 s | 45.77 ms | 31.18 s | 452/1,255 |
+| BurstGPT | Off | 3/24 | 12.36 s | 11.23 s | 11.41 s | 30.92 ms | 24.89 s | 0/1,802 |
+| BurstGPT | Default | 3/24 | 12.31 s | 11.18 s | 11.37 s | 30.86 ms | 24.83 s | 248/1,798 |
+
+Wait spans arrival to first scheduled batch. Azure's worst wait fell by 6.00 seconds while end-to-end P95 rose by 634 ms. BurstGPT changed little. All 96 requests hit the forced length stop, with zero execution failures and zero preemptions. Two Azure and three BurstGPT requests **per mode** had no visible answer. These count as misses and have no visible-answer latency. Output token sequences differed on 1/24 Azure and 2/24 BurstGPT pairs. All recorded service targets matched the scheduler enqueue events.
+
+The mean change was +0.5 timely requests per 24 (exact paired bootstrap 95% interval 0 to 1, two-sided sign-flip p = 1). With one pair per workload, enumerating all four resamples and four sign assignments describes only these two observations. There is no reliable throughput win here. The default protects against indefinite bypass in the synthetic test, with an observed cost on CPU.
+
+Run `python -m benchmarks.admission_report` for [per-run counts and latency by class](../experiments/admission_gpu.csv) and [paired changes](../experiments/admission_pairs.csv), default minus off. Latencies in the CSVs are milliseconds. The [archive and ledger](../results/gpu_admission/) pin the tested commit and SHA-256 digest.

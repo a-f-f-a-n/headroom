@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from benchmarks.capacity_report import describe, verified
+from benchmarks.slack_report import paired
 from benchmarks.sweep import write
 from headroom.engine.service import ServiceTargets
 from headroom.engine.vllm_runner import _normalize_vllm_req_id
@@ -78,5 +79,27 @@ def evaluate(root=Path("results/gpu_admission")):
     return rows
 
 
+def contrasts(rows):
+    by_pair = {(r["seed"], r["mode"]): r for r in rows}
+    seeds = sorted({r["seed"] for r in rows})
+    result = []
+    for metric in ("hits", "goodput", "all_queue_wait_max_ms", "ttft", "ttfat", "tpot", "e2e"):
+        stats = paired([by_pair[s, "hard"][metric] - by_pair[s, "off"][metric] for s in seeds])
+        lo, hi = stats["ci95"]
+        result.append(
+            dict(
+                metric=metric,
+                pairs=len(seeds),
+                mean=stats["mean"],
+                low=lo,
+                high=hi,
+                p=stats["sign_flip_p"],
+            )
+        )
+    return result
+
+
 if __name__ == "__main__":
-    write(Path("experiments/admission_gpu.csv"), evaluate())
+    rows = evaluate()
+    write(Path("experiments/admission_gpu.csv"), rows)
+    write(Path("experiments/admission_pairs.csv"), contrasts(rows))
