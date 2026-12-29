@@ -90,6 +90,24 @@ def plan(name):
         )
         jobs["thinking925-1"]["adaptive_thinking"] = True
         return jobs
+    if name == "admission":
+        modes = ["off", "hard"]
+        random.Random(1651).shuffle(modes)
+        for seed, workload in [(1651, "azure"), (1652, "burst")]:
+            for i, mode in enumerate(modes):
+                jobs[f"cap{seed}-{i}"] = dict(
+                    seed=seed,
+                    policy="guarded_v4_table",
+                    admission_mode=mode,
+                    workload=workload,
+                    requests=24,
+                    fixed=True,
+                    rate=2,
+                    kv_mib=960,
+                    async_scheduling=True,
+                )
+            modes.reverse()  # Counterbalance warm-cache order across workloads.
+        return jobs
     if name == "sustained":
         group(
             "cap1641",
@@ -445,6 +463,11 @@ def verify_campaign(path, jobs, commit):
             }
             if any(cfg[field] != params[arg] for arg, field in fields.items() if arg in params):
                 raise ValueError("Trial settings changed")
+            if "admission_mode" in params:
+                with z.open(key + "/trace.jsonl") as trace:
+                    init = json.loads(trace.readline())
+                if any(x.get("admission_mode") != params["admission_mode"] for x in (m, init)):
+                    raise ValueError("Wrong admission mode")
             if cfg.get("adaptive_thinking", False) != params.get("adaptive_thinking", False):
                 raise ValueError("Unexpected thinking policy")
             if key.startswith(("ladder", "control1501", "cap16")):

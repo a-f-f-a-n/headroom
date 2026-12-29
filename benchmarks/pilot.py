@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from benchmarks.tokenizer_check import validate
+from headroom.engine.policy_config import ADMISSION_MODES
 from headroom.engine.vllm_runner import (
     WORKLOAD_MODES,
     VLLMRunConfig,
@@ -40,6 +41,7 @@ def compare(left, right):
 
     def controls(directory):
         d = json.loads((directory / "manifest.json").read_text())
+        d["config"]["admission_mode"] = d.get("admission_mode", "hard")
         for k in ("scheduler_cls", "policy_label", "trace_path", "output_dir"):
             d["config"].pop(k, None)
         return {
@@ -68,6 +70,7 @@ def main():
     parser.add_argument("--interactive", type=int, default=96)
     parser.add_argument("--reasoning", type=int, default=3072)
     parser.add_argument("--invariant", action="store_true")
+    parser.add_argument("--admission-mode", choices=ADMISSION_MODES, default="hard")
     parser.add_argument("--async-scheduling", action="store_true")
     parser.add_argument("--isolated", action="store_true")
     parser.add_argument("--profile", action="store_true")
@@ -77,6 +80,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--revision", help="Override the pinned HF commit for model and tokenizer")
     a = parser.parse_args()
+    if a.admission_mode != "hard" and a.policy != "guarded_v4_table":
+        parser.error("Admission experiments require calibrated v4")
     if a.async_scheduling and a.policy not in (
         "fcfs",
         "fcfs_instrumented",
@@ -112,6 +117,7 @@ def main():
         )
         os.environ.update(
             HEADROOM_VLLM_POLICY=a.policy,
+            HEADROOM_ADMISSION_MODE=a.admission_mode,
             HEADROOM_VLLM_TRACE_PATH=trace,
             HEADROOM_VLLM_THINK_END_TOKEN_ID=str(delimiter),
             HEADROOM_VLLM_TRACE_INTERVAL="1",
@@ -157,6 +163,7 @@ def main():
         ):
             raise ValueError("Prompt exceeds context")
     manifest = dict(
+        admission_mode=a.admission_mode,
         batch_invariant=os.environ.get("VLLM_BATCH_INVARIANT", "0"),
         commit=os.environ.get("HEADROOM_ARCHIVE_COMMIT") or command("git", "rev-parse", "HEAD"),
         revision=a.revision,

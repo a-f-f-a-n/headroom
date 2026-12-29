@@ -97,7 +97,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
         gate()
     jobs = plan(campaign)
     if groups:
-        if campaign not in ("ladder", "capacity", "sustained"):
+        if campaign not in ("ladder", "capacity", "sustained", "admission"):
             raise ValueError("Select complete seed groups")
         jobs = split_ladder(jobs, groups)
     root.mkdir(parents=True, exist_ok=False)
@@ -116,7 +116,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
             key: jobs[key] for key in previous["finished"] if key not in previous.get("errors", [])
         }
         verify_campaign(archive, done, commit)
-        if campaign in ("ladder", "capacity", "sustained"):
+        if campaign in ("ladder", "capacity", "sustained", "admission"):
             for key in list(done):
                 group = key.rsplit("-", 1)[0]
                 if any(k not in done for k in jobs if k.rsplit("-", 1)[0] == group):
@@ -126,7 +126,10 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
             raise ValueError("All trials are complete")
         spent = max(spent, previous["prior_phase_cu"] + previous["before"] - previous["after"])
     before, rate = usage()
-    if rate or not 0 <= spent < 6 or min(before - 40, 6 - spent) < 1:
+    # Four short pilots fit in a smaller allocation. Keep the rate-based
+    # shutdown deadline, cleanup buffer, total cap and reserve unchanged.
+    minimum = 0.55 if campaign == "admission" else 1
+    if rate or not 0 <= spent < 6 or min(before - 40, 6 - spent) < minimum:
         raise RuntimeError("Check balance and concurrent sessions")
     name = "headroom-" + uuid.uuid4().hex[:12]
     session = ["-s", name]
@@ -187,7 +190,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
                         if hashlib.sha256(target.read_bytes()).hexdigest() != digest:
                             raise RuntimeError("Digest mismatch")
                         subset = {k: jobs[k] for k in list(jobs)[:n]}
-                        if campaign in ("ladder", "capacity", "sustained"):
+                        if campaign in ("ladder", "capacity", "sustained", "admission"):
                             import zipfile
 
                             with zipfile.ZipFile(target) as z:
@@ -232,7 +235,9 @@ if __name__ == "__main__":
     parser.add_argument("--spent", type=float, required=True)
     parser.add_argument("--resume", type=Path, help="Previous verified checkpoint directory")
     parser.add_argument(
-        "--campaign", choices=["slack", "ladder", "capacity", "sustained"], default="slack"
+        "--campaign",
+        choices=["slack", "ladder", "capacity", "sustained", "admission"],
+        default="slack",
     )
     parser.add_argument("--groups", nargs="+", help="Complete groups, e.g. ladder1502 ladder1503")
     args = parser.parse_args()

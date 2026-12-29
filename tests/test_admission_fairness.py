@@ -36,8 +36,8 @@ def test_large_request_under_continuous_backfill():
     live = OnlineEngineTelemetry()
     live.targets["large"] = ServiceTargets.from_item({"workload_class": "long_context"})
 
-    def first_admission(fraction):
-        cfg = HeadroomVLLMConfig(policy="guarded_v4_table", starvation_slo_frac=fraction)
+    def first_admission(mode):
+        cfg = HeadroomVLLMConfig(policy="guarded_v4_table", admission_mode=mode)
         ends = list(range(1, 11))
         for step in range(1, 10001):
             ends = [t for t in ends if t > step]
@@ -53,8 +53,11 @@ def test_large_request_under_continuous_backfill():
                 ends.append(step + 10)
         return None
 
-    assert first_admission(1000) is None
-    assert 1210 <= first_admission(0.55) <= 1220
+    assert first_admission("off") is None
+    hard = first_admission("hard")
+    gradual = first_admission("gradual")
+    assert 1210 <= hard <= 1220
+    assert 907 < gradual < hard
 
 
 def test_oldest_feasible_wins_even_if_scored_second():
@@ -78,3 +81,30 @@ def test_impossible_request_does_not_force_drain_and_forecast_is_not_physical_si
     fits, _ = candidate("fits", 0, 999)
     assert decide([(fits, 1007), small], 10, 10, live)[0] == []
     assert decide([(fits, 1007), small], 0, 10, live)[0] == [fits]
+
+
+def test_gradual_protects_a_fraction_without_leaking_capacity():
+    cfg = HeadroomVLLMConfig(policy="guarded_v4_table", admission_mode="gradual")
+    live = OnlineEngineTelemetry()
+    large = candidate("large", 0, 900)
+    small = [candidate(str(i), 2, 100) for i in range(6)]
+
+    def count(fraction, queue):
+        admitted, _ = partition_waiting(queue, 700, 1000, 12, 0.3, cfg, live, 2.75 * fraction, 16)
+        return len(admitted)
+
+    assert count(0.75, [large, *small]) == 6
+    assert count(0.875, [large, *small]) == 2
+    assert count(1, [large, *small]) == 0
+    assert count(1, small) == 6
+    assert count(0.875, [candidate("impossible", 0, 1001), *small]) == 6
+
+
+def test_gpu_admission_pairs():
+    from benchmarks.campaign import plan
+
+    jobs = list(plan("admission").values())
+    assert len(jobs) == 4
+    modes = [j.pop("admission_mode") for j in jobs]
+    assert modes[:2] == modes[2:][::-1] and set(modes) == {"off", "hard"}
+    assert jobs[0] == jobs[1] and jobs[2] == jobs[3]
