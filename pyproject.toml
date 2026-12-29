@@ -7,7 +7,7 @@ name = "headroom"
 version = "0.1.0"
 description = "Research-driven LLM inference scheduling, simulation, and benchmarking under memory and latency constraints."
 readme = "README.md"
-license = "LicenseRef-MITNC-1.0"
+license = "MIT"
 license-files = ["LICENSE", "dashboard/Inter-LICENSE.txt"]
 requires-python = ">=3.11"
 authors = [{ name = "Headroom Contributors" }]

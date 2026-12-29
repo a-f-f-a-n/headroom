@@ -70,4 +70,4 @@ The implementation lives in `headroom/`, experiments in `benchmarks/` and the br
 
 ## License
 
-Headroom uses the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). This source-available license excludes Anthropic and related parties as defined in Section 2. Independent users may choose their own tools under Section 2(c). The [Inter font](dashboard/Inter-LICENSE.txt) and [public trace samples](configs/transfer.md) retain their own licenses.
+Headroom uses the [MIT License](LICENSE). The [Inter font](dashboard/Inter-LICENSE.txt) and [public trace samples](configs/transfer.md) retain their own licenses.
