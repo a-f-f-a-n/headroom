@@ -2,6 +2,7 @@
 
 from math import ceil
 
+from headroom.engine.admission import oldest_due
 from headroom.engine.forecast import GrowthForecast, release_cost
 from headroom.engine.pacing import PaceGuard, guard_for
 from headroom.schedulers.adaptive import HeadroomAdaptiveV2Policy
@@ -9,6 +10,7 @@ from headroom.schedulers.adaptive import HeadroomAdaptiveV2Policy
 
 class GuardedV4(HeadroomAdaptiveV2Policy):
     name = "guarded_v4"
+    guarantees_no_starvation = False
 
     def __init__(self, *, predict_growth=True, **kwargs):
         super().__init__(**kwargs)
@@ -122,6 +124,25 @@ class SlackGuardedV4(GuardedV4):
 
 class TableGuardedV4(GuardedV4):
     name = "guarded_v4_table"
+
+    def order_waiting(self, candidates, state):
+        ordered = super().order_waiting(candidates, state)
+        if self.name != "guarded_v4_table" or not self.enable_aging:
+            return ordered
+        due = oldest_due(
+            (
+                (r, r.arrival_time_s, r.prompt_tokens + r.generated_tokens, r.e2e_slo_s)
+                for r in ordered
+            ),
+            state.now_s,
+            state.total_kv_blocks * state.block_size_tokens,
+            self.starvation_slo_frac,
+        )
+        if due is None:
+            return ordered
+        if not self.can_admit(due, state.free_kv_blocks, len(state.running), state):
+            return []
+        return [due, *(r for r in ordered if r is not due)]
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

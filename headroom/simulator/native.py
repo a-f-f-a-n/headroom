@@ -4,6 +4,7 @@ from math import ceil
 from types import SimpleNamespace
 
 from headroom.engine import vllm_scheduler as v
+from headroom.engine.admission import partition_waiting
 from headroom.engine.service import ServiceTargets
 from headroom.schedulers.base import BatchPlan
 
@@ -109,22 +110,15 @@ class NativePlanner:
             free -= max(
                 0, future - v.dynamic_reserve_blocks(state.total_kv_blocks, usage, cfg, self.live)
             )
-        admitted = []
+        candidates = []
         for r in waiting:
             r.num_computed_tokens = min(r.cached_tokens, r.num_prompt_tokens - 1)
             work = r.num_prompt_tokens - r.num_computed_tokens
             blocks = growth(r, work, 0) if forecast else ceil(work / bs)
-            if v.can_admit_request(
-                blocks,
-                free,
-                state.total_kv_blocks,
-                len(running) + len(admitted),
-                usage,
-                cfg,
-                self.live,
-            ):
-                admitted.append(r)
-                free -= blocks
+            candidates.append((r, blocks))
+        admitted, _ = partition_waiting(
+            candidates, free, state.total_kv_blocks, len(running), usage, cfg, self.live, now, bs
+        )
         limit = state.max_num_batched_tokens
         if guarded:
             prompts = v.prompt_deadlines(running, admitted, {}, now, self.live)

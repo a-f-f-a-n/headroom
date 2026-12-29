@@ -109,3 +109,61 @@ def can_admit_request(
         reserve = max(num_running, reserve)
     needed = max(1, prompt_blocks) + 1
     return needed <= max(0, free_blocks - reserve)
+
+
+def oldest_due(candidates, now, capacity_tokens, fraction):
+    """Return the oldest aged request whose actual context can fit an empty pool.
+
+    Candidates supply (request, arrival seconds, context tokens, end-to-end SLO).
+    Forecast growth is deliberately excluded from this physical feasibility test.
+    """
+    eligible = (
+        (arrival, req)
+        for req, arrival, tokens, slo in candidates
+        if tokens <= capacity_tokens and now - arrival >= max(2.5, fraction * slo)
+    )
+    return min(eligible, key=lambda pair: pair[0], default=(None, None))[1]
+
+
+def partition_waiting(candidates, free, total, running, usage, cfg, live, now, block_size):
+    """Partition scored (request, estimated blocks) pairs before native scheduling."""
+    protected = None
+    if cfg.policy == "guarded_v4_table":
+        protected = oldest_due(
+            (
+                (
+                    r,
+                    r.arrival_time,
+                    r.num_prompt_tokens + r.num_output_tokens,
+                    live.service(r.request_id).e2e_slo_s,
+                )
+                for r, _ in candidates
+            ),
+            now,
+            total * block_size,
+            cfg.starvation_slo_frac,
+        )
+        if not running and total:
+            # The idle-engine escape hatch hands the first job to vLLM even
+            # when its forecast exceeds capacity. Prefer a job that can fit.
+            candidates = sorted(
+                candidates,
+                key=lambda pair: pair[0].num_prompt_tokens + pair[0].num_output_tokens
+                > total * block_size,
+            )
+        if protected is not None:
+            # Relative age ordering can put a newer short-deadline request first.
+            candidates = sorted(candidates, key=lambda pair: pair[0] is not protected)
+
+    admitted, parked = [], []
+    for r, blocks in candidates:
+        if can_admit_request(blocks, free, total, running + len(admitted), usage, cfg, live):
+            admitted.append(r)
+            free = max(0, free - blocks)
+        elif r is protected:
+            # The protected request is first. Let running jobs drain and retry
+            # the whole waiting queue next step, including after cancellation.
+            return [], [req for req, _ in candidates]
+        else:
+            parked.append(r)
+    return admitted, parked

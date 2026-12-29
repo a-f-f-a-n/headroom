@@ -14,8 +14,8 @@ Key design:
      (scheduled first into the token budget) and the lowest-value preemption
      victim sits at index ``-1`` (popped first by vLLM's FCFS tail preemption).
   3. Enforces proactive KV headroom admission control by temporarily parking
-     ``self.waiting`` entries when ``should_defer_admission`` is True
-     (never when ``len(self.running) == 0`` to prevent deadlock).
+     ``self.waiting`` entries via ``partition_waiting``. Calibrated v4 stops
+     backfilling when an aged, feasible request needs the cache to drain.
 - Overrides ``_preempt_request`` solely to emit structured preemption events
   (freed blocks, recomputed tokens, output progress, KV usage) to JSONL.
 """
@@ -28,7 +28,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from headroom.engine.admission import can_admit_request, dynamic_reserve_blocks
+from headroom.engine.admission import can_admit_request as can_admit_request
+from headroom.engine.admission import dynamic_reserve_blocks, partition_waiting
 from headroom.engine.admission import should_defer_admission as should_defer_admission
 from headroom.engine.eviction import select_victim_index as select_victim_index
 from headroom.engine.eviction import victim_eviction_score
@@ -226,147 +227,108 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             )
             super()._preempt_request(request, timestamp, drop_stale_output=drop_stale_output)
 
-        def schedule(self, throttle_prefills: bool = False) -> Any:
-            t_sched = time.perf_counter()
-            now_mono = time.monotonic()
-            if self._hr_prev_step_ts is not None:
-                dt_prev = now_mono - self._hr_prev_step_ts
-                self._hr_telemetry.observe_step(
-                    dt_s=dt_prev,
-                    num_prefill_tokens=self._hr_prev_prefill_toks,
-                    num_decode_reqs=self._hr_prev_decode_reqs,
-                    num_preemptions=self._hr_pending_preemptions,
+        def _hr_score_waiting(self, usage, now_wall, pre_cached_map):
+            items: list[Any] = []
+            while len(self.waiting) > 0:
+                items.append(self.waiting.pop_request())
+            scored = []
+            for r in items:
+                info = self._hr_req_info(r)
+                if (
+                    self._hr_prefix_caching_enabled
+                    and info["request_id"]
+                    and info["num_computed_tokens"] == 0
+                ):
+                    pre_cached_map[info["request_id"]] = info["cached_tokens"]
+                key = score_waiting_request(
+                    request_id=info["request_id"],
+                    arrival_time=info["arrival_time"],
+                    prompt_tokens=info["prompt_tokens"],
+                    cached_tokens=info["cached_tokens"],
+                    generated_tokens=info["num_output_tokens"],
+                    num_computed_tokens=info["num_computed_tokens"],
+                    in_reasoning=info["in_reasoning"],
+                    kv_usage=usage,
+                    now_s=now_wall,
+                    cfg=self._hr_cfg,
+                    telemetry=self._hr_telemetry,
                 )
-                self._hr_pending_preemptions = 0
+                scored.append((key, info, r))
+            scored.sort(key=lambda triple: triple[0])
 
-            self._hr_step += 1
-            now_wall = time.time()
-            usage, free_blocks, total_blocks = self._hr_kv_state()
-            parked: list[Any] = []
-            defer_flag = False
+            return scored
 
-            pre_cached_map: dict[str, int] = {}
-
-            if self._hr_cfg.policy != "fcfs_instrumented":
-                # 1. Drain and sort waiting queue via public queue methods (TalliedRequestQueue-safe).
-                if len(self.waiting) > 0:
-                    items: list[Any] = []
-                    while len(self.waiting) > 0:
-                        items.append(self.waiting.pop_request())
-                    scored = []
-                    for r in items:
-                        info = self._hr_req_info(r)
-                        if (
-                            self._hr_prefix_caching_enabled
-                            and info["request_id"]
-                            and info["num_computed_tokens"] == 0
-                        ):
-                            pre_cached_map[info["request_id"]] = info["cached_tokens"]
-                        key = score_waiting_request(
-                            request_id=info["request_id"],
-                            arrival_time=info["arrival_time"],
-                            prompt_tokens=info["prompt_tokens"],
-                            cached_tokens=info["cached_tokens"],
-                            generated_tokens=info["num_output_tokens"],
-                            num_computed_tokens=info["num_computed_tokens"],
-                            in_reasoning=info["in_reasoning"],
-                            kv_usage=usage,
-                            now_s=now_wall,
-                            cfg=self._hr_cfg,
-                            telemetry=self._hr_telemetry,
-                        )
-                        scored.append((key, info, r))
-                    scored.sort(key=lambda triple: triple[0])
-
-                    # 2. Per-request KV-headroom admission: let small requests enter while
-                    # parking large prompts that would exceed headroom reserve.
-                    rem_free = free_blocks
-                    running_cnt = len(self.running)
-                    guarded = (
-                        self._hr_cfg.policy in GUARDED and self._hr_cfg.policy != "guarded_v4_page"
+        def _hr_admissions(self, scored, free_blocks, total_blocks, usage, now_wall):
+            candidates = []
+            rem_free = free_blocks
+            guarded = self._hr_cfg.policy in GUARDED and self._hr_cfg.policy != "guarded_v4_page"
+            if guarded:
+                forecast = self._hr_telemetry.forecast
+                future = sum(
+                    forecast.growth(
+                        self._hr_telemetry.service(r.request_id).workload_class,
+                        r.num_output_tokens,
+                        r.num_prompt_tokens,
+                        math.ceil(r.num_computed_tokens / self._hr_block_size),
+                        self._hr_block_size,
                     )
-                    if guarded:
-                        forecast = self._hr_telemetry.forecast
-                        future = sum(
-                            forecast.growth(
-                                self._hr_telemetry.service(r.request_id).workload_class,
-                                r.num_output_tokens,
-                                r.num_prompt_tokens,
-                                math.ceil(r.num_computed_tokens / self._hr_block_size),
-                                self._hr_block_size,
-                            )
-                            for r in self.running
-                        )
-                        reserve = dynamic_reserve_blocks(
-                            total_blocks, usage, self._hr_cfg, self._hr_telemetry
-                        )
-                        rem_free = max(0, rem_free - max(0, future - reserve))
-                    for _, info, r in scored:
-                        uncached = max(
-                            1,
-                            info["prompt_tokens"]
-                            - max(info["cached_tokens"], info["num_computed_tokens"]),
-                        )
-                        prompt_blocks = math.ceil(uncached / max(1, self._hr_block_size))
-                        if guarded:
-                            prompt_blocks = forecast.growth(
-                                self._hr_telemetry.service(info["request_id"]).workload_class,
-                                info["num_output_tokens"],
-                                uncached,
-                                0,
-                                self._hr_block_size,
-                            )
-                        if can_admit_request(
-                            prompt_blocks=prompt_blocks,
-                            free_blocks=rem_free,
-                            total_blocks=total_blocks,
-                            num_running=running_cnt,
-                            kv_usage=usage,
-                            cfg=self._hr_cfg,
-                            telemetry=self._hr_telemetry,
-                        ):
-                            self.waiting.add_request(r)
-                            rem_free = max(0, rem_free - prompt_blocks)
-                            running_cnt += 1
-                        else:
-                            parked.append(r)
-                            defer_flag = True
-
-                # 3. Record running output progress and order running queue: most-protected at index 0,
-                # best preemption victim at tail (-1).
-                for r in self.running:
-                    rid_r = str(getattr(r, "request_id", ""))
-                    n_out_r = int(
-                        getattr(r, "num_output_tokens", 0)
-                        or len(getattr(r, "output_token_ids", ()) or ())
+                    for r in self.running
+                )
+                reserve = dynamic_reserve_blocks(
+                    total_blocks, usage, self._hr_cfg, self._hr_telemetry
+                )
+                rem_free = max(0, rem_free - max(0, future - reserve))
+            for _, info, r in scored:
+                uncached = max(
+                    1,
+                    info["prompt_tokens"] - max(info["cached_tokens"], info["num_computed_tokens"]),
+                )
+                prompt_blocks = math.ceil(uncached / max(1, self._hr_block_size))
+                if guarded:
+                    prompt_blocks = forecast.growth(
+                        self._hr_telemetry.service(info["request_id"]).workload_class,
+                        info["num_output_tokens"],
+                        uncached,
+                        0,
+                        self._hr_block_size,
                     )
-                    if rid_r and n_out_r > 0 and not rid_r.startswith("warmup-"):
-                        self._hr_req_out_tokens[rid_r] = max(
-                            self._hr_req_out_tokens.get(rid_r, 0), n_out_r
-                        )
-                if len(self.running) > 1:
-                    self.running.sort(
-                        key=lambda r: victim_eviction_score(
-                            self._hr_req_info(r),
-                            now_wall,
-                            self._hr_cfg,
-                            telemetry=self._hr_telemetry,
-                        )
+                candidates.append((r, prompt_blocks))
+            return partition_waiting(
+                candidates,
+                rem_free,
+                total_blocks,
+                len(self.running),
+                usage,
+                self._hr_cfg,
+                self._hr_telemetry,
+                now_wall,
+                self._hr_block_size,
+            )
+
+        def _hr_order_running(self, now_wall):
+            # 3. Record running output progress and order running queue: most-protected at index 0,
+            # best preemption victim at tail (-1).
+            for r in self.running:
+                rid_r = str(getattr(r, "request_id", ""))
+                n_out_r = int(
+                    getattr(r, "num_output_tokens", 0)
+                    or len(getattr(r, "output_token_ids", ()) or ())
+                )
+                if rid_r and n_out_r > 0 and not rid_r.startswith("warmup-"):
+                    self._hr_req_out_tokens[rid_r] = max(
+                        self._hr_req_out_tokens.get(rid_r, 0), n_out_r
                     )
+            if len(self.running) > 1:
+                self.running.sort(
+                    key=lambda r: victim_eviction_score(
+                        self._hr_req_info(r),
+                        now_wall,
+                        self._hr_cfg,
+                        telemetry=self._hr_telemetry,
+                    )
+                )
 
-            sched_overhead_s = time.perf_counter() - t_sched
-
-            # Capture pre-admission prefix cache hits for waiting requests not already inspected above.
-            if self._hr_prefix_caching_enabled:
-                for r in list(self.waiting):
-                    rid_w = str(getattr(r, "request_id", ""))
-                    if (
-                        rid_w
-                        and rid_w not in pre_cached_map
-                        and int(getattr(r, "num_computed_tokens", 0) or 0) == 0
-                    ):
-                        pre_cached_map[rid_w] = self._hr_cached_tokens(r)
-
+        def _hr_step_limit(self, pre_cached_map, now_wall, now_mono, usage):
             ready = prepare_running(self.running, self._hr_cfg.policy)
             if hasattr(self._hr_guard, "pending"):
                 ready = [
@@ -378,31 +340,25 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                 ]
             ceiling = self.max_num_scheduled_tokens
             limit = ceiling
-            try:
-                if self._hr_cfg.policy in GUARDED:
-                    prompts = prompt_deadlines(
-                        self.running, self.waiting, pre_cached_map, now_wall, self._hr_telemetry
-                    )
-                    limit = self._hr_guard.limit(
-                        ready,
-                        now_mono,
-                        ceiling,
-                        usage,
-                        prompts,
-                        self._hr_telemetry.decode_targets_ms(ready),
-                    )
-                    self.max_num_scheduled_tokens = limit
-                elif self._hr_cfg.policy in PACED:
-                    limit = paced_limit(self.running, self._hr_telemetry, ceiling)
-                    self.max_num_scheduled_tokens = limit
-                output = super().schedule(throttle_prefills=throttle_prefills)
-            finally:
-                self.max_num_scheduled_tokens = ceiling
-                # Restore parked requests to the back of waiting (keeping newly preempted reqs ahead).
-                if parked:
-                    for r in parked:
-                        self.waiting.add_request(r)
+            if self._hr_cfg.policy in GUARDED:
+                prompts = prompt_deadlines(
+                    self.running, self.waiting, pre_cached_map, now_wall, self._hr_telemetry
+                )
+                limit = self._hr_guard.limit(
+                    ready,
+                    now_mono,
+                    ceiling,
+                    usage,
+                    prompts,
+                    self._hr_telemetry.decode_targets_ms(ready),
+                )
+            elif self._hr_cfg.policy in PACED:
+                limit = paced_limit(self.running, self._hr_telemetry, ceiling)
+            return ready, limit
 
+        def _hr_record_step(
+            self, output, pre_cached_map, ready, usage, limit, defer_flag, sched_overhead_s
+        ):
             # Update online completion estimators for finished requests.
             fin_ids = getattr(output, "finished_req_ids", None) or ()
             for fid in fin_ids:
@@ -498,12 +454,68 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     ewma_decode_tok_s=round(self._hr_telemetry.ewma_decode_tok_s, 2),
                     ewma_prefill_tok_s=round(self._hr_telemetry.ewma_prefill_tok_s, 1),
                     reserve_blocks=dynamic_reserve_blocks(
-                        total_blocks, usage, self._hr_cfg, self._hr_telemetry
+                        total_after, usage, self._hr_cfg, self._hr_telemetry
                     ),
                     preempt_pressure=round(self._hr_telemetry.preempt_pressure, 3),
                     overhead_s=round(sched_overhead_s, 6),
                 )
 
+        def schedule(self, throttle_prefills: bool = False) -> Any:
+            t_sched = time.perf_counter()
+            now_mono = time.monotonic()
+            if self._hr_prev_step_ts is not None:
+                dt_prev = now_mono - self._hr_prev_step_ts
+                self._hr_telemetry.observe_step(
+                    dt_s=dt_prev,
+                    num_prefill_tokens=self._hr_prev_prefill_toks,
+                    num_decode_reqs=self._hr_prev_decode_reqs,
+                    num_preemptions=self._hr_pending_preemptions,
+                )
+                self._hr_pending_preemptions = 0
+
+            self._hr_step += 1
+            now_wall = time.time()
+            usage, free_blocks, total_blocks = self._hr_kv_state()
+            parked = []
+            pre_cached_map = {}
+            if self._hr_cfg.policy != "fcfs_instrumented":
+                if len(self.waiting):
+                    scored = self._hr_score_waiting(usage, now_wall, pre_cached_map)
+                    admitted, parked = self._hr_admissions(
+                        scored, free_blocks, total_blocks, usage, now_wall
+                    )
+                    for request in admitted:
+                        self.waiting.add_request(request)
+                self._hr_order_running(now_wall)
+
+            sched_overhead_s = time.perf_counter() - t_sched
+
+            # Capture pre-admission prefix cache hits for waiting requests not already inspected above.
+            if self._hr_prefix_caching_enabled:
+                for r in list(self.waiting):
+                    rid_w = str(getattr(r, "request_id", ""))
+                    if (
+                        rid_w
+                        and rid_w not in pre_cached_map
+                        and int(getattr(r, "num_computed_tokens", 0) or 0) == 0
+                    ):
+                        pre_cached_map[rid_w] = self._hr_cached_tokens(r)
+
+            ceiling = self.max_num_scheduled_tokens
+            try:
+                ready, limit = self._hr_step_limit(pre_cached_map, now_wall, now_mono, usage)
+                self.max_num_scheduled_tokens = limit
+                output = super().schedule(throttle_prefills=throttle_prefills)
+            finally:
+                self.max_num_scheduled_tokens = ceiling
+                # Restore parked requests to the back of waiting (keeping newly preempted reqs ahead).
+                if parked:
+                    for r in parked:
+                        self.waiting.add_request(r)
+
+            self._hr_record_step(
+                output, pre_cached_map, ready, usage, limit, bool(parked), sched_overhead_s
+            )
             return output
 
         def shutdown(self) -> None:

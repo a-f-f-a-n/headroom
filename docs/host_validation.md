@@ -34,11 +34,19 @@ Counts below are timely requests out of 540 per cell under the class-specific ta
 |---|---:|---:|---:|---:|
 | Azure | 0.5 | 192 | 411 | 452 |
 | Azure | 0.5 | 384 | 449 | 449 |
-| Azure | 2 | 192 | 38 | 96 |
+| Azure | 2 | 192 | 38 | 91 |
 | Azure | 2 | 384 | 21 | 69 |
 | BurstGPT | 0.5 | 192 | 381 | 378 |
 | BurstGPT | 0.5 | 384 | 379 | 386 |
-| BurstGPT | 2 | 192 | 103 | 117 |
-| BurstGPT | 2 | 384 | 77 | 108 |
+| BurstGPT | 2 | 192 | 103 | 111 |
+| BurstGPT | 2 | 384 | 77 | 107 |
 
-The simulator recorded four FCFS failures on Azure at 2 requests/s and none for v4. Failures count as misses. V4 lost three timely requests in the lower-rate, smaller-cache BurstGPT test. At the higher rate, even the best result was only 117/540. These tests expose weak operating regions and do not change the measured T4 results.
+The simulator recorded four FCFS failures on Azure at 2 requests/s and none for v4. Failures count as misses. V4 lost three timely requests in the lower-rate, smaller-cache BurstGPT test. At the higher rate, even the best result was only 111/540. These tests expose weak operating regions and do not change the measured T4 results.
+
+### Admission fairness
+
+Calibrated v4 now gives the oldest eligible request first access to the available KV blocks once its wait reaches the greater of 2.5 seconds and 55% of its end-to-end deadline by default. If it still fails the admission check, the scheduler lets running requests drain before admitting newer ones. It checks the queue again each step. A context larger than the entire cache cannot trigger this protection. A pessimistic output forecast alone does not disqualify a prompt that fits. The guard changes admission order without allocating extra memory. It cannot promise completion under arbitrary preemption or indefinitely running jobs.
+
+The [synthetic test](../tests/test_admission_fairness.py) starts with ten 25-block jobs in a 1,000-block pool, replacing one every 10 ms. With protection disabled by a high age threshold, a 900-block request stayed queued for 10,000 steps. With the default threshold it entered within ten steps of aging. This tests queue logic on CPU.
+
+Compared with [the previous CPU results](https://github.com/a-f-f-a-n/headroom/blob/11c1852/experiments/service_windows.csv), the guard cost 12 net timely responses across 4,320 simulated v4 observations. At 2 requests/s, Azure at 192 blocks fell from 96 to 91. BurstGPT at 192 and 384 blocks fell from 117 to 111 and 108 to 107. Long-input pass totals were unchanged in each setting. This is a fairness trade-off, with no demonstrated aggregate long-input gain. The published T4 measurements predate the change.
