@@ -4,6 +4,7 @@ import time
 from http.server import ThreadingHTTPServer
 from urllib.error import HTTPError
 from urllib.request import urlopen
+from zipfile import ZipFile
 
 import pytest
 
@@ -77,6 +78,9 @@ def test_offline_file_has_embedded_assets(tmp_path):
     assert "<script src=" not in html
     assert "const DATA=" in html
     assert "function benchmarks()" in html
+    with ZipFile("docs/headroom-demo.zip") as z:
+        assert z.namelist() == ["Headroom.html"]
+        assert z.read("Headroom.html").decode() == html
 
 
 def test_dashboard_matches_archived_runs():

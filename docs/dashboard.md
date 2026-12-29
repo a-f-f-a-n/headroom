@@ -35,4 +35,4 @@ Select **Local GPU session** to return from a replay. The page polls every 400 m
 
 ## Rebuild the offline version
 
-With the package installed and the archived runs present, run `python -m scripts.build_dashboard Headroom.html`. This regenerates the bundled data and a standalone HTML file. Open that file in a browser for the interactive demo without a server. The exporter checks SHA-256 digests, aligns client and scheduler clocks using admissions and checks emitted token counts. It embeds the Inter font and its license.
+With the package installed and the archived runs present, run `python -m scripts.build_dashboard Headroom.html`. This regenerates the bundled data and a standalone HTML file. Use `python -m scripts.build_dashboard docs/headroom-demo.zip` to update the portable download after changing assets or data. Open the extracted HTML file in a browser for the interactive demo without a server. The exporter checks SHA-256 digests, aligns client and scheduler clocks using admissions and checks emitted token counts. It embeds the Inter font and its license.

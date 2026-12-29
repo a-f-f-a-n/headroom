@@ -5,7 +5,7 @@ import csv
 import hashlib
 import json
 from pathlib import Path
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from dashboard.server import decision
 from headroom.engine.vllm_runner import _normalize_vllm_req_id as normalize
@@ -136,9 +136,12 @@ def standalone(target):
             f'<script src="{name}.js"></script>',
             "<script>" + (ROOT / f"{name}.js").read_text() + "</script>",
         )
-    target.write_text(
-        html.replace("</body>", "<!--" + (ROOT / "Inter-LICENSE.txt").read_text() + "--></body>")
-    )
+    html = html.replace("</body>", "<!--" + (ROOT / "Inter-LICENSE.txt").read_text() + "--></body>")
+    if target.suffix == ".zip":
+        with ZipFile(target, "w") as z:
+            z.writestr(ZipInfo("Headroom.html"), html, compress_type=ZIP_DEFLATED)
+    else:
+        target.write_text(html, encoding="utf-8")
 
 
 if __name__ == "__main__":
