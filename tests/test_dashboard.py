@@ -2,6 +2,7 @@ import json
 import threading
 import time
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import urlopen
 from zipfile import ZipFile
@@ -77,7 +78,7 @@ def test_offline_file_has_embedded_assets(tmp_path):
     assert "data:font/woff2" in html
     assert "<script src=" not in html
     assert "const DATA=" in html
-    assert "No Claude Exclusion" in html
+    assert Path("LICENSE").read_text() in html
     assert "function benchmarks()" in html
     with ZipFile("docs/headroom-demo.zip") as z:
         assert z.namelist() == ["Headroom.html"]
