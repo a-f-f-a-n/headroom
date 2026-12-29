@@ -4,6 +4,7 @@ from math import ceil
 from types import SimpleNamespace
 
 from headroom.engine import vllm_scheduler as v
+from headroom.engine.service import ServiceTargets
 from headroom.schedulers.base import BatchPlan
 
 
@@ -47,6 +48,10 @@ class NativePlanner:
         usage = state.kv_occupancy
 
         def proxy(r):
+            if r.request_id not in self.live.targets:
+                self.live.targets[r.request_id] = ServiceTargets(
+                    r.workload_class, r.ttft_slo_s, r.ttfat_slo_s, r.tpot_slo_s, r.e2e_slo_s
+                )
             # The last sampled token has not entered KV yet.
             p = r.prompt_tokens + r.replay_tokens
             computed = r.prefilled_tokens + max(0, r.generated_tokens - r.replay_tokens - 1)
@@ -91,7 +96,11 @@ class NativePlanner:
 
         def growth(r, tokens, resident):
             return self.live.forecast.growth(
-                v.infer_class_and_slo(r.request_id)[0], r.num_output_tokens, tokens, resident, bs
+                self.live.service(r.request_id).workload_class,
+                r.num_output_tokens,
+                tokens,
+                resident,
+                bs,
             )
 
         forecast = guarded and cfg.policy != "guarded_v4_page"
@@ -120,8 +129,10 @@ class NativePlanner:
                 free -= blocks
         limit = state.max_num_batched_tokens
         if guarded:
-            prompts = v.prompt_deadlines(running, admitted, {}, now)
-            limit = self.guard.limit(ready, now, limit, usage, prompts)
+            prompts = v.prompt_deadlines(running, admitted, {}, now, self.live)
+            limit = self.guard.limit(
+                ready, now, limit, usage, prompts, self.live.decode_targets_ms(ready)
+            )
         elif cfg.policy in v.PACED:
             limit = v.paced_limit(running, self.live, limit)
         self.ready = set(ready)

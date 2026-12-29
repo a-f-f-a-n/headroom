@@ -22,6 +22,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from headroom.engine.service import ServiceTargets
 from headroom.metrics.collector import compute_metrics, save_records_jsonl
 from headroom.profiling.gpu_monitor import GpuMonitor
 from headroom.types import RequestRecord
@@ -332,17 +333,6 @@ def thinking_allowance(max_tokens: int, active: int) -> int:
     return min(max_tokens - 128, max(512, 1536 - 128 * active))
 
 
-def _slo_for_class(wclass: str) -> tuple[float, float | None, float, float]:
-    """Return (ttft_slo_s, ttfat_slo_s, tpot_slo_s, e2e_slo_s)."""
-    if wclass == "reasoning":
-        return (1.5, 18.0, 0.06, 28.0)
-    if wclass == "long_context":
-        return (2.5, 2.5, 0.06, 22.0)
-    if wclass == "shared_prefix":
-        return (1.0, 1.0, 0.05, 7.0)
-    return (0.6, 0.6, 0.05, 5.0)
-
-
 _VLLM_SUFFIX_RE = re.compile(r"-[0-9a-f]{8}$")
 
 
@@ -643,13 +633,17 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
         budget = {}
         if cfg.adaptive_thinking and item["enable_thinking"]:
             budget["thinking_token_budget"] = thinking_allowance(item["max_tokens"], active)
+        targets = ServiceTargets.from_item(item)
+        if cfg.scheduler_cls:
+            budget["extra_args"] = targets.extra_args()
         sp = SamplingParams(
             **budget,
             temperature=0.0,
             max_tokens=item["max_tokens"],
             ignore_eos=item.get("ignore_eos", False),
         )
-        ttft_slo, ttfat_slo, tpot_slo, e2e_slo = _slo_for_class(item["workload_class"])
+        ttft_slo, ttfat_slo = targets.ttft_slo_s, targets.ttfat_slo_s
+        tpot_slo, e2e_slo = targets.tpot_slo_s, targets.e2e_slo_s
 
         arr = time.monotonic() - t_start
         first_tok: float | None = None

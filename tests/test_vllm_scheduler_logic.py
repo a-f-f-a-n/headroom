@@ -31,29 +31,86 @@ def test_infer_class_and_slo() -> None:
 
 
 def test_dynamic_reserve_and_deadlock_safeguard() -> None:
-    cfg = HeadroomVLLMConfig(policy="headroom_adaptive", base_reserve_frac=0.08, max_reserve_frac=0.20)
+    cfg = HeadroomVLLMConfig(
+        policy="headroom_adaptive", base_reserve_frac=0.08, max_reserve_frac=0.20
+    )
     assert dynamic_reserve_blocks(100, 0.30, cfg) == 0
     assert dynamic_reserve_blocks(100, 0.50, cfg) == 0
     assert 0 < dynamic_reserve_blocks(100, 0.65, cfg) < 8
     assert dynamic_reserve_blocks(100, 0.85, cfg) == 20
 
     # Progress safeguard: never defer if nothing is running.
-    assert should_defer_admission(free_blocks=0, total_blocks=100, num_running=0, kv_usage=0.95, cfg=cfg) is False
+    assert (
+        should_defer_admission(
+            free_blocks=0, total_blocks=100, num_running=0, kv_usage=0.95, cfg=cfg
+        )
+        is False
+    )
     # Defer when running > 0 and free blocks <= reserve.
-    assert should_defer_admission(free_blocks=15, total_blocks=100, num_running=4, kv_usage=0.85, cfg=cfg) is True
-    assert should_defer_admission(free_blocks=25, total_blocks=100, num_running=4, kv_usage=0.85, cfg=cfg) is False
+    assert (
+        should_defer_admission(
+            free_blocks=15, total_blocks=100, num_running=4, kv_usage=0.85, cfg=cfg
+        )
+        is True
+    )
+    assert (
+        should_defer_admission(
+            free_blocks=25, total_blocks=100, num_running=4, kv_usage=0.85, cfg=cfg
+        )
+        is False
+    )
 
     # Per-request admission allows small prompts while parking oversized prompts.
-    assert can_admit_request(prompt_blocks=2, free_blocks=25, total_blocks=100, num_running=4, kv_usage=0.85, cfg=cfg) is True
-    assert can_admit_request(prompt_blocks=12, free_blocks=25, total_blocks=100, num_running=4, kv_usage=0.85, cfg=cfg) is False
-    assert can_admit_request(prompt_blocks=12, free_blocks=25, total_blocks=100, num_running=0, kv_usage=0.85, cfg=cfg) is True
+    assert (
+        can_admit_request(
+            prompt_blocks=2, free_blocks=25, total_blocks=100, num_running=4, kv_usage=0.85, cfg=cfg
+        )
+        is True
+    )
+    assert (
+        can_admit_request(
+            prompt_blocks=12,
+            free_blocks=25,
+            total_blocks=100,
+            num_running=4,
+            kv_usage=0.85,
+            cfg=cfg,
+        )
+        is False
+    )
+    assert (
+        can_admit_request(
+            prompt_blocks=12,
+            free_blocks=25,
+            total_blocks=100,
+            num_running=0,
+            kv_usage=0.85,
+            cfg=cfg,
+        )
+        is True
+    )
 
     # fcfs_instrumented and pascal_phase keep zero reserve.
     for pol in ("fcfs_instrumented", "pascal_phase"):
         c = HeadroomVLLMConfig(policy=pol)
         assert dynamic_reserve_blocks(100, 0.95, c) == 0
-        assert should_defer_admission(free_blocks=1, total_blocks=100, num_running=2, kv_usage=0.95, cfg=c) is False
-        assert can_admit_request(prompt_blocks=50, free_blocks=1, total_blocks=100, num_running=2, kv_usage=0.95, cfg=c) is True
+        assert (
+            should_defer_admission(
+                free_blocks=1, total_blocks=100, num_running=2, kv_usage=0.95, cfg=c
+            )
+            is False
+        )
+        assert (
+            can_admit_request(
+                prompt_blocks=50,
+                free_blocks=1,
+                total_blocks=100,
+                num_running=2,
+                kv_usage=0.95,
+                cfg=c,
+            )
+            is True
+        )
 
 
 def test_score_waiting_request_ordering_and_aging() -> None:
@@ -123,7 +180,10 @@ def test_select_victim_index_policies() -> None:
     running_thrashed = [dict(r) for r in running]
     running_thrashed[1]["num_preemptions"] = 3
     running_thrashed[2]["kv_blocks"] = 6
-    assert select_victim_index(running_thrashed, 5.0, HeadroomVLLMConfig(policy="headroom_adaptive")) != 1
+    assert (
+        select_victim_index(running_thrashed, 5.0, HeadroomVLLMConfig(policy="headroom_adaptive"))
+        != 1
+    )
 
 
 def test_vllm_runner_workload_modes_and_trace_ingest(tmp_path: Path) -> None:
@@ -131,7 +191,14 @@ def test_vllm_runner_workload_modes_and_trace_ingest(tmp_path: Path) -> None:
     assert _normalize_vllm_req_id("warmup-0-a5d723c5") == "warmup-0"
     assert _normalize_vllm_req_id("int-0001") == "int-0001"
 
-    for mode in ("calibration", "heterogeneous", "memory_constrained", "bursty", "shared_prefix", "low_load"):
+    for mode in (
+        "calibration",
+        "heterogeneous",
+        "memory_constrained",
+        "bursty",
+        "shared_prefix",
+        "low_load",
+    ):
         prompts = _build_prompts(VLLMRunConfig(workload_mode=mode, num_prompts=16, seed=42))
         assert len(prompts) >= 12
         if mode == "calibration":
@@ -141,15 +208,29 @@ def test_vllm_runner_workload_modes_and_trace_ingest(tmp_path: Path) -> None:
 
     trace_file = tmp_path / "trace.jsonl"
     trace_file.write_text(
-        "\n".join([
-            json.dumps({"event": "step", "kv_usage": 0.99, "overhead_s": 0.005}),
-            json.dumps({"event": "admit", "request_id": "warmup-0-deadbeef", "cached_tokens": 128}),
-            json.dumps({"event": "preempt", "request_id": "warmup-1-deadbeef", "recomputed_tokens": 99}),
-            json.dumps({"event": "admit", "request_id": "pfx-0001-1234abcd", "cached_tokens": 256}),
-            json.dumps({"event": "step", "kv_usage": 0.4, "overhead_s": 0.001}),
-            json.dumps({"event": "step", "kv_usage": 0.9, "overhead_s": 0.002}),
-            json.dumps({"event": "preempt", "request_id": "lng-0002-8ed32512", "recomputed_tokens": 512}),
-        ]),
+        "\n".join(
+            [
+                json.dumps({"event": "step", "kv_usage": 0.99, "overhead_s": 0.005}),
+                json.dumps(
+                    {"event": "admit", "request_id": "warmup-0-deadbeef", "cached_tokens": 128}
+                ),
+                json.dumps(
+                    {"event": "preempt", "request_id": "warmup-1-deadbeef", "recomputed_tokens": 99}
+                ),
+                json.dumps(
+                    {"event": "admit", "request_id": "pfx-0001-1234abcd", "cached_tokens": 256}
+                ),
+                json.dumps({"event": "step", "kv_usage": 0.4, "overhead_s": 0.001}),
+                json.dumps({"event": "step", "kv_usage": 0.9, "overhead_s": 0.002}),
+                json.dumps(
+                    {
+                        "event": "preempt",
+                        "request_id": "lng-0002-8ed32512",
+                        "recomputed_tokens": 512,
+                    }
+                ),
+            ]
+        ),
         encoding="utf-8",
     )
     info = _ingest_trace(trace_file)
@@ -164,6 +245,7 @@ def test_vllm_runner_workload_modes_and_trace_ingest(tmp_path: Path) -> None:
 
 
 def test_online_telemetry_and_v2_policy() -> None:
+    from headroom.engine.service import ServiceTargets
     from headroom.engine.vllm_scheduler import OnlineEngineTelemetry
 
     tel = OnlineEngineTelemetry(ewma_decode_tok_s=60.0)
@@ -179,6 +261,7 @@ def test_online_telemetry_and_v2_policy() -> None:
 
     # Completion updates class EWMA.
     prev_lng = tel.class_output_ewma["long_context"]
+    tel.targets["lng-0001"] = ServiceTargets.from_item({"workload_class": "long_context"})
     tel.observe_completion("lng-0001", 400)
     assert tel.class_output_ewma["long_context"] > prev_lng
 
@@ -203,6 +286,7 @@ def test_online_telemetry_and_v2_policy() -> None:
 
     # SLO-proportional starvation: long_context (22s SLO) stays in Tier 1 at 6.5s,
     # whereas interactive (5s SLO) enters Tier 0 at 3.0s.
+    tel_calm.targets.update(tel.targets)
     k_lng_65 = score_waiting_request(
         "lng-0001", 0.0, 600, 0, 0, 0, False, 0.82, 6.5, v2_cfg, telemetry=tel_calm
     )

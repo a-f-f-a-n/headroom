@@ -6,8 +6,8 @@ from typing import Any
 
 from headroom.engine.forecast import release_cost
 from headroom.engine.ordering import _latency_budget_s
-from headroom.engine.policy_config import GUARDED, V2_POLICIES, HeadroomVLLMConfig
-from headroom.engine.telemetry import OnlineEngineTelemetry, infer_class_and_slo
+from headroom.engine.policy_config import GUARDED, HeadroomVLLMConfig
+from headroom.engine.telemetry import OnlineEngineTelemetry
 
 
 def victim_eviction_score(
@@ -36,7 +36,7 @@ def victim_eviction_score(
     prompt_toks = int(info.get("prompt_tokens", 1))
     n_comp = int(info.get("num_computed_tokens", 0))
     if cfg.policy in GUARDED and telemetry is not None:
-        remaining = telemetry.forecast.remaining(infer_class_and_slo(rid)[0], gen)
+        remaining = telemetry.forecast.remaining(telemetry.service(rid).workload_class, gen)
         return (
             release_cost(
                 kv_blocks, n_comp, info.get("cached_tokens", 0), remaining, preempts, in_rea
@@ -55,7 +55,7 @@ def victim_eviction_score(
         now_s,
         cfg,
         num_computed_tokens=n_comp,
-        telemetry=telemetry if cfg.policy in V2_POLICIES else None,
+        telemetry=telemetry,
     )
     budget_bonus = 1.0
     if budget < -0.5:

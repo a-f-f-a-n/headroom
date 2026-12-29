@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from headroom.engine.forecast import GrowthForecast
+from headroom.engine.service import INTERACTIVE, ServiceTargets
 
 
 class OnlineEngineTelemetry:
@@ -30,6 +31,14 @@ class OnlineEngineTelemetry:
         self.preempt_pressure: float = 0.0
         self.steps_observed: int = 0
         self.forecast = GrowthForecast()
+
+        self.targets: dict[str, ServiceTargets] = {}
+
+    def service(self, request_id):
+        return self.targets.get(str(request_id), INTERACTIVE)
+
+    def decode_targets_ms(self, ready):
+        return {k: 1000 * self.service(k).tpot_slo_s for k in ready}
 
     def observe_step(
         self,
@@ -68,7 +77,7 @@ class OnlineEngineTelemetry:
         """Update per-class output-length EWMA after a request completes."""
         if output_tokens <= 0:
             return
-        wclass, _ = infer_class_and_slo(request_id)
+        wclass = self.service(request_id).workload_class
         self.forecast.observe(wclass, output_tokens)
         prev = self.class_output_ewma.get(wclass, float(output_tokens))
         self.class_output_ewma[wclass] = (
@@ -76,7 +85,7 @@ class OnlineEngineTelemetry:
         ) * prev + self.output_alpha * float(output_tokens)
 
     def estimate_remaining_output(self, request_id: str, generated_tokens: int) -> float:
-        wclass, _ = infer_class_and_slo(request_id)
+        wclass = self.service(request_id).workload_class
         prior = self.class_output_ewma.get(wclass, 128.0)
         if generated_tokens >= prior:
             return float(max(32.0, 0.5 * generated_tokens))
@@ -84,7 +93,7 @@ class OnlineEngineTelemetry:
 
 
 def infer_class_and_slo(request_id: str) -> tuple[str, float]:
-    """Infer workload class and E2E SLO target from request_id prefix (non-oracle)."""
+    """Compatibility for historical standalone policy probes without telemetry."""
     if request_id.startswith("int-"):
         return ("interactive", 5.0)
     if request_id.startswith("rea-"):
@@ -94,3 +103,10 @@ def infer_class_and_slo(request_id: str) -> tuple[str, float]:
     if request_id.startswith("lng-"):
         return ("long_context", 22.0)
     return ("interactive", 10.0)
+
+
+def class_and_slo(request_id, telemetry):
+    if telemetry is None:
+        return infer_class_and_slo(request_id)
+    targets = telemetry.service(request_id)
+    return targets.workload_class, targets.e2e_slo_s

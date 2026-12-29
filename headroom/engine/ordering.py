@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from headroom.engine.policy_config import GUARDED, V2_POLICIES, HeadroomVLLMConfig
-from headroom.engine.telemetry import OnlineEngineTelemetry, infer_class_and_slo
+from headroom.engine.telemetry import OnlineEngineTelemetry, class_and_slo
 
 
 def _est_output_tokens(
@@ -15,13 +15,7 @@ def _est_output_tokens(
     request_id: str = "",
 ) -> float:
     if telemetry is not None:
-        rid = request_id or {
-            "interactive": "int-",
-            "reasoning": "rea-",
-            "shared_prefix": "pfx-",
-            "long_context": "lng-",
-        }.get(wclass, "int-")
-        return telemetry.estimate_remaining_output(rid, generated_tokens)
+        return telemetry.estimate_remaining_output(request_id, generated_tokens)
     prior = {
         "interactive": 64.0,
         "reasoning": 450.0,
@@ -44,7 +38,7 @@ def _latency_budget_s(
     num_computed_tokens: int = 0,
     telemetry: OnlineEngineTelemetry | None = None,
 ) -> float:
-    wclass, e2e_slo_s = infer_class_and_slo(request_id)
+    wclass, e2e_slo_s = class_and_slo(request_id, telemetry)
     elapsed = max(0.0, now_s - arrival_time)
     if num_computed_tokens > 0:
         uncached = max(0, prompt_tokens - max(cached_tokens, num_computed_tokens))
@@ -77,8 +71,9 @@ def _is_reasoning_high_prio(
     in_reasoning: bool,
     num_computed_tokens: int,
     cfg: HeadroomVLLMConfig,
+    telemetry: OnlineEngineTelemetry | None,
 ) -> bool:
-    wclass, _ = infer_class_and_slo(request_id)
+    wclass, _ = class_and_slo(request_id, telemetry)
     if num_computed_tokens == 0 and wclass == "interactive":
         return True
     if in_reasoning and generated_tokens < cfg.reasoning_demotion_tokens:
@@ -110,12 +105,12 @@ def score_waiting_request(
 
     if cfg.policy == "pascal_phase":
         hi = _is_reasoning_high_prio(
-            request_id, generated_tokens, in_reasoning, num_computed_tokens, cfg
+            request_id, generated_tokens, in_reasoning, num_computed_tokens, cfg, telemetry
         )
         return (0 if hi else 1, arrival_time, request_id)
 
     age = max(0.0, now_s - arrival_time)
-    wclass, e2e_slo_s = infer_class_and_slo(request_id)
+    wclass, e2e_slo_s = class_and_slo(request_id, telemetry)
 
     if cfg.policy in V2_POLICIES:
         # SLO-proportional starvation prevents long_context (22s SLO) from jumping ahead at 6s.
@@ -178,7 +173,7 @@ def score_waiting_request(
         now_s,
         cfg,
         num_computed_tokens=num_computed_tokens,
-        telemetry=None,
+        telemetry=telemetry,
     )
     score = 0.0
     if budget >= 0.0:

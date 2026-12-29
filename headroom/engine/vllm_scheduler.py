@@ -45,6 +45,7 @@ from headroom.engine.policy_config import (
 )
 from headroom.engine.policy_config import SUPPORTED_VLLM_POLICIES as SUPPORTED_VLLM_POLICIES
 from headroom.engine.policy_config import V2_POLICIES as V2_POLICIES
+from headroom.engine.service import ServiceTargets
 from headroom.engine.telemetry import OnlineEngineTelemetry
 from headroom.engine.telemetry import infer_class_and_slo as infer_class_and_slo
 
@@ -138,7 +139,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
 
         def _hr_in_reasoning(self, req: Any) -> bool:
             rid = str(getattr(req, "request_id", ""))
-            if not rid.startswith("rea-"):
+            if self._hr_telemetry.service(rid).workload_class != "reasoning":
                 return False
             think_end = self._hr_cfg.think_end_token_id
             out_ids = getattr(req, "output_token_ids", None) or ()
@@ -192,8 +193,11 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             }
 
         def add_request(self, request: Any, *args: Any, **kwargs: Any) -> Any:
+            targets = ServiceTargets.from_request(request)
             result = super().add_request(request, *args, **kwargs)
-            self._hr_trace.log("enqueue", request_id=str(request.request_id))
+            rid = str(request.request_id)
+            self._hr_telemetry.targets[rid] = targets
+            self._hr_trace.log("enqueue", request_id=rid, **targets.extra_args()["headroom"])
             return result
 
         def _preempt_request(
@@ -285,7 +289,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                         forecast = self._hr_telemetry.forecast
                         future = sum(
                             forecast.growth(
-                                infer_class_and_slo(str(r.request_id))[0],
+                                self._hr_telemetry.service(r.request_id).workload_class,
                                 r.num_output_tokens,
                                 r.num_prompt_tokens,
                                 math.ceil(r.num_computed_tokens / self._hr_block_size),
@@ -306,7 +310,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                         prompt_blocks = math.ceil(uncached / max(1, self._hr_block_size))
                         if guarded:
                             prompt_blocks = forecast.growth(
-                                infer_class_and_slo(info["request_id"])[0],
+                                self._hr_telemetry.service(info["request_id"]).workload_class,
                                 info["num_output_tokens"],
                                 uncached,
                                 0,
@@ -376,8 +380,17 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             limit = ceiling
             try:
                 if self._hr_cfg.policy in GUARDED:
-                    prompts = prompt_deadlines(self.running, self.waiting, pre_cached_map, now_wall)
-                    limit = self._hr_guard.limit(ready, now_mono, ceiling, usage, prompts)
+                    prompts = prompt_deadlines(
+                        self.running, self.waiting, pre_cached_map, now_wall, self._hr_telemetry
+                    )
+                    limit = self._hr_guard.limit(
+                        ready,
+                        now_mono,
+                        ceiling,
+                        usage,
+                        prompts,
+                        self._hr_telemetry.decode_targets_ms(ready),
+                    )
                     self.max_num_scheduled_tokens = limit
                 elif self._hr_cfg.policy in PACED:
                     limit = paced_limit(self.running, self._hr_telemetry, ceiling)
@@ -396,6 +409,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                 fid_s = str(fid)
                 if fid_s in self._hr_req_out_tokens:
                     self._hr_telemetry.observe_completion(fid_s, self._hr_req_out_tokens.pop(fid_s))
+                self._hr_telemetry.targets.pop(fid_s, None)
                 self._hr_admit_cached_tokens.pop(fid_s, None)
                 self._hr_seen_admits.discard(fid_s)
 

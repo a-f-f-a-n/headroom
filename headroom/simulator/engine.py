@@ -618,6 +618,7 @@ class DiscreteEventSimulator:
             if native:
                 for done in finished[completed_before:]:
                     native.live.observe_completion(done.spec.request_id, done.generated_tokens)
+                    native.live.targets.pop(done.spec.request_id, None)
 
         total_time = max(0.0, now_s - (pending[0].arrival_time_s if pending else 0.0))
         mean_occ = occ_sum / max(1, num_iterations)

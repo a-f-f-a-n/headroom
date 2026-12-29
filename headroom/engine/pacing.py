@@ -22,7 +22,7 @@ def prepare_running(running, policy):
     return [r.request_id for r in running if not prompt_left(r)]
 
 
-def prompt_deadlines(running, waiting, cached, wall_s):
+def prompt_deadlines(running, waiting, cached, wall_s, telemetry=None):
     """Return remaining prompt work and milliseconds to first token in native order."""
     for req in chain(running, waiting):
         key = req.request_id
@@ -30,9 +30,20 @@ def prompt_deadlines(running, waiting, cached, wall_s):
             continue
         tokens = req.num_prompt_tokens - max(req.num_computed_tokens, cached.get(str(key), 0))
         if tokens > 0:
-            cls = infer_class_and_slo(str(key))[0]
-            target = {"long_context": 2500, "reasoning": 1500, "shared_prefix": 1000}.get(cls, 600)
+            if telemetry is not None:
+                target = 1000 * telemetry.service(key).ttft_slo_s
+            else:
+                cls = infer_class_and_slo(str(key))[0]
+                target = {"long_context": 2500, "reasoning": 1500, "shared_prefix": 1000}.get(
+                    cls, 600
+                )
             yield tokens, target - 1000 * max(0, wall_s - req.arrival_time)
+
+
+def decode_target(key, targets_ms):
+    if targets_ms is not None:
+        return targets_ms[key]
+    return 60 if infer_class_and_slo(str(key))[0] in ("long_context", "reasoning") else 50
 
 
 class PaceGuard:
@@ -89,10 +100,7 @@ class PaceGuard:
             return ceiling
         allowance = available = math.inf
         for key, (start, grants) in self._streams.items():
-            cls = infer_class_and_slo(str(key))[0]
-            target = 60 if cls in ("long_context", "reasoning") else 50
-            if targets_ms is not None:
-                target = targets_ms[key]
+            target = decode_target(key, targets_ms)
             credit = grants * target - (now_s - start) * 1000
             allowance = min(allowance, target + max(-12, min(30, credit / 4)))
             available = min(available, target + credit)
@@ -155,13 +163,7 @@ class SlackGuard(PaceGuard):
         projected = self._fixed + self.margin_ms + work * self.prompt_ms
         slack = credit = math.inf
         for key, (start, grants) in self._streams.items():
-            target = (
-                targets_ms[key]
-                if targets_ms is not None
-                else 60
-                if infer_class_and_slo(str(key))[0] in ("long_context", "reasoning")
-                else 50
-            )
+            target = decode_target(key, targets_ms)
             earned = grants * target - 1000 * (now_s - start)
             credit = min(credit, earned)
             slack = min(slack, earned + target - projected)
@@ -209,11 +211,7 @@ class CalibratedGuard(PaceGuard):
             return ceiling
         allowance = math.inf
         for key, (start, grants) in self._streams.items():
-            if targets_ms is not None:
-                target = targets_ms[key]
-            else:
-                category = infer_class_and_slo(str(key))[0]
-                target = 60 if category in ("long_context", "reasoning") else 50
+            target = decode_target(key, targets_ms)
             credit = grants * target - (now_s - start) * 1000
             allowance = min(
                 allowance, target + min(credit * self.fraction, 2 * target) - self.buffer_ms
@@ -242,7 +240,7 @@ def guard_for(policy):
 def paced_limit(running, telemetry, ceiling):
     """Reserve one slot per live decode and approximate residual prefill time."""
     targets = [
-        0.06 if infer_class_and_slo(str(r.request_id))[0] in ("reasoning", "long_context") else 0.05
+        telemetry.service(r.request_id).tpot_slo_s
         for r in running
         if r.num_computed_tokens >= r.num_prompt_tokens
     ]
