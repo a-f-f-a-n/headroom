@@ -136,6 +136,7 @@ def standalone(target):
             f'<script src="{name}.js"></script>',
             "<script>" + (ROOT / f"{name}.js").read_text() + "</script>",
         )
+    html = html.replace("</body>", "<!--" + Path("LICENSE").read_text() + "--></body>")
     html = html.replace("</body>", "<!--" + (ROOT / "Inter-LICENSE.txt").read_text() + "--></body>")
     if target.suffix == ".zip":
         with ZipFile(target, "w") as z:

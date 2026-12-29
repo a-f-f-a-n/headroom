@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69.0", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "headroom"
 version = "0.1.0"
 description = "Research-driven LLM inference scheduling, simulation, and benchmarking under memory and latency constraints."
 readme = "README.md"
+license = "LicenseRef-Headroom-BSD-2-Clause-No-Claude"
+license-files = ["LICENSE", "dashboard/Inter-LICENSE.txt"]
 requires-python = ">=3.11"
 authors = [{ name = "Headroom Contributors" }]
 dependencies = [

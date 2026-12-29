@@ -63,6 +63,7 @@ def snapshot(out):
             "configs/transfer.csv",
             "pyproject.toml",
             "README.md",
+            "LICENSE",
         ],
         check=True,
     )
