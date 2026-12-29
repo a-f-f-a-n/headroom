@@ -7,6 +7,7 @@ class InflightGuard(CalibratedGuard):
     def __init__(self):
         super().__init__(online=False)
         self.pending = {}
+        self._batches = {}
 
     def limit(self, ready, now_s, ceiling, kv_usage, prompts=(), targets_ms=None):
         # A grant earns one token interval, but the work ahead must be paid
@@ -25,6 +26,17 @@ class InflightGuard(CalibratedGuard):
             ms = 7 + 1.26 * decoders + 6.93 * self._usage
         start = max(now, max(self.pending.values(), default=now))
         self.pending[batch] = start + ms / 1000
+        self._batches[batch] = (now, ms / 1000)
 
-    def retire(self, batch):
-        self.pending.pop(batch, None)
+    def retire(self, batch, now):
+        # A real completion supersedes the projected finish of the FIFO head.
+        # Without this correction, even a small per-step overestimate can
+        # accumulate across thousands of turns with only one batch outstanding.
+        if batch not in self.pending:
+            return
+        del self.pending[batch]
+        del self._batches[batch]
+        finish = now
+        for key, (issued, duration) in self._batches.items():
+            finish = max(finish, issued) + duration
+            self.pending[key] = finish

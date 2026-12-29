@@ -35,5 +35,5 @@ class HeadroomAsyncScheduler(HeadroomVLLMScheduler, AsyncScheduler):
 
     def update_from_output(self, scheduler_output, model_runner_output):
         if isinstance(self._hr_guard, InflightGuard):
-            self._hr_guard.retire(id(scheduler_output))
+            self._hr_guard.retire(id(scheduler_output), time.monotonic())
         return super().update_from_output(scheduler_output, model_runner_output)

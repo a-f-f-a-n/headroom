@@ -1,6 +1,6 @@
 # Capacity and transfer protocol
 
-Freeze GPU code at `c1ca650`. Compare the unmodified vLLM async FCFS scheduler, synchronous calibrated v4 and async calibrated v4. Use the same requests, generation caps, arrivals, precision, context and cache within each comparison, randomizing policy order by seed. Native async is the baseline for both latency and throughput. Keep async v4 opt-in even if a small test is favorable.
+The first pilot used `c1ca650`. An audit on seed 1601 exposed cumulative timing drift after early GPU completions. Rebase pending work on actual completions and repeat the entire matrix on one corrected snapshot. Report the pilot separately and treat 1601 as previously inspected. Compare the unmodified vLLM async FCFS scheduler, synchronous calibrated v4 and async calibrated v4. Use the same requests, generation caps, arrivals, precision, context and cache within each comparison, randomizing policy order by seed. Native async is the baseline for both latency and throughput. Keep async v4 opt-in even if a small test is favorable.
 
 ## Finite load test
 
