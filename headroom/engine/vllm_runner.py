@@ -469,9 +469,9 @@ def _build_engine_args_kwargs(cfg: VLLMRunConfig, async_engine_args_cls: Any) ->
         if cfg.scheduler_cls and "scheduler_cls" not in field_names:
             raise ValueError("Installed engine cannot select an async scheduler")
     if cfg.scheduler_cls == async_cls and (
-        not cfg.async_scheduling or cfg.policy_label not in ("headroom_adaptive_v2", "fcfs_instrumented")
+        not cfg.async_scheduling or cfg.policy_label not in ("headroom_adaptive_v2", "fcfs_instrumented", "guarded_v4_table")
     ):
-        raise ValueError("Async adapter requires async scheduling with an unpaced policy")
+        raise ValueError("Async adapter requires async scheduling with v2, calibrated v4 or instrumented FCFS")
     if cfg.scheduler_cls is not None and "scheduler_cls" in field_names:
         kwargs["scheduler_cls"] = cfg.scheduler_cls
     if "async_scheduling" in field_names:

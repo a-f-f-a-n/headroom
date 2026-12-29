@@ -20,8 +20,30 @@ def test_overlap_requires_native_async_hooks():
     cfg.scheduler_cls = "headroom.engine.async_scheduler.HeadroomAsyncScheduler"
     assert _build_engine_args_kwargs(cfg, Args)["scheduler_cls"] == cfg.scheduler_cls
     cfg.policy_label = "guarded_v4_online"
-    with pytest.raises(ValueError, match="unpaced"):
+    with pytest.raises(ValueError, match="calibrated"):
         _build_engine_args_kwargs(cfg, Args)
     cfg.async_scheduling = False
     with pytest.raises(ValueError, match="async"):
         _build_engine_args_kwargs(cfg, Args)
+
+
+def test_pending_turns_consume_credit_until_retired():
+    from headroom.engine.inflight import InflightGuard
+
+    g = InflightGuard()
+
+    def budget(t):
+        return g.limit(["int-0"], t, 2048, 0.35, [(1000, 400)])
+
+    initial = budget(0)
+    grants = {"int-0": 1, "lng-1": initial - 1}
+    g.record(grants)
+    g.dispatch(1, grants, 0)
+    queued = budget(0.001)
+    assert g.buffer_ms > 0 and g.margin_ms == 0
+    g.dispatch(2, {"int-0": 1}, 0.001)
+    assert g.pending[2] > g.pending[1]
+    g.retire(1)
+    assert 2 in g.pending
+    g.retire(2)
+    assert budget(0.002) > queued and not g.pending

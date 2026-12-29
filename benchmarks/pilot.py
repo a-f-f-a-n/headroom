@@ -77,8 +77,13 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--revision", help="Override the pinned HF commit for model and tokenizer")
     a = parser.parse_args()
-    if a.async_scheduling and a.policy not in ("fcfs", "fcfs_instrumented", "headroom_adaptive_v2"):
-        parser.error("Async pilot supports FCFS and v2 only. Pacing requires synchronous timing.")
+    if a.async_scheduling and a.policy not in (
+        "fcfs",
+        "fcfs_instrumented",
+        "headroom_adaptive_v2",
+        "guarded_v4_table",
+    ):
+        parser.error("Overlap requires FCFS, v2 or calibrated v4.")
     import re
 
     model = "Qwen/Qwen3-" + a.model

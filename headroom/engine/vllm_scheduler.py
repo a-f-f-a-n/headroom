@@ -1077,6 +1077,11 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                         pre_cached_map[rid_w] = self._hr_cached_tokens(r)
 
             ready = prepare_running(self.running, self._hr_cfg.policy)
+            if hasattr(self._hr_guard, "pending"):
+                ready = [r.request_id for r in self.running
+                         if r.num_computed_tokens >= r.num_prompt_tokens
+                         and not self._needs_no_more_steps(r)
+                         and self.current_step + 1 >= r.next_decode_eligible_step]
             ceiling = self.max_num_scheduled_tokens
             limit = ceiling
             try:
@@ -1172,6 +1177,8 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
                     kv_usage=round(usage_after, 4),
                     deferred_admission=defer_flag,
                     ready_decodes=ready,
+                    in_flight=len(getattr(self._hr_guard, "pending", ())),
+                    backlog_ms=round(getattr(self._hr_guard, "buffer_ms", 0), 3),
                     allocations=dict(num_sched_map),
                     token_limit=limit,
                     **({"mode": self._hr_guard.mode, "margin_ms": self._hr_guard.margin_ms,
