@@ -3,7 +3,7 @@ from itertools import product
 import numpy as np
 import pytest
 
-from benchmarks.slack_report import paired
+from benchmarks.reports.slack_report import paired
 
 
 def test_exact_pairs():
@@ -23,7 +23,7 @@ def test_combined_rejects_missing_duplicate_or_corrupt_trials(tmp_path, monkeypa
     import json
     from zipfile import ZipFile
 
-    from benchmarks import slack_archives as archives
+    from benchmarks.reports import slack_archives as archives
 
     jobs = {"a": {}, "b": {}}
     monkeypatch.setattr(archives, "plan", lambda _: jobs)

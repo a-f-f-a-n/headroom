@@ -53,7 +53,7 @@ The [elapsed-time estimate](../experiments/colab_usage.csv) is 0.883 CU at 1.32 
 
 The old simulator reserved a token for each active answer before trimming prompt work. On the T4, v3 lowered a **shared** budget. A long prompt already in the running queue could spend the entire allowance before an answer got its next token. All 96 output sequences matched in the original pair. Neither policy preempted a request. The [instrumented reruns](regression_results.md) found 8,223 skipped decode opportunities for v3 and zero for v2. Putting decodes first restored service even with the cap.
 
-The [new replay](../benchmarks/native_audit.py) varies batch construction while holding the timing model fixed. It uses five timing draws per archived run from independent parcel seeds 801–804, with the same arrivals, lengths and SLOs as each archived run. Those measured dispatch-to-dispatch intervals include scheduling time. This control differs from the much earlier synthetic CPU study that favored v3. With the newer timings even the legacy model gives v2 a small average lead, but reverses seeds 711 and 714.
+The [new replay](../benchmarks/analysis/native_audit.py) varies batch construction while holding the timing model fixed. It uses five timing draws per archived run from independent parcel seeds 801–804, with the same arrivals, lengths and SLOs as each archived run. Those measured dispatch-to-dispatch intervals include scheduling time. This control differs from the much earlier synthetic CPU study that favored v3. With the newer timings even the legacy model gives v2 a small average lead, but reverses seeds 711 and 714.
 
 | Parcel seed | T4 passes, v2 / v3 | Legacy prediction | Native prediction |
 |---|---:|---:|---:|
@@ -96,7 +96,7 @@ All twelve pairs improved first-token P95. No requests failed. The three mean ob
 
 ## Accuracy after parsing
 
-[Client rules](../benchmarks/client_scores.py) use only visible text after the recorded reasoning boundary, with special tokens and surrounding whitespace removed. A completion must stop normally and finish any thinking. All offered requests remain in the denominator. Strict match requires the exact gold string. The parser accepts six ASCII digits or a full sentence of the form “The tag of parcel 5 is **012345**.” The parcel ID must match the question, bold markers are optional and the final period is required. Reasoning responses may instead end with a single LaTeX boxed six-digit answer. Another distinct standalone six-digit string invalidates it. Comma-separated intermediate calculations are outside this check. These rules are task-specific. Wrong accepted answers count as errors. Parsing never consults the key until scoring.
+[Client rules](../benchmarks/quality/client_scores.py) use only visible text after the recorded reasoning boundary, with special tokens and surrounding whitespace removed. A completion must stop normally and finish any thinking. All offered requests remain in the denominator. Strict match requires the exact gold string. The parser accepts six ASCII digits or a full sentence of the form “The tag of parcel 5 is **012345**.” The parcel ID must match the question, bold markers are optional and the final period is required. Reasoning responses may instead end with a single LaTeX boxed six-digit answer. Another distinct standalone six-digit string invalidates it. Comma-separated intermediate calculations are outside this check. These rules are task-specific. Wrong accepted answers count as errors. Parsing never consults the key until scoring.
 
 | Historical sample | Offered | Incomplete | Strict correct | Accepted | Parsed correct | Parsed and timely |
 |---|---:|---:|---:|---:|---:|---:|
@@ -140,14 +140,14 @@ Eight held-out model/workload cells cover 284 deduplicated requests. We excluded
 Use the development dependencies for CPU work. Archive grading also requires the pinned Transformers version and matching tokenizer files. Omit the optional local path to fetch the pinned revisions.
 
 ```sh
-python -m benchmarks.native_audit
-python -m benchmarks.slack_screen
-python -m benchmarks.slack_screen --check
-python -m benchmarks.azure_rejection
-python -m benchmarks.survival_study
-python -m benchmarks.client_scores --local /path/to/tokenizers
-python -m benchmarks.slack_report --local /path/to/tokenizers
-python -m benchmarks.slack_diagnostics
+python -m benchmarks.analysis.native_audit
+python -m benchmarks.simulation.slack_screen
+python -m benchmarks.simulation.slack_screen --check
+python -m benchmarks.simulation.azure_rejection
+python -m benchmarks.simulation.survival_study
+python -m benchmarks.quality.client_scores --local /path/to/tokenizers
+python -m benchmarks.reports.slack_report --local /path/to/tokenizers
+python -m benchmarks.analysis.slack_diagnostics
 ruff check headroom benchmarks tests scripts
 pytest
 ```

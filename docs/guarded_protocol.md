@@ -11,9 +11,9 @@ For offline screening, replay archived v2 lengths and arrivals from seeds 510 an
 From the repository root in the development environment, run the following offline. The second command is an exploratory rate sweep. The third measures the time for pre-burst and burst work to finish after arrivals slow down.
 
 ```bash
-python -m benchmarks.guarded_replay
-python -m benchmarks.guarded_load
-python -m benchmarks.guarded_burst
+python -m benchmarks.simulation.guarded_replay
+python -m benchmarks.simulation.guarded_load
+python -m benchmarks.simulation.guarded_burst
 ```
 
 [Interpretation](guarded_results.md) · [Main rows](../experiments/guarded_replay.csv) · [Rate sweep](../experiments/guarded_load.csv) · [Burst recovery](../experiments/guarded_burst.csv)
@@ -22,7 +22,7 @@ The following separate command allocates a paid T4 using the official authentica
 
 ```bash
 python -m scripts.colab_pair --gpu T4 --campaign guarded --spent 9 --output results/gpu_guarded
-python -m benchmarks.guarded_report results/gpu_guarded
+python -m benchmarks.reports.guarded_report results/gpu_guarded
 ```
 
 The report writes experiments/guarded_gpu.csv and experiments/guarded_gpu.json after archive, input and timing checks. The GPU policy uses actual grants. The historical CPU planner counted planned grants before simulated eviction. Starting at f115ab6 it records surviving grants. See [updated results](v4_findings.md). No simulated v4 preemptions occurred in the main study or exploratory load sweep.

@@ -45,7 +45,7 @@ def test_guarded_trials_are_paired_and_fresh():
 def test_comparison_rejects_aggregate_gain_with_short_losses_or_skips():
     import pytest
 
-    from benchmarks.guarded_report import V4, evaluate
+    from benchmarks.reports.guarded_report import V4, evaluate
 
     rows = [
         dict(
@@ -78,7 +78,7 @@ def test_comparison_rejects_aggregate_gain_with_short_losses_or_skips():
 
 
 def test_replay_cost_uses_development_steps_only():
-    from benchmarks.guarded_replay import Samples
+    from benchmarks.simulation.guarded_replay import Samples
 
     common = dict(prompt=100, granted=1, kv=0.4, continuous=1, ready=1)
     samples = Samples(

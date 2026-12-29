@@ -6,9 +6,9 @@ from pathlib import Path
 from statistics import median
 from zipfile import ZipFile
 
+from benchmarks.analysis.deadlines import summarize
 from benchmarks.campaign import plan
-from benchmarks.deadlines import summarize
-from benchmarks.mixed import V2
+from benchmarks.simulation.mixed import V2
 from headroom.types import RequestRecord
 from scripts.campaign_report import paired, report
 

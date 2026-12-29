@@ -12,7 +12,7 @@ Use a clean Git checkout and Python 3.12 on a T4 or L4. Check live `colab usage`
 
 ```bash
 python -m pip install -e '.[gpu]'
-python -m benchmarks.tokenizer_check
+python -m benchmarks.quality.tokenizer_check
 for p in fcfs fcfs_instrumented nested_wait pascal_phase headroom_adaptive_v2; do
   python -m benchmarks.pilot --policy "$p" --output "results/tmp/pilot/$p" || break
 done
@@ -35,7 +35,7 @@ For additional baselines, [SGLang's scheduling source](https://github.com/sgl-pr
 
 ## M18 • Tokenizer preflight
 
-[Snapshot pins](../configs/qwen3_revisions.json) refer to the public Qwen model repositories on Hugging Face. [CPU checks](../experiments/qwen_preflight.json) used Transformers 5.16.1 with the pinned tokenizer.json, tokenizer_config.json and config.json files. To repeat without downloading weights, use a separate environment with transformers==5.16.1 and Jinja2 and run `python -m benchmarks.tokenizer_check` from the checkout. Each of the three tokenizers recognized 151668 as the closing delimiter and respected thinking mode. The boundary test used constructed partial, whitespace-only and answered continuations. It cannot establish that a generated answer is correct. The 288 template checks reuse 12 prompts per mode across eight modes and three sizes. The largest combined length including generation allowance was 3,154 tokens.
+[Snapshot pins](../configs/qwen3_revisions.json) refer to the public Qwen model repositories on Hugging Face. [CPU checks](../experiments/qwen_preflight.json) used Transformers 5.16.1 with the pinned tokenizer.json, tokenizer_config.json and config.json files. To repeat without downloading weights, use a separate environment with transformers==5.16.1 and Jinja2 and run `python -m benchmarks.quality.tokenizer_check` from the checkout. Each of the three tokenizers recognized 151668 as the closing delimiter and respected thinking mode. The boundary test used constructed partial, whitespace-only and answered continuations. It cannot establish that a generated answer is correct. The 288 template checks reuse 12 prompts per mode across eight modes and three sizes. The largest combined length including generation allowance was 3,154 tokens.
 
 After paired stock and instrumented FCFS passes, compare `--policy headroom_adaptive_v2` and `--policy elastic_reserve` with identical settings. The experimental vLLM hook halves the integer reserve below 0.1 preemption pressure and records reserve_blocks at each sampled step. CPU tests compare this specific rule with the simulator. Full engine parity and speed remain unmeasured.
 

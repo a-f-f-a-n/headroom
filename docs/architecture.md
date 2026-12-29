@@ -9,7 +9,7 @@ The [pilot](../benchmarks/pilot.py) pins model and tokenizer revisions and write
 1. Stock async vLLM runs the native scheduler. Headroom trials load a [scheduler subclass](../headroom/engine/vllm_scheduler.py) into the same engine. Both use vLLM for model execution, cache allocation and streaming.
 2. Calibrated v4 estimates batch time from a [T4 timing table](../headroom/engine/t4_mixed.json). It prioritizes ready decodes and limits prompt work to protect token cadence. Large prompts can consequently wait longer for their first token.
 3. [Async v4](../headroom/engine/async_scheduler.py) can schedule another batch while GPU work is outstanding. Its [guard](../headroom/engine/inflight.py) records dispatch and retires the corresponding batch when the engine reports its output. Dispatch spacing alone cannot measure completed work.
-4. The [monitor](dashboard.md) follows numeric client counters and scheduler events. Stock vLLM omits internal Headroom events. A separate [offline report](../benchmarks/capacity_report.py) checks archive digests, prompts, runtime versions and output boundaries before calculating latency, accuracy and deadline passes.
+4. The [monitor](dashboard.md) follows numeric client counters and scheduler events. Stock vLLM omits internal Headroom events. A separate [offline report](../benchmarks/reports/capacity_report.py) checks archive digests, prompts, runtime versions and output boundaries before calculating latency, accuracy and deadline passes.
 
 ## CPU simulation
 

@@ -55,7 +55,7 @@ The original T4 capacity campaign predates the [request metadata refactor](docs/
 
 1. The [workload driver](headroom/workloads/) schedules arrivals independently of completion. The [CPU simulator](headroom/simulator/) screens scheduling ideas before GPU testing.
 2. The [vLLM scheduler](headroom/engine/vllm_scheduler.py) reads explicit per-request service targets, gives active answers priority and uses a measured batch-time table to budget prompt tokens. [Async v4](headroom/engine/inflight.py) tracks unfinished GPU work and corrects predictions as batches complete.
-3. The [runner](headroom/engine/vllm_runner.py) records token arrival times, GPU samples and scheduler events. The [report](benchmarks/capacity_report.py) verifies archive digests and matched inputs, then compares latency, answer quality and output token sequences.
+3. The [runner](headroom/engine/vllm_runner.py) records token arrival times, GPU samples and scheduler events. The [report](benchmarks/reports/capacity_report.py) verifies archive digests and matched inputs, then compares latency, answer quality and output token sequences.
 
 ### The regression that shaped v4
 

@@ -28,7 +28,7 @@ def test_diagnostic_grid():
 def test_trace_excludes_warmup_counts_skips_and_rejects_partial_service():
     import pytest
 
-    from benchmarks.regression import service, trace_summary
+    from benchmarks.reports.regression import service, trace_summary
 
     def step(t, ready, grants):
         return dict(
@@ -69,7 +69,7 @@ def test_trace_excludes_warmup_counts_skips_and_rejects_partial_service():
 
 
 def test_factorial_effects_are_paired():
-    from benchmarks.regression import FIRST, SEEDS, V2, V3, effects
+    from benchmarks.reports.regression import FIRST, SEEDS, V2, V3, effects
 
     metrics = (
         "slo_passes",
@@ -98,7 +98,7 @@ def test_factorial_effects_are_paired():
 def test_transfer_sources():
     import pytest
 
-    from benchmarks.transfer import SOURCES, window
+    from benchmarks.simulation.transfer import SOURCES, window
 
     seen = set()
     for source in SOURCES:
@@ -113,7 +113,7 @@ def test_transfer_sources():
 
 
 def test_budget_sharing_is_not_a_decode_reservation():
-    from benchmarks.order_probe import allocate
+    from benchmarks.analysis.order_probe import allocate
     from headroom.schedulers.base import BatchPlan
 
     plan = BatchPlan(prefill_chunks={"prompt": 500}, decode_ids=list("abcd"))
@@ -126,7 +126,7 @@ def test_budget_sharing_is_not_a_decode_reservation():
 def test_interval_estimator_can_drop_negative_coefficients():
     import numpy as np
 
-    from benchmarks.step_fidelity import nonnegative
+    from benchmarks.analysis.step_fidelity import nonnegative
 
     x = np.array([[1.0, 0], [1, 1], [1, 2]])
     assert np.allclose(nonnegative(x, np.array([2.0, 3, 4])), [2.0, 1])
@@ -134,7 +134,7 @@ def test_interval_estimator_can_drop_negative_coefficients():
 
 
 def test_negative_or_unrelated_parcel_not_correct():
-    from benchmarks.parcel_quality import affirmative
+    from benchmarks.quality.parcel_quality import affirmative
 
     assert affirmative("The tag of parcel 9 is **123456**.", "9", "123456")
     assert not affirmative("The tag of parcel 8 is **123456**.", "9", "123456")
@@ -142,8 +142,8 @@ def test_negative_or_unrelated_parcel_not_correct():
 
 
 def test_identical_subset_checks_tokens_not_lengths():
-    from benchmarks.decoder_view import NAMES
-    from benchmarks.matched_regression import matched
+    from benchmarks.analysis.matched_regression import matched
+    from benchmarks.plots.decoder_view import NAMES
 
     groups = {
         p: {k: SimpleNamespace(metadata={"output_ids": [1, 2]}) for k in ("a", "b")} for p in NAMES
@@ -153,7 +153,7 @@ def test_identical_subset_checks_tokens_not_lengths():
 
 
 def test_exploratory_pace_counts_keep_client_and_scheduler_clocks_separate(monkeypatch):
-    from benchmarks import pace_residuals as pace
+    from benchmarks.analysis import pace_residuals as pace
 
     monkeypatch.setattr(pace, "NAMES", ["p"])
     runs = [{"key": "factor1", "policy": "p"}]

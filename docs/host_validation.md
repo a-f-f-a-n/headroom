@@ -26,7 +26,7 @@ Each report measures timing and changed outputs. Review output differences and a
 
 ## Public trace sensitivity on CPU
 
-Run `python -m benchmarks.service_windows` to regenerate [144 simulations](../experiments/service_windows.csv). Each source contributes nine non-overlapping 60-request windows from rows 61–600 of the [derived sample](../configs/transfer.md). This excludes the first 24 rows used by the GPU transfer tests. Windows are adjacent, so they need not be statistically independent. Each is reused across two rates, two KV capacities and both simulated policies. No real GPU is involved. The simulator models synchronous scheduling and cannot estimate async overlap.
+Run `python -m benchmarks.simulation.service_windows` to regenerate [144 simulations](../experiments/service_windows.csv). Each source contributes nine non-overlapping 60-request windows from rows 61–600 of the [derived sample](../configs/transfer.md). This excludes the first 24 rows used by the GPU transfer tests. Windows are adjacent, so they need not be statistically independent. Each is reused across two rates, two KV capacities and both simulated policies. No real GPU is involved. The simulator models synchronous scheduling and cannot estimate async overlap.
 
 Counts below are timely requests out of 540 per cell under the class-specific targets. The simulator assigns the long-context targets to inputs of at least 1,024 tokens. The other inputs get interactive targets. The T4 roofline configuration uses 64 tokens per KV block.
 
@@ -55,7 +55,7 @@ Compared with [the previous CPU results](https://github.com/a-f-f-a-n/headroom/b
 
 Set `HEADROOM_ADMISSION_MODE` for calibrated v4 or use the pilot's `--admission-mode`. The default `hard` guard stops backfill at the age limit. The experimental `gradual` mode gives the oldest eligible request priority after 75% of its limit. If it cannot fit, the scheduler discounts a growing fraction of its estimated block demand from the space available to newer requests. The fraction rises linearly to 100% at the limit, when the usual guard takes over. Running requests retain their memory. Mode `off` disables protection for comparison.
 
-Run `python -m benchmarks.reservation` to reproduce [216 simulations](../experiments/reservation.csv) on the same 72 conditions per mode described above. The latency columns average the 72 within-window P95s. The 4,320 observations per mode reuse 1,080 source records across four settings.
+Run `python -m benchmarks.simulation.reservation` to reproduce [216 simulations](../experiments/reservation.csv) on the same 72 conditions per mode described above. The latency columns average the 72 within-window P95s. The 4,320 observations per mode reuse 1,080 source records across four settings.
 
 | Mode | On time | Long inputs on time | First token P95 mean | Long first token P95 mean | Preemptions |
 |---|---:|---:|---:|---:|---:|
@@ -80,4 +80,4 @@ Wait spans arrival to first scheduled batch. Azure's worst wait fell by 6.00 sec
 
 The mean change was +0.5 timely requests per 24 (exact paired bootstrap 95% interval 0 to 1, two-sided sign-flip p = 1). With one pair per workload, enumerating all four resamples and four sign assignments describes only these two observations. There is no reliable throughput win here. The default protects against indefinite bypass in the synthetic test, with an observed cost on CPU.
 
-Run `python -m benchmarks.admission_report` for [per-run counts and latency by class](../experiments/admission_gpu.csv) and [paired changes](../experiments/admission_pairs.csv), default minus off. Latencies in the CSVs are milliseconds. The [archive and ledger](../results/gpu_admission/) pin the tested commit and SHA-256 digest.
+Run `python -m benchmarks.reports.admission_report` for [per-run counts and latency by class](../experiments/admission_gpu.csv) and [paired changes](../experiments/admission_pairs.csv), default minus off. Latencies in the CSVs are milliseconds. The [archive and ledger](../results/gpu_admission/) pin the tested commit and SHA-256 digest.

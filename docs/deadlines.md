@@ -1,6 +1,6 @@
 # Where timely starts went · M45
 
-Run `python -m benchmarks.deadlines` to recompute [the class breakdown](../experiments/deadlines.csv) from four checksum-verified T4 archives. The 6 and 24 requests/s tests use different seed sets. Each nominal rate has five paired runs of 96 parcel lookups per policy. Each class uses its original deadlines.
+Run `python -m benchmarks.analysis.deadlines` to recompute [the class breakdown](../experiments/deadlines.csv) from four checksum-verified T4 archives. The 6 and 24 requests/s tests use different seed sets. Each nominal rate has five paired runs of 96 parcel lookups per policy. Each class uses its original deadlines.
 
 | Offered rate | Policy | Short first token | Long first token | Only TPOT failed | All passed |
 |---:|---|---:|---:|---:|---:|

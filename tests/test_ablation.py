@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from benchmarks.ablate import ElasticReserve
+from benchmarks.simulation.ablate import ElasticReserve
 from headroom.schedulers import HeadroomAdaptiveV2Policy
 
 

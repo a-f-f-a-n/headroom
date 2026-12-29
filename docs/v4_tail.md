@@ -57,4 +57,4 @@ Keep the serving default unchanged. Profile 512, 560, 608, 640, 672 and 704 prom
 
 ### Reproduction
 
-Run `python -m benchmarks.v4_tail` and `python -m benchmarks.v4_tail_load` from the repository root. These read local archives only. See [development sweep](../experiments/v4_tail_screen.csv), [check runs](../experiments/v4_tail_runs.csv), [summary](../experiments/v4_tail_summary.csv) and [extended replays](../experiments/v4_tail_load.csv). The trial policies live in the benchmark module only.
+Run `python -m benchmarks.simulation.v4_tail` and `python -m benchmarks.simulation.v4_tail_load` from the repository root. These read local archives only. See [development sweep](../experiments/v4_tail_screen.csv), [check runs](../experiments/v4_tail_runs.csv), [summary](../experiments/v4_tail_summary.csv) and [extended replays](../experiments/v4_tail_load.csv). The trial policies live in the benchmark module only.

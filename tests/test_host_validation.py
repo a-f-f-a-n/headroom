@@ -3,7 +3,7 @@ from zipfile import ZipFile
 
 import pytest
 
-from benchmarks.service_windows import workload
+from benchmarks.simulation.service_windows import workload
 from benchmarks.validate_host import check, commands
 
 

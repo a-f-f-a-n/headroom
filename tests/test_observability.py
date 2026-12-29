@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from benchmarks.plot_observability import (
+from benchmarks.plots.plot_observability import (
     generate_all_observability_charts,
     plot_kv_and_preemptions_timeline,
 )

@@ -8,7 +8,7 @@ from itertools import product
 from pathlib import Path
 from random import Random
 
-from benchmarks.sweep import write
+from benchmarks.simulation.sweep import write
 from headroom.engine.step_cost import t4_cost
 from headroom.engine.vllm_runner import _normalize_vllm_req_id as normalize
 

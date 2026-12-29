@@ -1,6 +1,6 @@
 from benchmarks.campaign import plan
-from benchmarks.ladder_report import aggregate, label, probe_summary
-from benchmarks.slack_report import METRICS
+from benchmarks.reports.ladder_report import aggregate, label, probe_summary
+from benchmarks.reports.slack_report import METRICS
 from scripts.slack_t4 import queue
 
 

@@ -1,4 +1,4 @@
-from benchmarks.v4_tail import Probe, TrialPolicy, aggregate
+from benchmarks.simulation.v4_tail import Probe, TrialPolicy, aggregate
 from headroom.simulator.config import SimulatorConfig
 from headroom.simulator.engine import DiscreteEventSimulator
 from headroom.types import RequestSpec

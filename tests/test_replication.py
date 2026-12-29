@@ -4,9 +4,9 @@ from collections import defaultdict
 import numpy as np
 import pytest
 
-from benchmarks.mixed import CLASSES
-from benchmarks.mixed_report import MEASURES, ROOT, SCENARIOS, load
-from benchmarks.replication import POLICIES, SEEDS, contrasts, summary
+from benchmarks.reports.mixed_report import MEASURES, ROOT, SCENARIOS, load
+from benchmarks.simulation.mixed import CLASSES
+from benchmarks.simulation.replication import POLICIES, SEEDS, contrasts, summary
 
 
 def test_replication_complete_and_paired():

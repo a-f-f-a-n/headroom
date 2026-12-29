@@ -47,9 +47,9 @@ def demo(args):
 def main():
     commands = {
         "benchmark": "benchmarks.pilot",
-        "sweep": "benchmarks.sweep",
-        "report": "benchmarks.frontier",
-        "audit": "benchmarks.audit",
+        "sweep": "benchmarks.simulation.sweep",
+        "report": "benchmarks.reports.frontier",
+        "audit": "benchmarks.analysis.audit",
     }
     if len(sys.argv) > 1 and sys.argv[1] in commands:
         from importlib import import_module

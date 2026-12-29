@@ -41,8 +41,8 @@ The earlier mixed comparison had 30 reasoning inputs per policy. Fourteen passed
 Use the development environment from the repository root. The public data subset is already included. Run these without a GPU.
 
 ```bash
-python -m benchmarks.stream_audit
-python -m benchmarks.mixed_transitions
-python -m benchmarks.transfer
-python -m benchmarks.order_probe
+python -m benchmarks.analysis.stream_audit
+python -m benchmarks.simulation.mixed_transitions
+python -m benchmarks.simulation.transfer
+python -m benchmarks.analysis.order_probe
 ```

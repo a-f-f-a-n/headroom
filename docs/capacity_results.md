@@ -41,7 +41,7 @@ Across [3,240 requests](../experiments/sustained.csv) there were no failures, le
 
 ### Per-token deadline sensitivity
 
-Run `python -m benchmarks.tpot_sensitivity` from the checkout root to regenerate [all 36 scores](../experiments/tpot_sensitivity.csv) from the verified seed 1641 archive. The script multiplies each request’s TPOT deadline by 1, 1.2, 1.5 and 2.5. It preserves the original token streams, timestamps, completion checks and other deadlines. TPOT measures the average interval after the first token for each response.
+Run `python -m benchmarks.analysis.tpot_sensitivity` from the checkout root to regenerate [all 36 scores](../experiments/tpot_sensitivity.csv) from the verified seed 1641 archive. The script multiplies each request’s TPOT deadline by 1, 1.2, 1.5 and 2.5. It preserves the original token streams, timestamps, completion checks and other deadlines. TPOT measures the average interval after the first token for each response.
 
 At 6 requests/s stock missed the original per-token limit 61 times. One of those requests also missed the first-token target, so even at 2.5× it reached only 431/432. Synchronous v4 still missed 53 first-token deadlines. Async v4 met all original class deadlines but had a higher end-to-end P95 than stock (2.079 versus 1.934 seconds). A scheduler configured with different token budgets could make different decisions. This retrospective check measures sensitivity to scoring only.
 
@@ -76,12 +76,12 @@ A [pilot](../results/gpu_capa) at commit `c1ca650` ran all three schedulers on 3
 Rebuild the tables from the repository root after installing the project and Transformers 5.25.1. The report downloads pinned tokenizers only. Supply `--local /path/to/tokenizers` with subdirectories `0.6B`, `1.7B` and `4B` for offline runs.
 
 ```bash
-python -m benchmarks.capacity_report results/gpu_cap{r,b,c,d,e,f}
-python -m benchmarks.capacity_report --sustained results/gpu_caps
+python -m benchmarks.reports.capacity_report results/gpu_cap{r,b,c,d,e,f}
+python -m benchmarks.reports.capacity_report --sustained results/gpu_caps
 python -m scripts.build_dashboard Headroom.html
 ```
 
-Each directory contains a usage ledger and SHA-256-verified archive. [Trial definitions](../benchmarks/campaign.py) and [verification](../benchmarks/capacity_report.py) check matched prompts, revisions, GPU, runtime, client boundaries and policy coverage.
+Each directory contains a usage ledger and SHA-256-verified archive. [Trial definitions](../benchmarks/campaign.py) and [verification](../benchmarks/reports/capacity_report.py) check matched prompts, revisions, GPU, runtime, client boundaries and policy coverage.
 
 ### GPU usage
 
@@ -99,4 +99,4 @@ In each 72-second window, take the slowest 5% of starts, rounding the count up. 
 
 At 6 requests/s queueing accounted for 74% of time to first token in this group. At 4 requests/s it accounted for 1%. The final interval includes prompt processing, gaps between chunks and delivery to the client. These timestamps cannot separate their individual costs. Stock lacks the scheduler events for this breakdown. The run predates the age guard.
 
-Run `python -m benchmarks.ttft_tail` to regenerate [both v4 breakdowns](../experiments/ttft_tail.csv) from the verified sustained archive.
+Run `python -m benchmarks.analysis.ttft_tail` to regenerate [both v4 breakdowns](../experiments/ttft_tail.csv) from the verified sustained archive.

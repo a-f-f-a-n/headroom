@@ -110,7 +110,7 @@ def test_heldout_replay():
     import json
     from pathlib import Path
 
-    from benchmarks.campaign_replay import replay
+    from benchmarks.simulation.campaign_replay import replay
 
     root = Path(__file__).resolve().parents[1]
     for name in ("primary", "boundary"):

@@ -1,6 +1,6 @@
 import pytest
 
-from benchmarks.traces import azure
+from benchmarks.simulation.traces import azure
 from headroom.engine.vllm_runner import VLLMRunConfig, _build_prompts
 
 

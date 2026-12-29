@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from benchmarks.campaign import plan
-from benchmarks.tokenizer_check import validate
+from benchmarks.quality.tokenizer_check import validate
 from headroom.engine.vllm_runner import VLLMRunConfig, _build_prompts
 
 

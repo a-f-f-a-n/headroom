@@ -7,8 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from benchmarks.capacity_report import describe, passes
 from benchmarks.pilot import compare
+from benchmarks.reports.capacity_report import describe, passes
 from headroom.metrics.collector import load_records_jsonl
 
 POLICIES = ("fcfs", "guarded_v4_table")

@@ -2,7 +2,7 @@ from collections import Counter
 
 import pytest
 
-from benchmarks.mixed import CLASSES, MIXES, run, workload
+from benchmarks.simulation.mixed import CLASSES, MIXES, run, workload
 
 
 def test_design():
@@ -38,7 +38,7 @@ def test_class_accounting():
 
 
 def test_protect_decode():
-    from benchmarks.mixed import policy_for
+    from benchmarks.simulation.mixed import policy_for
     from headroom.simulator.engine import _SimRequest
     from headroom.types import EngineState, RequestPhase
 
@@ -61,7 +61,7 @@ def test_protect_decode():
 def test_paired_interval():
     import numpy as np
 
-    from benchmarks.mixed_report import interval
+    from benchmarks.reports.mixed_report import interval
 
     low, high = interval(np.array([[1, -2]] * 5))
     assert list(low) == list(high) == [1, -2]

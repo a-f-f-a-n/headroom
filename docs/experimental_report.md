@@ -255,12 +255,12 @@ Chart: [`results/charts/extended/length_prediction_noise_curve.png`](../results/
 # CPU tests, lint, simulation sweep, and ablations
 PYTHONPATH=. pytest -v
 ruff check headroom benchmarks tests scripts
-PYTHONPATH=. python3 benchmarks/run_sim.py --sim-config configs/sim_constrained_kv.json --output-dir results/sim --num-requests 60 --arrival-rate 5.0 --seeds 42 43
-PYTHONPATH=. python3 benchmarks/run_calibrated_ablations.py --sim-config configs/sim_t4_qwen3_0_6b_calibrated.json --out results/sim/calibrated_ablations.json --seeds 42 43 44 --arrival-rate 0.35
+PYTHONPATH=. python3 benchmarks/simulation/run_sim.py --sim-config configs/sim_constrained_kv.json --output-dir results/sim --num-requests 60 --arrival-rate 5.0 --seeds 42 43
+PYTHONPATH=. python3 benchmarks/simulation/run_calibrated_ablations.py --sim-config configs/sim_t4_qwen3_0_6b_calibrated.json --out results/sim/calibrated_ablations.json --seeds 42 43 44 --arrival-rate 0.35
 
 # Roofline fitting, fidelity replay, M11 studies, and charts
 PYTHONPATH=. python3 scripts/fit_roofline_configs.py
-PYTHONPATH=. python3 benchmarks/replay_sim_fidelity.py --matrix-dir results/gpu_m6 --sim-cfg-06b configs/sim_t4_qwen3_0_6b_roofline.json --sim-cfg-17b configs/sim_t4_qwen3_1_7b_roofline.json --out results/gpu_m9/sim_vs_real_fidelity_roofline.json
-PYTHONPATH=. python3 benchmarks/run_extended_sim_studies.py
-PYTHONPATH=. python3 benchmarks/plot_extended.py
+PYTHONPATH=. python3 benchmarks/analysis/replay_sim_fidelity.py --matrix-dir results/gpu_m6 --sim-cfg-06b configs/sim_t4_qwen3_0_6b_roofline.json --sim-cfg-17b configs/sim_t4_qwen3_1_7b_roofline.json --out results/gpu_m9/sim_vs_real_fidelity_roofline.json
+PYTHONPATH=. python3 benchmarks/simulation/run_extended_sim_studies.py
+PYTHONPATH=. python3 benchmarks/plots/plot_extended.py
 ```

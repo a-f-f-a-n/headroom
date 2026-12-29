@@ -18,8 +18,8 @@ Open the local HTML file in a browser. Filter by request ID, expand a row and co
 headroom audit > results/tmp/audit.csv
 headroom sweep
 headroom report
-OPENBLAS_NUM_THREADS=1 python -m benchmarks.ablate
-python -m benchmarks.replay_sim_fidelity --matrix-dir results/gpu_m10 --sim-cfg-06b configs/sim_t4_qwen3_0_6b_roofline.json --out experiments/fidelity.json
+OPENBLAS_NUM_THREADS=1 python -m benchmarks.simulation.ablate
+python -m benchmarks.analysis.replay_sim_fidelity --matrix-dir results/gpu_m10 --sim-cfg-06b configs/sim_t4_qwen3_0_6b_roofline.json --out experiments/fidelity.json
 ```
 
 To reproduce the [mixed results](mixed_results.md), follow the CPU commands there. Use [the T4 report](paced_results.md) for offline hardware analysis. To explore the replication by class, download `experiments/explorer.html` and open it locally.

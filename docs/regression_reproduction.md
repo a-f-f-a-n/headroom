@@ -6,13 +6,13 @@ The paid jobs used commit `7f0eee6040e86846a815a84a65c799a5cceda7ae`. The [job l
 
 ```bash
 python -m pip install -e '.[dev]' transformers==5.25.1 jinja2
-python -m benchmarks.regression results/gpu_regression --output experiments/regression
-python -m benchmarks.parcel_quality --include-regression
-python -m benchmarks.step_fidelity
-python -m benchmarks.regression_tables
-python -m benchmarks.matched_regression
-python -m benchmarks.pace_residuals
-python -m benchmarks.decoder_view
+python -m benchmarks.reports.regression results/gpu_regression --output experiments/regression
+python -m benchmarks.quality.parcel_quality --include-regression
+python -m benchmarks.analysis.step_fidelity
+python -m benchmarks.reports.regression_tables
+python -m benchmarks.analysis.matched_regression
+python -m benchmarks.analysis.pace_residuals
+python -m benchmarks.plots.decoder_view
 python -m pytest
 ruff check headroom benchmarks tests scripts
 ```

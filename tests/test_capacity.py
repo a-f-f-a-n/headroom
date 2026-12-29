@@ -1,6 +1,6 @@
 from benchmarks.campaign import plan
-from benchmarks.capacity_report import POLICIES, passes, summarize
-from benchmarks.ladder_report import label
+from benchmarks.reports.capacity_report import POLICIES, passes, summarize
+from benchmarks.reports.ladder_report import label
 from headroom.engine.vllm_runner import VLLMRunConfig, _build_prompts
 from headroom.workloads.capacity import RATES
 
@@ -89,7 +89,7 @@ def test_sustained_tpot_sensitivity():
     import csv
     from pathlib import Path
 
-    from benchmarks.tpot_sensitivity import rescore
+    from benchmarks.analysis.tpot_sensitivity import rescore
 
     rows = rescore()
     with Path("experiments/tpot_sensitivity.csv").open() as f:

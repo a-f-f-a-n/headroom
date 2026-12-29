@@ -43,8 +43,8 @@ With Transformers 5.25.1, Jinja2 and the development environment installed, run 
 ```bash
 python -m benchmarks.campaign_preflight --campaign paced
 python -m scripts.paced_report results/gpu_paced --resume results/gpu_paced_remaining
-python -m benchmarks.parcel_probe
-python -m benchmarks.plot_replication
+python -m benchmarks.quality.parcel_probe
+python -m benchmarks.plots.plot_replication
 (cd research && pandoc headroom.md --pdf-engine=xelatex -o headroom.pdf)
 ```
 

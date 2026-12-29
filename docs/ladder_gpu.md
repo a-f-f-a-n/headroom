@@ -54,6 +54,6 @@ The [elapsed-time estimate](../experiments/colab_usage.csv) was 1.596 CU across 
 Rebuild the [per-run CSV](../experiments/ladder_gpu.csv) and paired JSON with the pinned Transformers version and tokenizer. This command only reads archived runs. Omit the local option to fetch the pinned tokenizer.
 
 ```sh
-python -m benchmarks.ladder_report --local /path/to/tokenizers \
+python -m benchmarks.reports.ladder_report --local /path/to/tokenizers \
     results/gpu_ladder results/gpu_ladderb results/gpu_ladderc results/gpu_ladderd
 ```

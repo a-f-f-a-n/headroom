@@ -47,9 +47,9 @@ Use the registered names with the simulator's `batch_construction="vllm_exact"` 
 Rebuild from the repository root with the development dependencies installed.
 
 ```sh
-python -m benchmarks.v4_calibrate
-python -m benchmarks.v4_ladder
-python -m benchmarks.v4_credit
+python -m benchmarks.analysis.v4_calibrate
+python -m benchmarks.simulation.v4_ladder
+python -m benchmarks.simulation.v4_credit
 ruff check headroom benchmarks tests scripts
 pytest
 ```

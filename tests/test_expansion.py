@@ -1,7 +1,7 @@
 import pytest
 
-from benchmarks.cpu_answers import grade
-from benchmarks.expanded_report import summarize
+from benchmarks.quality.cpu_answers import grade
+from benchmarks.reports.expanded_report import summarize
 
 
 def test_grade_requires_finished_visible_answer():
@@ -20,7 +20,7 @@ def test_unmatched_trials_rejected():
 
 
 def test_format_adapter_checks_the_requested_parcel():
-    from benchmarks.parcel_format import extract
+    from benchmarks.quality.parcel_format import extract
 
     prompt = "What is the tag of parcel 2? Return only the six digits."
     assert extract(prompt, "The tag of parcel 2 is **123456**.") == "123456"

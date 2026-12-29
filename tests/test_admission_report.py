@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from benchmarks.admission_report import audit
+from benchmarks.reports.admission_report import audit
 from headroom.engine.service import ServiceTargets
 
 
@@ -44,7 +44,7 @@ def test_reservation_windows_match_default():
 
 
 def test_ttft_tail_uses_same_requests_for_each_phase():
-    from benchmarks.ttft_tail import report
+    from benchmarks.analysis.ttft_tail import report
 
     rows = report()
     assert len(rows) == 6
@@ -56,7 +56,7 @@ def test_ttft_tail_uses_same_requests_for_each_phase():
 
 
 def test_verified_t4_admission_pairs():
-    from benchmarks.admission_report import contrasts, evaluate
+    from benchmarks.reports.admission_report import contrasts, evaluate
 
     rows = evaluate()
     assert len(rows) == 4

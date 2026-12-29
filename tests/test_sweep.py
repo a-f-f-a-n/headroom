@@ -1,7 +1,7 @@
 import pytest
 
-from benchmarks.frontier import frontier, paired
-from benchmarks.sweep import run
+from benchmarks.reports.frontier import frontier, paired
+from benchmarks.simulation.sweep import run
 
 
 def test_dominance_and_interval():

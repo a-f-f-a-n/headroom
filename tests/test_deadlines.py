@@ -1,6 +1,6 @@
 from dataclasses import replace
 
-from benchmarks.deadlines import summarize
+from benchmarks.analysis.deadlines import summarize
 from headroom.types import RequestRecord
 
 

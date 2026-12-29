@@ -8,7 +8,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from benchmarks.tokenizer_check import validate
+from benchmarks.quality.tokenizer_check import validate
 from headroom.engine.policy_config import ADMISSION_MODES
 from headroom.engine.vllm_runner import (
     WORKLOAD_MODES,

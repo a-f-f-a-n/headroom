@@ -14,7 +14,7 @@ Use fresh processes per policy with four warmups. Preserve the same model revisi
 
 Run `python -m benchmarks.campaign_preflight` with Transformers 5.25.1 to reproduce [the context audit](../experiments/campaign_preflight.json). All 2504 scheduled prompt executions across 50 processes fit in 8192 tokens including their generation allowances. The largest total was 6236. Repeated inputs are included in these counts.
 
-Run `python -m benchmarks.oracle_sweep` for [220 simulated oracle replays](../experiments/oracle.csv). These use the same windows and scoring as [the original sweep](../experiments/sweep.csv). At 192 blocks and 0.50 RPS, FCFS, adaptive v2, oracle SJF and oracle SRPT averaged 0.3143, 0.3282, 0.3259 and 0.3259 SLO-compliant departures/s. Mean window P95 first-token times were 4.90, 1.22, 1.06 and 0.91 seconds. The oracle schedulers receive target output lengths. Their objectives differ from maximizing deadline goodput, so they provide references without a guaranteed upper bound.
+Run `python -m benchmarks.simulation.oracle_sweep` for [220 simulated oracle replays](../experiments/oracle.csv). These use the same windows and scoring as [the original sweep](../experiments/sweep.csv). At 192 blocks and 0.50 RPS, FCFS, adaptive v2, oracle SJF and oracle SRPT averaged 0.3143, 0.3282, 0.3259 and 0.3259 SLO-compliant departures/s. Mean window P95 first-token times were 4.90, 1.22, 1.06 and 0.91 seconds. The oracle schedulers receive target output lengths. Their objectives differ from maximizing deadline goodput, so they provide references without a guaranteed upper bound.
 
 ## M30 • Serial and batched T4 controls
 
@@ -85,7 +85,7 @@ At 6 RPS over seeds 201–205, stock passed 386/480 requests (80.4%) and adaptiv
 
 The replay makespan error dropped to 6.41% here, while P95 first-token mean absolute error remained 1.267 s. At lower load, arrival times dominate elapsed duration. This is weak evidence of timing fidelity. A controlled follow-up should vary prefill token budget and isolate stalls between streamed chunks. No preemptions were observed for adaptive v2 in these five lower-rate runs.
 
-Run `python -m benchmarks.plot_campaign` after installing the analysis extra to regenerate the figure.
+Run `python -m benchmarks.plots.plot_campaign` after installing the analysis extra to regenerate the figure.
 
 ## M37 • Larger context and replicated overhead
 
@@ -124,7 +124,7 @@ The heavier 4B workload ran with no explicit KV cap. It mixed 14 long-context re
 
 ## M42 • Simulator sensitivity
 
-After seeing the original prediction errors, we tested a single multiplier on the frozen simulator's prefill cost. [Grid and per-trial predictions](../experiments/prefill_sensitivity.json) come from `python -m benchmarks.refine_prefill`. Minimize mean absolute percentage error of makespan over eight development station traces (2, 8, 24 and 48 RPS, both policies). The grid from 0.25 through 1.25 in increments of 0.05 selected 0.65. The default simulator configuration is unchanged.
+After seeing the original prediction errors, we tested a single multiplier on the frozen simulator's prefill cost. [Grid and per-trial predictions](../experiments/prefill_sensitivity.json) come from `python -m benchmarks.analysis.refine_prefill`. Minimize mean absolute percentage error of makespan over eight development station traces (2, 8, 24 and 48 RPS, both policies). The grid from 0.25 through 1.25 in increments of 0.05 selected 0.65. The default simulator configuration is unchanged.
 
 | Parcel workload | Original duration error | Adjusted duration error | Original P95 TTFT error | Adjusted P95 TTFT error |
 | --- | ---: | ---: | ---: | ---: |
@@ -148,8 +148,8 @@ Rebuild the reports locally from the repository root with the project installed 
 ```bash
 python -m scripts.campaign_report results/gpu_primary
 python -m scripts.campaign_report results/gpu_l4_partial --partial
-python -m benchmarks.campaign_replay results/gpu_boundary
-python -m benchmarks.refine_prefill
+python -m benchmarks.simulation.campaign_replay results/gpu_boundary
+python -m benchmarks.analysis.refine_prefill
 ```
 
 For a new paid run, use a clean checkout and a signed-in Colab CLI 0.8.1. Check usage first. Set PRIOR_CU to the cumulative project estimate plus an allowance for reporting delay. Each command allocates a GPU and uses a new directory. Run sequentially. The named runner checks usage, stages Git HEAD, checkpoints every six trials, verifies downloads and requests shutdown. Confirm zero remaining project assignments with the CLI. A runner killed externally may need scoped cleanup as described in [the protocol](protocol.md).

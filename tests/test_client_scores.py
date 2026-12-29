@@ -1,6 +1,6 @@
 import pytest
 
-from benchmarks.client_scores import parse
+from benchmarks.quality.client_scores import parse
 
 
 def test_target_specific_parcel():

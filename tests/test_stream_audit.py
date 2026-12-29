@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from benchmarks.stream_audit import stream
+from benchmarks.analysis.stream_audit import stream
 
 
 def test_late_prefix_can_recover_and_chunk_boundaries_stay_observed():
