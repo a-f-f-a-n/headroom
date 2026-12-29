@@ -1,0 +1,72 @@
+from benchmarks.campaign import plan
+from benchmarks.capacity_report import POLICIES, passes, summarize
+from benchmarks.ladder_report import label
+from headroom.engine.vllm_runner import VLLMRunConfig, _build_prompts
+from headroom.workloads.capacity import RATES
+
+
+def test_capacity_schedules_and_trace_lengths():
+    cfg = VLLMRunConfig(workload_mode="capacity", num_prompts=384)
+    prompts = _build_prompts(cfg)
+    assert len({p["request_id"] for p in prompts}) == 384
+    for rate in RATES:
+        group = [p for p in prompts if p["regime_phase"] == str(rate)]
+        assert len(group) == 48
+        assert 46 < (group[-1]["arrival_time_s"] - group[0]["arrival_time_s"]) * rate < 48
+    cfg.workload_mode = "azure"
+    cfg.num_prompts = 24
+    cfg.fixed_output_length = True
+    cfg.arrival_rate_rps = 2
+    group = _build_prompts(cfg)
+    assert len(group[0]["prompt_token_ids"]) == 1062
+    assert group[0]["max_tokens"] == 393
+    assert abs(group[-1]["arrival_time_s"] - 11.5) < 1e-8
+
+
+def test_policy_controls_and_contiguous_gate():
+    jobs = plan("capacity")
+    assert len(jobs) == 24
+    for seed in {j["seed"] for j in jobs.values()}:
+        group = [j for j in jobs.values() if j["seed"] == seed]
+        assert {label(j) for j in group} == set(POLICIES)
+        assert (
+            len(
+                {
+                    tuple(
+                        sorted(
+                            (k, v) for k, v in j.items() if k not in ("policy", "async_scheduling")
+                        )
+                    )
+                    for j in group
+                }
+            )
+            == 1
+        )
+    base = dict(
+        n=48, hits=48, ttft=299, growth=0, spill=False, failed=0, length_stops=0, ttft_missing=0
+    )
+    assert passes([base, base, dict(base, hits=47)])
+    for key, value in dict(
+        ttft=300, growth=301, spill=True, failed=1, length_stops=1, hits=46
+    ).items():
+        assert not passes([base, base, dict(base, **{key: value})])
+    rows = [
+        dict(
+            base,
+            rate=rate,
+            workload="capacity",
+            seed=seed,
+            policy=p,
+            ttfat=10,
+            tpot=20,
+            e2e=30,
+            goodput=1,
+            attainment=100,
+            tokens_s=10,
+            spill=rate == 5,
+        )
+        for rate in RATES
+        for seed in (1601, 1602, 1603)
+        for p in POLICIES
+    ]
+    assert set(summarize(rows)["capacity"].values()) == {4}

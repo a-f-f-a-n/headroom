@@ -1,0 +1,20 @@
+# Capacity and transfer protocol
+
+Freeze GPU code at `c1ca650`. Compare the unmodified vLLM async FCFS scheduler, synchronous calibrated v4 and async calibrated v4. Use the same requests, generation caps, arrivals, precision, context and cache within each comparison, randomizing policy order by seed. Native async is the baseline for both latency and throughput. Keep async v4 opt-in even if a small test is favorable.
+
+## Finite load test
+
+For each of seeds 1601–1603, run 48 requests per rate at 1, 2, 4, 5, 6, 8, 10 and 12 requests/s. The parcel templates are shared but contents vary. Allow nine seconds after each arrival window. Count requests by offered time and include drain time in throughput. Test both whether a phase overlapped its predecessor and whether median first-token delay grew by more than 300 ms from the first half to the second.
+
+Estimate the highest sustainable tested rate as the highest **contiguous** rate starting at 1 for which all conditions hold.
+
+- Every seed has first-token P95 below 300 ms, no spill into this window, and at most 300 ms median latency growth.
+- At least 99% of offered requests across seeds pass all class deadlines, with no failed or truncated requests.
+
+Report per-seed results even when aggregate checks fail. This short test bounds the observed operating range for a specific traffic mix. It cannot establish steady-state capacity, a production guarantee or a precise saturation point.
+
+## Transfer cases
+
+Use the first 24 [Azure and BurstGPT rows](../configs/transfer.md) separately. Scale arrival spans to 2 requests/s while preserving within-window spacing. Use seeded synthetic token IDs of the original prompt lengths and force the recorded output lengths. Classify prompts at least 1,024 tokens as long. Report timing passes separately from natural completions. No text quality claim is possible.
+
+Test mixed lookups and arithmetic with natural stopping, and parcel retrieval with Qwen3-1.7B and 4B using the same table fitted on 0.6B without refitting. These are single-seed probes. Record misses, token differences, raw and parsed accuracy, failures and length stops. Do not pool across hardware assignments within a workload or across model sizes.
