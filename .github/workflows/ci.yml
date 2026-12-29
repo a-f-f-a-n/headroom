@@ -10,8 +10,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install package and dev dependencies
@@ -19,6 +19,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -c requirements-dev.txt -e ".[dev]"
       - name: Lint with ruff
-        run: ruff check headroom benchmarks tests scripts
+        run: ruff check headroom benchmarks tests scripts dashboard demo.py
       - name: Run unit and invariant tests
         run: pytest
+      - name: Rebuild the replay from recorded GPU runs
+        run: |
+          python -m scripts.build_dashboard "$RUNNER_TEMP/headroom-demo.zip"
+          git diff --exit-code -- dashboard/data.js
+          python -m zipfile -e docs/headroom-demo.zip "$RUNNER_TEMP/published"
+          python -m zipfile -e "$RUNNER_TEMP/headroom-demo.zip" "$RUNNER_TEMP/rebuilt"
+          diff -qr "$RUNNER_TEMP/published" "$RUNNER_TEMP/rebuilt"
