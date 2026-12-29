@@ -99,6 +99,7 @@ def build():
         capacity=read_csv("capacity_summary")
         if Path("experiments/capacity_summary.csv").exists()
         else [],
+        sustained=read_csv("sustained") if Path("experiments/sustained.csv").exists() else [],
         transfer=[r for r in read_csv("capacity") if r["workload"] != "capacity"]
         if Path("experiments/capacity.csv").exists()
         else [],

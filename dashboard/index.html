@@ -143,6 +143,7 @@
               <option value="goodput">Timely requests/s</option>
               <option value="ttft">First-token P95 (ms)</option>
               <option value="attainment">Deadline attainment (%)</option>
+              <option value="tokens_s">Output tokens/s</option>
               <option value="tpot">TPOT P95 (ms)</option></select
             ><i data-i="down"></i
           ></label>
@@ -158,6 +159,28 @@
             first-token P95 below 300 ms on every seed and stable latency. Short
             windows estimate capacity for this workload only.
           </p>
+        </section>
+        <section class="panel compare">
+          <div class="row">
+            <h2>Load detail</h2>
+            <select id="load" aria-label="Offered rate"></select>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Scheduler</th>
+                  <th>Worst TTFT P95</th>
+                  <th>Mean TPOT P95</th>
+                  <th>Timely req/s</th>
+                  <th>On time</th>
+                  <th>Gate</th>
+                </tr>
+              </thead>
+              <tbody id="byRate"></tbody>
+            </table>
+          </div>
+          <p class="note" id="window"></p>
         </section>
         <section class="panel compare">
           <div class="row">
@@ -184,7 +207,7 @@
       <footer>
         <span>Headroom &nbsp; / &nbsp; vLLM 0.35.0</span
         ><a
-          href="https://github.com/a-f-f-a-n/headroom/tree/main/docs"
+          href="https://github.com/a-f-f-a-n/headroom/blob/main/docs/capacity_protocol.md"
           target="_blank"
           rel="noreferrer"
           >Methodology ↗</a

@@ -202,6 +202,7 @@ h2 {
   font-weight: 400;
 }
 .picker,
+#load,
 #scenario {
   position: relative;
   background: white;
@@ -553,6 +554,7 @@ dialog::backdrop {
   text-align: center;
   margin: 2px 0 18px;
 }
+#load,
 #scenario {
   padding: 8px;
 }
@@ -761,4 +763,22 @@ dialog::backdrop {
     gap: 8px;
     font-size: 11px;
   }
+}
+
+.compare + .compare {
+  margin-top: 18px;
+}
+#frontier {
+  cursor: crosshair;
+}
+.gate {
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: #fff3e6;
+  color: #8c4c08;
+}
+.gate.pass {
+  color: #046849;
+  background: #e2f4ed;
 }

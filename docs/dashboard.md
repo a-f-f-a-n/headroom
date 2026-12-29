@@ -26,7 +26,7 @@ python -m benchmarks.pilot --policy guarded_v4_table --async-scheduling \
   --kv-mib 960 --rate 6 --output results/tmp/local-pilot
 ```
 
-Select **Local GPU session** to return from a replay. The page polls every 400 ms. Waiting means no client samples have arrived. Stale means there was no sample for at least two seconds. Finished requires a summary file. The last scheduler step reflects the last batch decision, which can precede final completion.
+Select **Local GPU session** to return from a replay. The page polls every 400 ms. Waiting means no client samples have arrived. Stale means there was no sample for at least two seconds. Finished requires a summary file and the expected request count. Older pilots missing the final sample show Partial. The last scheduler step reflects the last batch decision, which can precede final completion.
 
 - `live.jsonl` reports cumulative tokens delivered to the client, completed requests, timing passes and the most recent GPU sample at roughly 250 ms intervals. The plot estimates tokens/s from counter changes over the preceding second.
 - `trace.jsonl` reports engine steps, including running and queued counts, KV usage, grants and ready decoders. These internal measurements require a Headroom scheduler. Stock trials leave them unavailable.

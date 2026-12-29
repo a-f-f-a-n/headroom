@@ -364,7 +364,7 @@ function benchmarks() {
         if (row.passed !== "True") break;
         highest = row.rate;
       }
-      return `<article class="metric" style="--accent:${colors[i]}"><div class="label">${icon("bars")}${names[p]}</div><div class="value">${highest || "None"} <small>req/s</small></div><p>Highest contiguous rate</p></article>`;
+      return `<article class="metric" style="--accent:${colors[i]}"><div class="label">${icon("bars")}${names[p]}</div><div class="value">${highest ? highest + " <small>req/s</small>" : "None"}</div><p>Highest contiguous rate</p></article>`;
     })
     .join("");
   $("keys").innerHTML = policies
@@ -397,7 +397,42 @@ function benchmarks() {
     for (const [xx, yy, r] of pts)
       body += `<circle cx="${xx}" cy="${yy}" r="4" fill="${colors[i]}" stroke="white"><title>${names[p]} · ${r.rate} req/s · ${fmt(r[metric], 2)}</title></circle>`;
   }
+  if (!$("load").options.length) {
+    $("load").innerHTML = rates
+      .map((r) => `<option value="${r}">${r} req/s · 3 seeds</option>`)
+      .join("");
+    for (const rate of new Set(DATA.sustained.map((r) => r.rate))) {
+      $("load").add(new Option(rate + " req/s · 72 seconds", "long-" + rate));
+    }
+    $("load").value = "6";
+  }
+  const long = $("load").value.startsWith("long-");
+  const offered = $("load").value.replace("long-", "");
+  const atRate = (long ? DATA.sustained : g).filter((r) => r.rate === offered);
+  $("byRate").innerHTML = atRate
+    .map((r) => {
+      const pass = r.passed === "True";
+      return `<tr><td>${names[r.policy]}</td><td>${fmt(r.worst_ttft || r.ttft)} ms</td><td>${fmt(r.tpot, 1)} ms</td><td>${fmt(r.goodput, 2)}</td><td>${r.hits} / ${r.n}</td><td><b class="gate ${pass ? "pass" : ""}">${pass ? "Pass" : "Miss"}</b></td></tr>`;
+    })
+    .join("");
+  put(
+    "window",
+    long
+      ? "Independent 72-second confirmation on seed 1641. The chart above shows the shorter three-seed sweep."
+      : "Choose a point on the chart to inspect the worst first-token P95 and mean per-token P95 across three seeds.",
+  );
+  if (!long)
+    body =
+      `<path d="M${x(+offered)} 12V${h - 26}" stroke="#8ca9a2" stroke-dasharray="4 4"/>` +
+      body;
   $("frontier").innerHTML = svg(w, h, body);
+  $("frontier").onclick = (e) => {
+    const cursor = e.clientX - $("frontier").getBoundingClientRect().left;
+    $("load").value = rates.reduce((a, b) =>
+      Math.abs(x(a) - cursor) < Math.abs(x(b) - cursor) ? a : b,
+    );
+    benchmarks();
+  };
   const cases = {
     1611: "Azure trace",
     1612: "BurstGPT trace",
@@ -421,7 +456,10 @@ function benchmarks() {
           : "Natural stopping. Deadline attainment measures delivery, independent of answer accuracy."),
     );
 }
-$("measure").onchange = $("scenario").onchange = benchmarks;
+$("load").onchange =
+  $("measure").onchange =
+  $("scenario").onchange =
+    benchmarks;
 function route() {
   const bench = location.hash === "#benchmarks";
   $("monitor").hidden = bench;

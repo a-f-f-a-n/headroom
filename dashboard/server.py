@@ -107,7 +107,9 @@ class Live:
             )
             status = "Waiting" if not self.samples else "Live" if age < 2 else "Stale"
             if (self.path / "summary.json").exists():
-                status = "Finished"
+                expected = config.get("num_prompts")
+                complete = expected is None or (self.samples and self.samples[-1][3] == expected)
+                status = "Finished" if complete else "Partial"
             return dict(
                 status=status,
                 samples=list(self.samples),
