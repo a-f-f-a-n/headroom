@@ -1,71 +1,67 @@
 # Headroom
 
-## TL;DR
+[![CI](https://github.com/a-f-f-a-n/headroom/actions/workflows/ci.yml/badge.svg)](https://github.com/a-f-f-a-n/headroom/actions/workflows/ci.yml)
+[Download interactive demo](https://github.com/a-f-f-a-n/headroom/raw/refs/heads/main/docs/headroom-demo.zip) · [T4 benchmarks](docs/capacity_results.md) · [Architecture](docs/architecture.md) · [Live monitoring](docs/dashboard.md)
 
-| Policy on T4 | Earlier regression passes /480 | New passes /768 | TTFT P95 | TPOT P95 | Timely/s |
-|---|---:|---:|---:|---:|---:|
-| v2 | 377 | 601 (78.26%) | 469 ms | 79.5 ms | 4.59 |
-| v3 | 145 | — | — | — | — |
-| Guarded v4 | — | **736 (95.83%)** | 1,196 ms | **52.4 ms** | **5.42** |
-| Slack-gated v4 | — | 684 (89.06%) | 694 ms | 56.4 ms | 5.19 |
+**A deadline-aware scheduler for vLLM.** On a busy GPU, reading a long prompt can stall answers already streaming to users. Headroom decides how much prompt work can fit alongside those answers, then measures who benefits and who waits.
 
-**Guarded v4 delivered the most timely answers.** Slack gating cut first-token P95 by 42% versus guarded v4 but lost 52 timely answers. No policy met both 300 ms and 99%. The earlier five-seed regression exposed v3 skipping decodes. The last four columns cover eight fresh paired seeds at six parcel requests/s and average run-level P95s. [T4 results, CPU replay and accuracy](docs/slack_results.md) · [Paired intervals and p-values](experiments/slack_stats.json)
+| NVIDIA T4 · Qwen3-0.6B · 6 requests/s for 72 seconds | On time | Correct and on time | First token P95 ↓ | Per-token P95 ↓ |
+|---|---:|---:|---:|---:|
+| Stock vLLM async | 371/432 | 337 | **390 ms** | 92.9 ms |
+| Calibrated v4 | 348/432 | 316 | 2,841 ms | 51.8 ms |
+| Async calibrated v4 | **432/432** | **388** | 1,405 ms | **44.8 ms** |
 
-When short questions, long documents and reasoning requests compete for limited GPU memory, which scheduling decisions improve timely answers, and which users wait longer?
+**Async v4 kept more answers on time, at the cost of a slower start.** Stock vLLM was the better choice for a strict first-token target. This table covers one matched parcel-retrieval seed. “Correct” uses a [validated parser](docs/slack_results.md#accuracy-after-parsing). No reply matched the requested bare six digits exactly. [All rates and negative results](docs/capacity_results.md)
 
-[Regression report](research/regression.pdf) · [Paper review](research/regression_review.md) · [Interactive decoder traces](experiments/decoder_view.html) · [Reproduce the analysis](docs/regression_reproduction.md)
+## Try it in a browser
 
-[Earlier six-page research draft](research/headroom.pdf) · [Interactive simulation explorer](experiments/explorer.html) · [T4 follow-up](docs/paced_results.md) · [Simulation study](docs/mixed_results.md) · [Research scope](research/scheduling_scope.md)
-
-## Findings
-
-- **[Follow-up T4 trials](docs/ladder_gpu.md)** across five new parcel seeds gave table-based v4 474/480 timely responses versus 472 for guarded v4. Mean first-token P95 fell from 1,129 to 935 ms. Async v2 gained 52 timely answers over synchronous v2 with identical token sequences. No run met both targets.
-
-- **V4 timing calibration.** On archived T4 traces, the new table reduced P95 timing underestimation from 25.5 to 12.5 ms but raised average absolute error. Across 368 CPU trials, none of the new settings achieved both targets at six requests/s. [Controller comparison and reproduction](docs/v4_ladder.md)
-
-- **17 T4 transfer trials.** V4 met both targets on shared prefixes, gained five timely answers over v2 on 1.7B and missed the target under pressure. A simulated v4 recovery rule reached 254 ms and 99.74% on retrospective parcel replays, then missed both targets with 10% slower steps. [Hardware results](docs/v4_transfer.md) · [Latency research](docs/v4_tail.md)
-
-- **Guarded v4 on a T4.** At six parcel requests/s, v4 met all deadlines for 763/768 requests versus 719/768 for v2. Mean timely throughput rose 5.5%, while mean first-token P95 rose from 264 to 648 ms. Neither policy gave a strictly correct answer. Keep v4 opt-in. [Full v4 findings](docs/v4_findings.md) · [Paired analysis](experiments/guarded_gpu.json) · [Trial data](experiments/guarded_gpu.csv)
-
-- **Guarded v4 in CPU replay.** At six arrivals/s, v2, previous v4 and updated v4 averaged 4.59, 5.31 and 5.48 timely responses/s. Mean P95 first-token delays were 0.37, 1.51 and 1.55 seconds. At eight arrivals/s updated v4 trailed previous v4. These historical projections predate the hardware trial. [Results](docs/guarded_results.md) · [Test plan](docs/guarded_protocol.md)
-
-- **What caused the 89/96 to 13/96 drop?** In 25 controlled T4 runs, a continuing prompt could spend v3's shared token budget before active answers got a turn. Moving those answers first eliminated 8,223 skips and improved timing from 145 to 386 passes out of 480. V2 had 377. The variant lost 47 short-question passes and gained 56 document passes versus v2. Keep decoder priority experimental. [Results](docs/regression_results.md) · [Reasoning and simulation checks](docs/transfer_checks.md)
-
-- **T4 mixed traffic.** In five paired Qwen3-0.6B trials at 4 requests/s with a 960 MiB KV budget, Adaptive v2 passed 76/90 requests and v3 passed 75/90. Mean v3 minus v2 goodput was −0.010 answers/s (95% paired interval −0.107 to +0.066). Both passed 30/30 short and 17/30 reasoning requests. Every first token was timely.
-- **Identical outputs, different delivery.** In a separate 96-request parcel pair at 6/s, v2 met all timing goals 89 times and v3 only 13. Every miss involved token generation pace alone. Neither produced a strictly formatted correct response. Keep v3 experimental.
-- **Simulation.** In 1,200 independent-replication runs across six schedulers, v3 gained 4.7% mean timing goodput over v2. Its advantage over the Cascade adaptation was uncertain. The PASCAL adaptation had the shortest mean P95 first-answer delay and Nested WAIT discarded the least work. The simulator got the parcel ranking wrong.
-- **Load limits.** Across five previously evaluated Azure windows, v3 and v2 both reached the 90% threshold through 0.25 requests/s at 192 blocks and 0.30 at 384. These short runs cannot establish sustained capacity.
-
-[Earlier GPU campaign](docs/campaign.md) · [Deadline audit](docs/deadlines.md) · [Load protocol](docs/protocol.md) · [Historical corrections](docs/validation.md) · [Progress](experiments/progress.md)
-
-## CPU demonstration
-
-From the checkout root with Python 3.12 on Linux, use a fresh output directory for each run.
+[Download the demo ZIP](https://github.com/a-f-f-a-n/headroom/raw/refs/heads/main/docs/headroom-demo.zip), extract it and open **Headroom.html**. It works offline with recorded GPU telemetry. From a checkout, Python 3.11+ can serve the same dashboard using only the standard library.
 
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -c requirements-dev.txt -e '.[dev]'
-ruff check headroom benchmarks tests scripts
+python demo.py
+```
+
+Open [localhost:8765](http://127.0.0.1:8765). Press play, click a scheduling decision, then switch schedulers. Under **Benchmarks**, select **6 req/s · 72 seconds** to inspect the comparison above.
+
+[![Headroom inference monitor showing GPU utilization, cache occupancy, request queues, deadline attainment, throughput and individual scheduler decisions](docs/dashboard.png)](https://github.com/a-f-f-a-n/headroom/raw/refs/heads/main/docs/headroom-demo.zip)
+
+To install the package and launch the demo in one command, run `python -m pip install . && headroom-dashboard`. On a GPU machine, [follow a live pilot](docs/dashboard.md#follow-a-live-pilot) with `python demo.py --live RUN_DIRECTORY`. The monitor labels replay and live data separately.
+
+## What the benchmarks show
+
+- **Capacity.** Stock async vLLM passed the 300 ms first-token P95 and 99% deadline targets through **4 requests/s** in the three-seed sweep and again in the longer test. Async v4 missed the first-token target in all three longer windows. [Pass criteria](docs/capacity_protocol.md)
+- **Overload.** At 10 requests/s, async v4 met **140/144** deadlines versus **28/144** for stock. Mean first-token P95 rose from 856 to 2,138 ms. These short windows do not establish sustainable throughput. [Paired measurements](experiments/capacity_summary.csv)
+- **Larger models.** On Qwen3-1.7B, async v4 met **29/48** deadlines versus **20/48** for stock with identical generated tokens. At 4B the counts fell to 5 and 0. All policies struggled on Azure and BurstGPT length replays. [Transfer tests](docs/capacity_results.md#transfer-tests)
+
+The corrected campaign covers 7,182 requests across 27 trials. A timely answer must meet its class deadlines for starting, delivering visible content, streaming and finishing. The separate 300 ms target tests responsiveness across the workload. All policies used vLLM 0.35.0, Transformers 5.25.1 and [pinned Qwen3 revisions](configs/qwen3_revisions.json). Hardware tests used one T4 per matched group. The longer and transfer probes each used a single seed.
+
+## How it works
+
+![Headroom data flow from workloads through GPU execution or simulation to telemetry, the dashboard and paired reports](docs/architecture.svg)
+
+1. The [workload driver](headroom/workloads/) schedules arrivals independently of completion. The [CPU simulator](headroom/simulator/) screens scheduling ideas before GPU testing.
+2. The [vLLM scheduler](headroom/engine/vllm_scheduler.py) gives active answers priority and uses a measured batch-time table to budget prompt tokens. [Async v4](headroom/engine/inflight.py) tracks unfinished GPU work and corrects predictions as batches complete.
+3. The [runner](headroom/engine/vllm_runner.py) records token arrival times, GPU samples and scheduler events. The [report](benchmarks/capacity_report.py) verifies archive digests and matched inputs, then compares latency, answer quality and output token sequences.
+
+### The regression that shaped v4
+
+On identical output sequences, v2 met **89/96** deadlines and v3 met **13/96**. A partially processed prompt could consume the shared token budget before active answers got another turn. Prioritizing those answers eliminated 8,223 skipped decode opportunities in a five-seed follow-up.
+
+| Earlier T4 study | v2 | v3 | Guarded v4 | Calibrated v4 |
+|---|---:|---:|---:|---:|
+| [Running-order investigation](docs/regression_results.md) | 377/480 | 145/480 | — | — |
+| [Calibration study](docs/ladder_gpu.md) | 379/480 | — | 472/480 | 474/480 |
+
+Each row uses its own matched seeds. Compare policies within a row. The [simulation audit](docs/slack_results.md#why-the-cpu-prediction-reversed) explains why the first CPU model missed the regression.
+
+## Develop and reproduce
+
+```bash
+python -m pip install -c requirements-dev.txt -e '.[dev]'
+ruff check headroom benchmarks tests scripts dashboard demo.py
 pytest
-headroom simulate --output results/tmp/example --workload memory_constrained --requests 32 --rate 4
-headroom visualize results/tmp/example/* --output results/tmp/trace.html
 ```
 
-Open the local HTML file in a browser. Filter by request ID, expand a row and compare waits, preemptions and deadlines. The demo uses an illustrative constrained configuration. For the calibrated study, run the commands below from the root. They regenerate the corresponding experiment tables and plot.
+[Run a CPU experiment](docs/cpu_demo.md) · [Rebuild the GPU reports](docs/capacity_results.md#why-seed-1601-was-repeated) · [Rebuild the offline demo](docs/dashboard.md#rebuild-the-offline-version)
 
-```bash
-headroom audit > results/tmp/audit.csv
-headroom sweep
-headroom report
-OPENBLAS_NUM_THREADS=1 python -m benchmarks.ablate
-python -m benchmarks.replay_sim_fidelity --matrix-dir results/gpu_m10 --sim-cfg-06b configs/sim_t4_qwen3_0_6b_roofline.json --out experiments/fidelity.json
-```
-
-To reproduce the [mixed results](docs/mixed_results.md), follow the CPU commands there. Use [the T4 report](docs/paced_results.md) for offline hardware analysis. To explore the replication by class, download `experiments/explorer.html` and open it locally.
-
-## Implementation
-
-Headroom generates workloads, exposes visible request state to policies, simulates batching and KV pressure, and measures deadlines. Its custom GPU scheduler changes ordering and admission inside vLLM. vLLM supplies model execution, allocation, kernels and token streaming. The simulator uses independent policy implementations. Its prefix model does not simulate real eviction. Oracle baselines have privileged length information.
-
-See the [GPU pilot](docs/protocol.md), [artifact guide and interview questions](docs/interview.md) and [historical technical walkthrough](docs/technical_walkthrough.md). The original [experiment report](docs/experimental_report.md) and ledger retain legacy definitions.
+The implementation lives in `headroom/`, experiments in `benchmarks/` and the browser UI in `dashboard/`. The [raw archives](results/) and [derived measurements](experiments/) are separate so reviewers can check the claims without renting a GPU.
