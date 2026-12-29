@@ -141,6 +141,10 @@ def main():
     )
     prompts = _build_prompts(cfg)
     for item in prompts:
+        if "prompt_token_ids" in item:
+            if len(item["prompt_token_ids"]) + item["max_tokens"] > cfg.max_model_len:
+                raise ValueError("Trace exceeds context")
+            continue
         prompt = tokenizer.apply_chat_template(
             [dict(role="user", content=item["prompt"])],
             add_generation_prompt=True,

@@ -60,6 +60,7 @@ def snapshot(out):
             "headroom",
             "benchmarks",
             "configs/qwen3_revisions.json",
+            "configs/transfer.csv",
             "pyproject.toml",
             "README.md",
         ],

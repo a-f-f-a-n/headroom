@@ -56,7 +56,7 @@ def execute_matrix():
                 lines=getattr(exc,'stderr','') or ''
                 errors=[line[:200] for line in lines.splitlines() if 'Error:' in line and not re.search('token|auth|secret|password|https?',line,re.I)]
                 (directory/'failure.json').write_text(json.dumps(dict(kind=type(exc).__name__, errors=errors[-5:])))
-                if not key.startswith(('ladder','control1501','probe')):
+                if not key.startswith(('ladder','control1501','probe','cap16')):
                     raise
             done.append(key)
             checkpoint(done)
@@ -97,7 +97,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
         gate()
     jobs = plan(campaign)
     if groups:
-        if campaign != "ladder":
+        if campaign not in ("ladder", "capacity"):
             raise ValueError("Only ladder groups can be split")
         jobs = split_ladder(jobs, groups)
     root.mkdir(parents=True, exist_ok=False)
@@ -116,7 +116,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
             key: jobs[key] for key in previous["finished"] if key not in previous.get("errors", [])
         }
         verify_campaign(archive, done, commit)
-        if campaign == "ladder":
+        if campaign in ("ladder", "capacity"):
             for key in list(done):
                 group = key.rsplit("-", 1)[0]
                 if any(k not in done for k in jobs if k.rsplit("-", 1)[0] == group):
@@ -187,7 +187,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
                         if hashlib.sha256(target.read_bytes()).hexdigest() != digest:
                             raise RuntimeError("Digest mismatch")
                         subset = {k: jobs[k] for k in list(jobs)[:n]}
-                        if campaign == "ladder":
+                        if campaign in ("ladder", "capacity"):
                             import zipfile
 
                             with zipfile.ZipFile(target) as z:
@@ -231,7 +231,7 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("--spent", type=float, required=True)
     parser.add_argument("--resume", type=Path, help="Previous verified checkpoint directory")
-    parser.add_argument("--campaign", choices=["slack", "ladder"], default="slack")
+    parser.add_argument("--campaign", choices=["slack", "ladder", "capacity"], default="slack")
     parser.add_argument("--groups", nargs="+", help="Complete groups, e.g. ladder1502 ladder1503")
     args = parser.parse_args()
     run(args.root, args.spent, args.resume, args.campaign, args.groups)

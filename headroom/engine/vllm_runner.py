@@ -27,6 +27,7 @@ from headroom.profiling.gpu_monitor import GpuMonitor
 from headroom.types import RequestRecord
 
 WORKLOAD_MODES = (
+    "capacity", "azure", "burst",
     "mixed_lookup",
     "graded",
     "graded_holdout",
@@ -96,6 +97,9 @@ def _build_prompts(cfg: VLLMRunConfig) -> list[dict[str, Any]]:
             f"Unknown workload_mode {cfg.workload_mode!r}. Expected one of {WORKLOAD_MODES}."
         )
 
+    if cfg.workload_mode in ("capacity","azure","burst"):
+        from headroom.workloads.capacity import capacity, replay
+        return capacity(cfg) if cfg.workload_mode=="capacity" else replay(cfg)
     if cfg.workload_mode == "mixed_lookup":
         from headroom.workloads.graded import mixed_lookup
 
@@ -596,15 +600,33 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
     sequential = cfg.isolated or cfg.workload_mode == "calibration"
 
     submitted = 0
+    emitted = 0
+    live = (out_dir / "live.jsonl").open("w")
+
+    async def publish():
+        from headroom.metrics.collector import is_slo_met
+        while True:
+            gpu = monitor.samples[-1].utilization_pct if monitor.samples else None
+            stamp = time.monotonic()
+            live.write(json.dumps(dict(t=stamp-t_start,clock=stamp,gpu=gpu,tokens=emitted,
+                done=len(records),hits=sum(map(is_slo_met, records))))+"\n")
+            live.flush()
+            await asyncio.sleep(.25)
+
+    publisher = asyncio.create_task(publish())
 
     async def handle_one(item: dict[str, Any]) -> None:
-        nonlocal submitted
+        nonlocal submitted, emitted
         delay = item["arrival_time_s"]
         if delay > 0 and not sequential:
             await asyncio.sleep(max(0, t_start + delay - time.monotonic()))
 
-        rendered = _render_prompt(item["prompt"], item["enable_thinking"])
-        prompt_tok_len = len(tokenizer.encode(rendered, add_special_tokens=False))
+        if "prompt_token_ids" in item:
+            rendered = {"prompt_token_ids": item["prompt_token_ids"]}
+            prompt_tok_len = len(item["prompt_token_ids"])
+        else:
+            rendered = _render_prompt(item["prompt"], item["enable_thinking"])
+            prompt_tok_len = len(tokenizer.encode(rendered, add_special_tokens=False))
         active = submitted - len(records)
         submitted += 1
         budget = {}
@@ -648,6 +670,7 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
                         first_tok = now
                     tok_times.append(now)
                     observations.append((cur_len, now))
+                    emitted += cur_len-last_len
                     last_len = cur_len
                 finish = out.finish_reason
 
@@ -728,6 +751,9 @@ async def _run_async(cfg: VLLMRunConfig) -> dict[str, Any]:
             await asyncio.gather(*(handle_one(p) for p in prompts))
         makespan = time.monotonic() - t_start
     finally:
+        publisher.cancel()
+        await asyncio.gather(publisher, return_exceptions=True)
+        live.close()
         monitor.stop()
         if cfg.profile:
             await engine.stop_profile()

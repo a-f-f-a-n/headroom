@@ -3,6 +3,7 @@
 import json
 import random
 import zipfile
+from pathlib import Path
 
 
 def plan(name):
@@ -88,6 +89,59 @@ def plan(name):
             kv_mib=960,
         )
         jobs["thinking925-1"]["adaptive_thinking"] = True
+        return jobs
+    if name == "capacity":
+        trio = ["fcfs_async", "guarded_v4_table", "guarded_v4_table_async"]
+        for seed in (1601, 1602, 1603):
+            group(
+                f"cap{seed}",
+                trio,
+                seed=seed,
+                workload="capacity",
+                requests=384,
+                rate=1,
+                kv_mib=960,
+                interactive=256,
+            )
+        for seed, mode in [(1611, "azure"), (1612, "burst")]:
+            group(
+                f"cap{seed}",
+                trio,
+                seed=seed,
+                workload=mode,
+                requests=24,
+                rate=2,
+                kv_mib=960,
+                fixed=True,
+            )
+        for seed, model in [(1621, "1.7B"), (1622, "4B")]:
+            group(
+                f"cap{seed}",
+                trio,
+                seed=seed,
+                workload="graded_holdout",
+                requests=48,
+                model=model,
+                context=2048,
+                rate=6,
+                kv_mib=768,
+                interactive=256,
+            )
+        group(
+            "cap1631",
+            trio,
+            seed=1631,
+            workload="mixed_lookup",
+            requests=18,
+            rate=4,
+            interactive=256,
+            reasoning=2048,
+            kv_mib=960,
+        )
+        for job in jobs.values():
+            if job["policy"].endswith("_async"):
+                job["policy"] = job["policy"].removesuffix("_async")
+                job["async_scheduling"] = True
         return jobs
     if name == "ladder":
         for seed in range(1501, 1506):
@@ -377,7 +431,7 @@ def verify_campaign(path, jobs, commit):
                 raise ValueError("Trial settings changed")
             if cfg.get("adaptive_thinking", False) != params.get("adaptive_thinking", False):
                 raise ValueError("Unexpected thinking policy")
-            if key.startswith(("ladder", "control1501")):
+            if key.startswith(("ladder", "control1501", "cap16")):
                 if cfg.pop("async_scheduling") != params.get("async_scheduling", False):
                     raise ValueError("Unexpected overlap mode")
                 versions = {r["name"]: r["version"] for r in json.loads(m["packages"])}
@@ -385,7 +439,8 @@ def verify_campaign(path, jobs, commit):
                     "T4" not in m["gpu"]
                     or versions["vllm"] != "0.35.0"
                     or versions["transformers"] != "5.25.1"
-                    or m["revision"] != "c1899de289a04d12100db370d81485cdf75e47ca"
+                    or m["revision"]
+                    != json.loads(Path("configs/qwen3_revisions.json").read_text())[cfg["model"]]
                 ):
                     raise ValueError("Unexpected runtime")
             if key.startswith("thinking925-"):
