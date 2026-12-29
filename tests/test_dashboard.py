@@ -77,3 +77,16 @@ def test_offline_file_has_embedded_assets(tmp_path):
     assert "<script src=" not in html
     assert "const DATA=" in html
     assert "function benchmarks()" in html
+
+
+def test_dashboard_matches_archived_runs():
+    from scripts.build_dashboard import ROOT, build
+
+    data = build()
+    packaged = (ROOT / "data.js").read_text().removeprefix("const DATA=").removesuffix(";\n")
+    assert data == json.loads(packaged)
+    assert len(data["runs"]) == 10
+    assert len(data["capacity"]) == 24
+    for run in data["runs"]:
+        assert run["samples"][-1][3] == (18 if run["policy"].startswith("mixed-") else 96)
+        assert bool(run["steps"]) == (run["policy"] != "mixed-fcfs_async")

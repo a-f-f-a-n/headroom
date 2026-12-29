@@ -23,4 +23,3 @@ python -m benchmarks.replay_sim_fidelity --matrix-dir results/gpu_m10 --sim-cfg-
 ```
 
 To reproduce the [mixed results](mixed_results.md), follow the CPU commands there. Use [the T4 report](paced_results.md) for offline hardware analysis. To explore the replication by class, download `experiments/explorer.html` and open it locally.
-
