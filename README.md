@@ -7,13 +7,24 @@
 
 **For fast starts, stock vLLM won.** On a T4 with Qwen3-0.6B, stock passed the strict capacity test through **4 requests/s** (first-token P95 below 300 ms and at least 99% deadline attainment). Async v4 missed the first-token target in **all three 72-second windows** at 4, 5 and 6 requests/s. Headroom remains experimental. [Hardware limits and validation on another host](docs/host_validation.md)
 
-| NVIDIA T4 · Qwen3-0.6B · 6 requests/s for 72 seconds | On time | Correct and on time | First token P95 ↓ | Per-token P95 ↓ |
-|---|---:|---:|---:|---:|
-| Stock vLLM async | 371/432 | 337 | **390 ms** | 92.9 ms |
-| Calibrated v4 | 348/432 | 316 | 2,841 ms | 51.8 ms |
-| Async calibrated v4 | **432/432** | **388** | 1,405 ms | **44.8 ms** |
+| NVIDIA T4 · Qwen3-0.6B · 6 req/s for 72 s | On time | Correct and on time | First token P95 | Per-token P95 | End-to-end P95 |
+|---|---:|---:|---:|---:|---:|
+| Stock vLLM async | 371/432 | 337 | **390 ms** | 92.9 ms | **1.934 s** |
+| Calibrated v4 | 348/432 | 316 | 2,841 ms | 51.8 ms | 3.679 s |
+| Async calibrated v4 | **432/432** | **388** | 1,405 ms | **44.8 ms** | 2.079 s |
 
-At 6 requests/s, async v4 delivered **61 more timely answers** than stock. First-token P95 rose by about a second. This table covers one matched parcel-retrieval seed. “Correct” uses a [validated parser](docs/slack_results.md#accuracy-after-parsing). No reply matched the requested bare six digits exactly. [All rates and negative results](docs/capacity_results.md)
+**What counts as on time?** Short requests allowed 600 ms to the first token and first visible answer, 50 ms per subsequent token on average, and 5 s total. Long requests allowed 2.5 s, 60 ms and 22 s respectively. The 300 ms capacity target is a separate test.
+
+**The advantage depends on token pacing.** Rescoring the same 432 responses per policy with looser per-token limits shrank async v4’s lead over stock from 61 to 1. All other deadlines and recorded timings stayed fixed.
+
+| Per-token limit (short / long) | Stock | Sync v4 | Async v4 |
+|---|---:|---:|---:|
+| 50 / 60 ms (published) | 371 | 348 | 432 |
+| 60 / 72 ms (1.2×) | 393 | 379 | 432 |
+| 75 / 90 ms (1.5×) | 408 | 379 | 432 |
+| 125 / 150 ms (2.5×) | 431 | 379 | 432 |
+
+This is one matched parcel-retrieval seed. “Correct” uses a [validated parser](docs/slack_results.md#accuracy-after-parsing). No reply matched the requested bare six digits exactly. [Reproduce the sensitivity check](docs/capacity_results.md#per-token-deadline-sensitivity) · [Admission fairness and CPU trade-offs](docs/host_validation.md#admission-fairness)
 
 ## Try it in a browser
 
@@ -35,7 +46,7 @@ To install the package and launch the demo in one command, run `python -m pip in
 - **Overload.** At 10 requests/s, async v4 met **140/144** deadlines versus **28/144** for stock. Mean first-token P95 rose from 856 to 2,138 ms. These short windows do not establish sustainable throughput. [Paired measurements](experiments/capacity_summary.csv)
 - **Larger models.** On Qwen3-1.7B, async v4 met **29/48** deadlines versus **20/48** for stock with identical generated tokens. At 4B the counts fell to 5 and 0. All policies struggled on Azure and BurstGPT length replays. [Transfer tests](docs/capacity_results.md#transfer-tests)
 
-The published T4 campaign predates the [request metadata refactor](docs/architecture.md#request-metadata). It covers 7,182 requests across 27 trials. A timely answer must meet its class deadlines for starting, delivering visible content, streaming and finishing. The separate 300 ms target tests responsiveness across the workload. All policies used vLLM 0.35.0, Transformers 5.25.1 and [pinned Qwen3 revisions](configs/qwen3_revisions.json). Hardware tests used one T4 per matched group. The longer and transfer probes each used a single seed.
+The published T4 campaign predates the [request metadata refactor](docs/architecture.md#request-metadata) and the [admission fairness change](docs/host_validation.md#admission-fairness). It covers 7,182 requests across 27 trials. A timely answer must meet its class deadlines for starting, delivering visible content, streaming and finishing. The separate 300 ms target tests responsiveness across the workload. All policies used vLLM 0.35.0, Transformers 5.25.1 and [pinned Qwen3 revisions](configs/qwen3_revisions.json). Hardware tests used one T4 per matched group. The longer and transfer probes each used a single seed.
 
 ## How it works
 

@@ -39,6 +39,12 @@ Stock passed at 4 in both studies. At 5 its 98.89% deadline attainment narrowly 
 
 Across [3,240 requests](../experiments/sustained.csv) there were no failures, length stops, raw exact matches or recorded Headroom preemptions. Parsed accuracy was 957/1,080 for stock and sync v4, 955/1,080 for async v4. [Output sequences](../experiments/sustained_sequences.csv) differed four times between stock and sync, five between stock and async v4, and five between the two v4 variants. The longer test has one seed, so no across-seed confidence interval is reported.
 
+### Per-token deadline sensitivity
+
+Run `python -m benchmarks.tpot_sensitivity` from the checkout root to regenerate [all 36 scores](../experiments/tpot_sensitivity.csv) from the verified seed 1641 archive. The script multiplies each request’s TPOT deadline by 1, 1.2, 1.5 and 2.5. It preserves the original token streams, timestamps, completion checks and other deadlines. TPOT measures the average interval after the first token for each response.
+
+At 6 requests/s stock missed the original per-token limit 61 times. One of those requests also missed the first-token target, so even at 2.5× it reached only 431/432. Synchronous v4 still missed 53 first-token deadlines. Async v4 met all original class deadlines but had a higher end-to-end P95 than stock (2.079 versus 1.934 seconds). A scheduler configured with different token budgets could make different decisions. This retrospective check measures sensitivity to scoring only.
+
 ## Transfer tests
 
 These are individual probes using the same 0.6B cost table without refitting. Each cell counts timing passes. Model-size probes used a 2,048-token context and 768 MiB KV budget. Other probes used 960 MiB.

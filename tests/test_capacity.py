@@ -83,3 +83,18 @@ def test_sustained_uses_equal_duration_and_fresh_inputs():
         assert len(rows) == 72 * rate
         assert 0 <= rows[0]["arrival_time_s"] - 81 * i < 0.25
         assert 71.7 < rows[-1]["arrival_time_s"] - 81 * i < 72
+
+
+def test_sustained_tpot_sensitivity():
+    import csv
+    from pathlib import Path
+
+    from benchmarks.tpot_sensitivity import rescore
+
+    rows = rescore()
+    with Path("experiments/tpot_sensitivity.csv").open() as f:
+        assert list(csv.DictReader(f)) == [{k: str(v) for k, v in r.items()} for r in rows]
+    with Path("experiments/sustained.csv").open() as f:
+        baseline = {(r["policy"], int(r["rate"])): int(r["hits"]) for r in csv.DictReader(f)}
+    assert {(r["policy"], r["rate"]): r["hits"] for r in rows if r["factor"] == 1} == baseline
+    assert [r["hits"] for r in rows if r["rate"] == 6 and r["factor"] == 2.5] == [431, 379, 432]
