@@ -90,6 +90,22 @@ def plan(name):
         )
         jobs["thinking925-1"]["adaptive_thinking"] = True
         return jobs
+    if name == "sustained":
+        group(
+            "cap1641",
+            ["fcfs_async", "guarded_v4_table", "guarded_v4_table_async"],
+            seed=1641,
+            workload="sustained",
+            requests=1080,
+            rate=4,
+            kv_mib=960,
+            interactive=256,
+        )
+        for job in jobs.values():
+            if job["policy"].endswith("_async"):
+                job["policy"] = job["policy"].removesuffix("_async")
+                job["async_scheduling"] = True
+        return jobs
     if name == "capacity":
         trio = ["fcfs_async", "guarded_v4_table", "guarded_v4_table_async"]
         for seed in (1601, 1602, 1603):

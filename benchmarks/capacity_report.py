@@ -18,7 +18,7 @@ from benchmarks.slack_report import LATENCY, paired
 from benchmarks.sweep import write
 from headroom.metrics.collector import is_slo_met, timing_checks
 from headroom.types import RequestRecord
-from headroom.workloads.capacity import RATES
+from headroom.workloads.capacity import RATES, SUSTAINED_RATES, WINDOW_SECONDS
 from scripts.pilot_report import decoded_boundary
 
 BASE = "fcfs_async"
@@ -27,8 +27,8 @@ ASYNC = TABLE + "_async"
 POLICIES = (BASE, TABLE, ASYNC)
 
 
-def verified(roots, partial=False):
-    expected = plan("capacity")
+def verified(roots, partial=False, campaign="capacity"):
+    expected = plan(campaign)
     seen = set()
     commit = None
     for root in roots:
@@ -90,13 +90,13 @@ def describe(records, rate, previous_end, fixed):
     return result, end
 
 
-def evaluate(roots, local=None, partial=False):
+def evaluate(roots, local=None, partial=False, campaign="capacity"):
     from transformers import AutoTokenizer
 
     tokenizers = {}
     rows = []
     outputs = defaultdict(dict)
-    for z, key, job in verified(roots, partial):
+    for z, key, job in verified(roots, partial, campaign):
         m = json.loads(z.read(key + "/manifest.json"))
         records = [RequestRecord(**json.loads(line)) for line in z.open(key + "/records.jsonl")]
         model = m["config"]["model"]
@@ -110,8 +110,16 @@ def evaluate(roots, local=None, partial=False):
             raise ValueError("Invalid answer boundary")
         group = defaultdict(list)
         for r in records:
-            rate = int(r.metadata["regime_phase"]) if job["workload"] == "capacity" else job["rate"]
+            rate = (
+                int(r.metadata["regime_phase"])
+                if job["workload"] in ("capacity", "sustained")
+                else job["rate"]
+            )
             group[rate].append(r)
+        if job["workload"] == "sustained" and {
+            r: len(rows_at_rate) for r, rows_at_rate in group.items()
+        } != {r: r * WINDOW_SECONDS for r in SUSTAINED_RATES}:
+            raise ValueError("Invalid sustained windows")
         previous = 0
         for rate, rs in sorted(group.items()):
             if job["workload"] == "capacity" and len(rs) != 48:
@@ -223,7 +231,15 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("roots", type=Path, nargs="+")
     p.add_argument("--local", type=Path)
+    p.add_argument("--sustained", action="store_true")
     args = p.parse_args()
+    if args.sustained:
+        data, diffs = evaluate(args.roots, args.local, campaign="sustained")
+        for row in data:
+            row["passed"] = passes([row])
+        write(Path("experiments/sustained.csv"), data)
+        write(Path("experiments/sustained_sequences.csv"), diffs)
+        raise SystemExit(0)
     data, diffs = evaluate(args.roots, args.local)
     summary = summarize(data)
     write(Path("experiments/capacity.csv"), data)

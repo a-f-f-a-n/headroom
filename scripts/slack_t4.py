@@ -97,8 +97,8 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
         gate()
     jobs = plan(campaign)
     if groups:
-        if campaign not in ("ladder", "capacity"):
-            raise ValueError("Only ladder groups can be split")
+        if campaign not in ("ladder", "capacity", "sustained"):
+            raise ValueError("Select complete seed groups")
         jobs = split_ladder(jobs, groups)
     root.mkdir(parents=True, exist_ok=False)
     source = root / "pilot.zip"
@@ -116,7 +116,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
             key: jobs[key] for key in previous["finished"] if key not in previous.get("errors", [])
         }
         verify_campaign(archive, done, commit)
-        if campaign in ("ladder", "capacity"):
+        if campaign in ("ladder", "capacity", "sustained"):
             for key in list(done):
                 group = key.rsplit("-", 1)[0]
                 if any(k not in done for k in jobs if k.rsplit("-", 1)[0] == group):
@@ -187,7 +187,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
                         if hashlib.sha256(target.read_bytes()).hexdigest() != digest:
                             raise RuntimeError("Digest mismatch")
                         subset = {k: jobs[k] for k in list(jobs)[:n]}
-                        if campaign in ("ladder", "capacity"):
+                        if campaign in ("ladder", "capacity", "sustained"):
                             import zipfile
 
                             with zipfile.ZipFile(target) as z:

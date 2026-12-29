@@ -10,13 +10,23 @@ from headroom.workloads.graded import graded
 RATES = (1, 2, 4, 5, 6, 8, 10, 12)
 
 
+SUSTAINED_RATES = (4, 5, 6)
+WINDOW_SECONDS = 72
+
+
 def capacity(cfg):
     size, extra = divmod(cfg.num_prompts, len(RATES))
-    if extra or not size:
+    if cfg.workload_mode == "sustained":
+        windows = [(r, r * WINDOW_SECONDS) for r in SUSTAINED_RATES]
+        if sum(n for _, n in windows) != cfg.num_prompts:
+            raise ValueError("Sustained test requires 1080 requests")
+    elif extra or not size:
         raise ValueError("Use equal-sized rate windows")
+    else:
+        windows = [(r, size) for r in RATES]
     rows = []
     start = 0.0
-    for index, rate in enumerate(RATES):
+    for index, (rate, size) in enumerate(windows):
         phase = replace(
             cfg,
             workload_mode="graded_holdout",

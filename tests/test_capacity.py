@@ -70,3 +70,16 @@ def test_policy_controls_and_contiguous_gate():
         for p in POLICIES
     ]
     assert set(summarize(rows)["capacity"].values()) == {4}
+
+
+def test_sustained_uses_equal_duration_and_fresh_inputs():
+    jobs = plan("sustained")
+    assert {label(j) for j in jobs.values()} == set(POLICIES)
+    cfg = VLLMRunConfig(workload_mode="sustained", num_prompts=1080, seed=1641)
+    prompts = _build_prompts(cfg)
+    assert len({p["request_id"] for p in prompts}) == 1080
+    for i, rate in enumerate((4, 5, 6)):
+        rows = [p for p in prompts if p["regime_phase"] == str(rate)]
+        assert len(rows) == 72 * rate
+        assert 0 <= rows[0]["arrival_time_s"] - 81 * i < 0.25
+        assert 71.7 < rows[-1]["arrival_time_s"] - 81 * i < 72
