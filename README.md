@@ -1,11 +1,15 @@
 # Headroom
 
 [![CI](https://github.com/a-f-f-a-n/headroom/actions/workflows/ci.yml/badge.svg)](https://github.com/a-f-f-a-n/headroom/actions/workflows/ci.yml)
-[Download interactive demo](https://github.com/a-f-f-a-n/headroom/raw/refs/heads/main/docs/headroom-demo.zip) · [T4 benchmarks](docs/capacity_results.md) · [Architecture](docs/architecture.md) · [Live monitoring](docs/dashboard.md)
+[Start here](docs/README.md) · [Download interactive demo](https://github.com/a-f-f-a-n/headroom/raw/refs/heads/main/docs/headroom-demo.zip) · [T4 benchmarks](docs/capacity_results.md) · [Architecture](docs/architecture.md) · [Live monitoring](docs/dashboard.md)
 
-**Headroom keeps more answers on deadline under overload by making new requests wait longer for their first token.** It runs inside vLLM and limits how much of each GPU batch goes to reading new prompts while answers are streaming.
+Headroom is an experimental scheduler for serving language models on one GPU with vLLM. When a long prompt arrives, the GPU has to split its time between reading that prompt and writing answers already in progress. Headroom limits how much of the prompt it reads in each batch so those answers keep moving.
 
-**For fast starts, stock vLLM won.** On a T4 with Qwen3-0.6B, stock passed the strict capacity test through **4 requests/s** (first-token P95 below 300 ms and at least 99% deadline attainment). Async v4 missed the first-token target in **all three 72-second windows** at 4, 5 and 6 requests/s. Headroom remains experimental. [Hardware limits and validation on another host](docs/host_validation.md)
+**The trade-off is slower starts.** At 6 requests per second, async v4 met 61 more deadlines than stock vLLM in a 72-second T4 run. First-token P95 rose from 390 ms to 1,405 ms. Stock met the stricter capacity target through 4 requests per second. Async v4 missed the 300 ms first-token target in all three longer tests.
+
+**Try it locally** with `python demo.py` from a checkout and open [localhost:8765](http://127.0.0.1:8765). The dashboard replays measured GPU runs using Python 3.11+ with no dependencies. [Follow the five-minute walkthrough](docs/README.md#five-minutes-with-the-project).
+
+## What changed under load?
 
 | NVIDIA T4 · Qwen3-0.6B · 6 req/s for 72 s | On time | Correct and on time | First token P95 | Per-token P95 | End-to-end P95 |
 |---|---:|---:|---:|---:|---:|
@@ -24,17 +28,11 @@
 | 75 / 90 ms (1.5×) | 408 | 379 | 432 |
 | 125 / 150 ms (2.5×) | 431 | 379 | 432 |
 
-This is one matched parcel-retrieval seed. “Correct” uses a [validated parser](docs/slack_results.md#accuracy-after-parsing). No reply matched the requested bare six digits exactly. [Reproduce the sensitivity check](docs/capacity_results.md#per-token-deadline-sensitivity) · [Admission fairness and CPU trade-offs](docs/host_validation.md#admission-fairness)
+These results use one matched parcel-retrieval seed. P95 is the 95th percentile. “Correct” uses a [validated parser](docs/slack_results.md#accuracy-after-parsing). No reply matched the requested bare six digits exactly. [Reproduce the sensitivity check](docs/capacity_results.md#per-token-deadline-sensitivity) · [Admission fairness and CPU trade-offs](docs/host_validation.md#admission-fairness)
 
 ## Try it in a browser
 
-[Download the demo ZIP](https://github.com/a-f-f-a-n/headroom/raw/refs/heads/main/docs/headroom-demo.zip), extract it and open **Headroom.html**. It works offline with recorded GPU telemetry. From a checkout, Python 3.11+ can serve the same dashboard using only the standard library.
-
-```bash
-python demo.py
-```
-
-Open [localhost:8765](http://127.0.0.1:8765). Press play, click a scheduling decision, then switch schedulers. Under **Benchmarks**, select **6 req/s · 72 seconds** to inspect the comparison above.
+[Download the demo ZIP](https://github.com/a-f-f-a-n/headroom/raw/refs/heads/main/docs/headroom-demo.zip), extract it and open **Headroom.html**. The replay works offline. Press play, click a scheduling decision, then switch schedulers. Under **Benchmarks**, select **6 req/s · 72 seconds** to inspect the comparison above.
 
 [![Headroom inference monitor showing GPU utilization, cache occupancy, request queues, deadline attainment, throughput and individual scheduler decisions](docs/dashboard.png)](https://github.com/a-f-f-a-n/headroom/raw/refs/heads/main/docs/headroom-demo.zip)
 
@@ -50,6 +48,8 @@ To install the package and launch the demo in one command, run `python -m pip in
 The original T4 capacity campaign predates the [request metadata refactor](docs/architecture.md#request-metadata) and the [admission fairness change](docs/host_validation.md#admission-fairness). It covers 7,182 requests across 27 trials. A timely answer must meet its class deadlines for starting, delivering visible content, streaming and finishing. The separate 300 ms target tests responsiveness across the workload. All policies used vLLM 0.35.0, Transformers 5.25.1 and [pinned Qwen3 revisions](configs/qwen3_revisions.json). Hardware tests used one T4 per matched group. The longer and transfer probes each used a single seed.
 
 ## How it works
+
+[Follow one request through the code](docs/README.md#follow-one-request-through-the-code) · [Read the architecture guide](docs/architecture.md)
 
 ![Headroom data flow from workloads through GPU execution or simulation to telemetry, the dashboard and paired reports](docs/architecture.svg)
 
@@ -78,7 +78,15 @@ pytest
 
 [Run a CPU experiment](docs/cpu_demo.md) · [Rebuild the GPU reports](docs/capacity_results.md#why-seed-1601-was-repeated) · [Rebuild the offline demo](docs/dashboard.md#rebuild-the-offline-version)
 
-The implementation lives in `headroom/`, experiments in `benchmarks/` and the browser UI in `dashboard/`. The [raw archives](results/) and [derived measurements](experiments/) are separate so reviewers can check the claims without renting a GPU.
+### Repository map
+
+| I want to… | Start here |
+|---|---|
+| Understand the scheduling decision | [vLLM adapter](headroom/engine/vllm_scheduler.py), [admission](headroom/engine/admission.py) and [pacing](headroom/engine/pacing.py) |
+| Try a policy without a GPU | [Simulator](headroom/simulator/) and [policies](headroom/schedulers/) |
+| Verify a result | [Benchmark commands](benchmarks/README.md), [raw runs](results/) and [derived tables](experiments/) |
+| Change the monitor | [Dashboard source](dashboard/) and [replay builder](scripts/build_dashboard.py) |
+| Find a previous study or an old module | [History and migration guide](docs/history.md) |
 
 ## License
 

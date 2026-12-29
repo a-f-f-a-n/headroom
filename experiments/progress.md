@@ -1,4 +1,6 @@
-# Research progress
+# Research progress · M13–M96
+
+> Historical record. See the [study index](../docs/history.md) for later work.
 
 ## M13 • Measurement repair
 - [Contract and evidence](../docs/validation.md), [replay inventory](legacy_audit.csv). Historical termination cannot be recovered. Preserved all prior files.

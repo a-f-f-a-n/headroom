@@ -20,7 +20,7 @@ Start at the repository root with the [development dependencies](../README.md#de
 | [reports](reports/) | Validate archives, pair runs and summarize outcomes. Start with [the capacity report](reports/capacity_report.py). |
 | [plots](plots/) | Render charts and standalone HTML explorers from measurements. |
 
-The top level holds GPU entry points. [campaign.py](campaign.py) defines trial settings and checks the outputs. [pilot.py](pilot.py) runs a single engine. [campaign_preflight.py](campaign_preflight.py) checks inputs and [validate_host.py](validate_host.py) checks host evidence. [mixed_probe.py](mixed_probe.py) measures batch costs. Running a pilot or probe requires a provisioned GPU. See the [live pilot instructions](../docs/dashboard.md#follow-a-live-pilot).
+The top level holds GPU entry points. [campaign.py](campaign.py) defines trial settings and checks the outputs. [pilot.py](pilot.py) runs a single engine. [campaign_preflight.py](campaign_preflight.py) checks inputs and [validate_host.py](validate_host.py) runs a paired GPU comparison or checks saved evidence. [mixed_probe.py](mixed_probe.py) measures batch costs. Running a pilot or probe requires a provisioned GPU. See the [live pilot instructions](../docs/dashboard.md#follow-a-live-pilot).
 
 ## Adapting older commands
 

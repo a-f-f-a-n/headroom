@@ -1,6 +1,8 @@
-# Experiment Ledger
+# Initial GPU ledger · M0–M12
 
-All real-GPU (Google Colab) and major reproducible simulation experiments are recorded here and in [`ledger.jsonl`](ledger.jsonl).
+> Historical record. See the [study index](../docs/history.md) for later work.
+
+Early Colab runs and simulation experiments are recorded here and in [`ledger.jsonl`](ledger.jsonl).
 
 ## Budget Rules
 

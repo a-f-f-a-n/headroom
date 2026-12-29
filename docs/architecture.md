@@ -1,5 +1,7 @@
 # How Headroom serves and measures a request
 
+![Request path through simulation, vLLM and the monitor](architecture.svg)
+
 ![Workload driver, execution, telemetry and inspection](architecture.svg)
 
 The [pilot](../benchmarks/pilot.py) pins model and tokenizer revisions and writes a manifest before submitting the first request. The [runner](../headroom/engine/vllm_runner.py) schedules arrivals against a monotonic clock. The client measures delivery relative to intended arrival, including time spent waiting for submission. A separate sampler records GPU utilization.
@@ -15,9 +17,9 @@ The [pilot](../benchmarks/pilot.py) pins model and tokenizer revisions and write
 
 The CPU simulator is an independent discrete-event model. Its estimates support screening and diagnosis. Only GPU runs supply device utilization. See the [replay and timing study](slack_results.md) for gaps between the two paths.
 
-## Scheduler Mechanism Decomposition
+## Five scheduling decisions
 
-`SchedulerPolicy` separates concerns that papers often conflate:
+`SchedulerPolicy` separates five decisions:
 
 1. **Request ordering (`order_waiting`, `order_running_for_batch`):** Determines queue priority.
 2. **Admission control (`can_admit`, `admission_block_reserve`):** Gates entry using KV memory headroom before overflow.

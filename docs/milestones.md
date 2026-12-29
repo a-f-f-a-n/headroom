@@ -1,4 +1,6 @@
-# Milestones
+# Early milestones · M0–M12
+
+> Historical record. See the [study index](history.md) for later work.
 
 - [x] **M0 — Environment & Repo Setup (`b78a66e`):** Inspected repo, verified Colab CLI auth (`199.76` CU), scaffolded modular package, CI, and experiment ledger.
 - [x] **M1 — Literature Review (`b78a66e`):** Synthesized foundational and 2025–2026 scheduling research and built comparison matrix.
