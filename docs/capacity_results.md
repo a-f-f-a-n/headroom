@@ -86,3 +86,17 @@ Each directory contains a usage ledger and SHA-256-verified archive. [Trial defi
 ### GPU usage
 
 The eight new assignments (including the diagnostic pilot) used an estimated 2.923 CU at 1.32 CU/hour by elapsed time. The [ledger](../experiments/colab_usage.csv) totals 5.402 CU including the earlier slack and ladder assignments against the 6 CU phase limit. Live balances moved from 191.61 to 189.28 CU over the eight assignments. Balance readings and elapsed estimates differ, so use the higher elapsed estimate for budgeting. Each run was downloaded, digest-checked and stopped. The final live check showed zero assignments.
+
+### Where the slowest starts spent their time
+
+In each 72-second window, take the slowest 5% of starts, rounding the count up. Every selected request was long-context for both v4 variants. The table shows **means for those same requests** in async v4, in milliseconds. Each row adds up before rounding. The means describe the tail and differ from the P95 threshold.
+
+| Requests/s | Tail count | Arrival to engine enqueue | Enqueue to first scheduled batch | First schedule to token | Total |
+|---:|---:|---:|---:|---:|---:|
+| 4 | 15 | 40 | 4 | 356 | 400 |
+| 5 | 18 | 41 | 137 | 423 | 602 |
+| 6 | 22 | 39 | 1,185 | 381 | 1,605 |
+
+At 6 requests/s queueing accounted for 74% of time to first token in this group. At 4 requests/s it accounted for 1%. The final interval includes prompt processing, gaps between chunks and delivery to the client. These timestamps cannot separate their individual costs. Stock lacks the scheduler events for this breakdown. The run predates the age guard.
+
+Run `python -m benchmarks.ttft_tail` to regenerate [both v4 breakdowns](../experiments/ttft_tail.csv) from the verified sustained archive.

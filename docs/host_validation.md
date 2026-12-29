@@ -47,6 +47,20 @@ The simulator recorded four FCFS failures on Azure at 2 requests/s and none for 
 
 Calibrated v4 now gives the oldest eligible request first access to the available KV blocks once its wait reaches the greater of 2.5 seconds and 55% of its end-to-end deadline by default. If it still fails the admission check, the scheduler lets running requests drain before admitting newer ones. It checks the queue again each step. A context larger than the entire cache cannot trigger this protection. A pessimistic output forecast alone does not disqualify a prompt that fits. The guard changes admission order without allocating extra memory. It cannot promise completion under arbitrary preemption or indefinitely running jobs.
 
-The [synthetic test](../tests/test_admission_fairness.py) starts with ten 25-block jobs in a 1,000-block pool, replacing one every 10 ms. With protection disabled by a high age threshold, a 900-block request stayed queued for 10,000 steps. With the default threshold it entered within ten steps of aging. This tests queue logic on CPU.
+The [synthetic test](../tests/test_admission_fairness.py) starts with ten 25-block jobs in a 1,000-block pool, replacing one every 10 ms. With protection disabled, a 900-block request stayed queued for 10,000 steps. It entered after 12.17 seconds with the default guard and 12.04 seconds with gradual reservation. This tests queue logic on CPU.
 
-Compared with [the previous CPU results](https://github.com/a-f-f-a-n/headroom/blob/11c1852/experiments/service_windows.csv), the guard cost 12 net timely responses across 4,320 simulated v4 observations. At 2 requests/s, Azure at 192 blocks fell from 96 to 91. BurstGPT at 192 and 384 blocks fell from 117 to 111 and 108 to 107. Long-input pass totals were unchanged in each setting. This is a fairness trade-off, with no demonstrated aggregate long-input gain. The published T4 measurements predate the change.
+Compared with [the previous CPU results](https://github.com/a-f-f-a-n/headroom/blob/11c1852/experiments/service_windows.csv), the guard cost 12 net timely responses across 4,320 simulated v4 observations. At 2 requests/s, Azure at 192 blocks fell from 96 to 91. BurstGPT at 192 and 384 blocks fell from 117 to 111 and 108 to 107. Long-input pass totals were unchanged in each setting. This is a fairness trade-off, with no demonstrated aggregate long-input gain. The original T4 capacity measurements predate the change.
+
+### Does reserving space earlier help?
+
+Set `HEADROOM_ADMISSION_MODE` for calibrated v4 or use the pilot's `--admission-mode`. The default `hard` guard stops backfill at the age limit. The experimental `gradual` mode gives the oldest eligible request priority after 75% of its limit. If it cannot fit, the scheduler discounts a growing fraction of its estimated block demand from the space available to newer requests. The fraction rises linearly to 100% at the limit, when the usual guard takes over. Running requests retain their memory. Mode `off` disables protection for comparison.
+
+Run `python -m benchmarks.reservation` to reproduce [216 simulations](../experiments/reservation.csv) on the same 72 conditions per mode described above. The latency columns average the 72 within-window P95s. The 4,320 observations per mode reuse 1,080 source records across four settings.
+
+| Mode | On time | Long inputs on time | First token P95 mean | Long first token P95 mean | Preemptions |
+|---|---:|---:|---:|---:|---:|
+| Off | 2,055 | 828 | 14.43 s | 16.71 s | 3 |
+| Default | 2,043 | 828 | 14.18 s | 14.57 s | 4 |
+| Gradual | 2,044 | 828 | 14.13 s | 14.46 s | 4 |
+
+All requests completed. At 0.5 requests/s all modes tied on deadline counts. At 2 requests/s they met 390, 378 and 379 of 2,160 deadlines respectively. Gradual reservation beat the default on timely requests per second in seven windows, tied in 58 and lost in seven. A one-request net gain and unchanged long-input total give little reason to switch defaults. Gradual remains CPU-only in this evaluation.
