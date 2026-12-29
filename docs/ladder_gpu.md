@@ -37,7 +37,7 @@ The [full analysis](../experiments/ladder_gpu.json) contains seed differences, e
 | Async minus sync v2, attainment points | +10.83 | [+5.00, +19.38] | 0.0625 |
 | Async minus sync v2, timely/s | +0.649 | [+0.304, +1.157] | 0.0625 |
 
-Async v2 gained 26, 5, 4, 11 and 6 timely answers per seed with identical output sequences to synchronous v2. Its strongest gain was faster output after the first token. V4 remains synchronous because its controller treats the interval between dispatches as completed GPU work. A future async v4 would need to track outstanding work explicitly.
+Async v2 gained 26, 5, 4, 11 and 6 timely answers per seed with identical output sequences to synchronous v2. Its strongest gain was faster output after the first token. V4 ran synchronously in this campaign. The [follow-up](capacity_protocol.md) tracks outstanding work explicitly to test async v4.
 
 ## Controls and probe
 

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 336" role="img" aria-labelledby="title desc">
+<title id="title">Headroom architecture</title>
+<desc id="desc">Traffic flows through the CPU simulator or vLLM on a GPU. Device samples, scheduler decisions and client timestamps feed live monitoring and offline reports.</desc>
+<defs>
+<marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#538980"/></marker>
+<style>
+text{font:14px 'DejaVu Sans',sans-serif;fill:#466269}.title{font-size:17px;font-weight:bold;fill:#122e32}.label{font-size:12px;letter-spacing:1.6px;font-weight:bold;fill:#167763}.card{fill:#fff;stroke:#cedfdd}.wire{stroke:#538980;stroke-width:2;fill:none;marker-end:url(#arrow)}
+</style>
+</defs>
+<rect width="1000" height="336" rx="16" fill="#f3f7f7"/>
+<g class="wire">
+<path d="M216 165H238V97H259"/><path d="M216 183H238V240H259"/>
+<path d="M502 97H522V165H544"/><path d="M502 240H522V183H544"/>
+<path d="M740 166H762V97H783"/><path d="M740 183H762V240H783"/>
+</g>
+<text class="label" x="24" y="30">01  TRAFFIC</text>
+<text class="label" x="262" y="30">02  EXECUTION</text>
+<text class="label" x="546" y="30">03  TELEMETRY</text>
+<text class="label" x="786" y="30">04  INSPECTION</text>
+<rect class="card" x="22" y="104" width="194" height="140" rx="12"/>
+<text x="38" y="135" class="title">Workload driver</text>
+<text x="38" y="166">Seeded retrieval</text><text x="38" y="190">Mixed reasoning</text><text x="38" y="214">Azure + BurstGPT</text>
+<rect x="262" y="47" width="240" height="115" rx="12" fill="#113734"/>
+<text x="280" y="77" class="title" style="fill:white">vLLM on NVIDIA T4</text>
+<text x="280" y="106" style="fill:#a0f0d7">Stock or calibrated v4</text><text x="280" y="131" style="fill:#d6ece7">Batching · KV allocation</text>
+<rect class="card" x="262" y="184" width="240" height="124" rx="12"/>
+<text x="280" y="218" class="title">CPU simulator</text>
+<text x="280" y="247">Policy sweeps · replay</text><text x="280" y="272">Estimated step costs</text>
+<rect class="card" x="546" y="104" width="194" height="140" rx="12"/>
+<text x="562" y="135" class="title">Run artifacts</text>
+<text x="562" y="166">Token timestamps</text><text x="562" y="190">Scheduling events</text><text x="562" y="214">Device samples</text>
+<rect class="card" x="786" y="47" width="192" height="115" rx="12"/>
+<text x="802" y="77" class="title">Dashboard</text>
+<text x="802" y="106">Live GPU counters</text><text x="802" y="131">Recorded replays</text>
+<rect class="card" x="786" y="184" width="192" height="124" rx="12"/>
+<text x="802" y="218" class="title">Paired reports</text>
+<text x="802" y="247">Latency · goodput</text><text x="802" y="272">Answer checks</text>
+</svg>

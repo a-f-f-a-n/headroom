@@ -1,6 +1,6 @@
 # Demonstrating Headroom
 
-Start with the README CPU demo. On seed 42 with the illustrative 400-block config, 32 arrivals and 4 RPS, the complete-run request goodputs were 0.354 (FCFS), 0.632 (Nested WAIT) and 0.572 (v2). This one demonstration is separate from the calibrated sweep. Filter a delayed request across policies, inspect its event list, then show where the KV samples approach capacity. A preemption event establishes a decision. A coincident utilization peak alone cannot establish its cause.
+Start with the [interactive GPU replay](dashboard.md). For the older [CPU demo](cpu_demo.md), use the simulator viewer. On seed 42 with the illustrative 400-block config, 32 arrivals and 4 RPS, the complete-run request goodputs were 0.354 (FCFS), 0.632 (Nested WAIT) and 0.572 (v2). This one demonstration is separate from the calibrated sweep. Filter a delayed request across policies, inspect its event list, then show where the KV samples approach capacity. A preemption event establishes a decision. A coincident utilization peak alone cannot establish its cause.
 
 ## Reading the files
 
@@ -25,7 +25,7 @@ Start with the README CPU demo. On seed 42 with the illustrative 400-block confi
 
 **What would change your conclusion?** Repeat on matched GPU versions, models and arrival traces with independent seeds. Compare full outputs first. Measure overhead against stock FCFS. Check whether the reserve trade-off survives long runs and different memory budgets. Report uncertainty even when differences favor the proposed method.
 
-**Why did you keep v3 experimental after its simulated improvement?** The [replication](mixed_results.md) estimated a 4.7% mean goodput increase over v2. On the [T4](paced_results.md), the five mixed pairs gave a slightly negative mean difference and wide uncertainty. The separate identical-output case reversed the model's ordering. Native vLLM applies a total scheduled-token limit. Simulated decode slots get explicit priority. We still need per-request service traces to distinguish resource contention from native batch order.
+**Why did you keep v3 experimental after its simulated improvement?** The [replication](mixed_results.md) estimated a 4.7% mean goodput increase over v2. On the [T4](paced_results.md), the five mixed pairs gave a slightly negative mean difference and wide uncertainty. The separate identical-output case reversed the model's ordering. Native vLLM applies a total scheduled-token limit. Simulated decode slots get explicit priority. The [controlled investigation](regression_results.md) traced missed decodes to running order under a shared token budget.
 
 **Is the reasoning problem simply slow token generation?** In the mixed T4 pairs, all 30 reasoning requests per policy met their first-token target. Each policy had 17 complete timing passes, eight completed answers failing only time to first visible answer, one missing visible and total deadlines and four incomplete answers. A long reasoning phase can consume the visible-answer allowance even with acceptable token spacing.
 
