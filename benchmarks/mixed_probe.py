@@ -1,4 +1,4 @@
-"""Measure synchronous mixed turns on an already provisioned T4. No allocation."""
+"""Measure synchronous mixed turns on an already provisioned GPU. No allocation."""
 
 import argparse
 import asyncio

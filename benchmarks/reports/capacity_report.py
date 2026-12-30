@@ -112,7 +112,7 @@ def evaluate(roots, local=None, partial=False, campaign="capacity"):
         for r in records:
             rate = (
                 int(r.metadata["regime_phase"])
-                if job["workload"] in ("capacity", "sustained")
+                if job["workload"] in ("capacity", "a100", "sustained")
                 else job["rate"]
             )
             group[rate].append(r)
@@ -120,18 +120,19 @@ def evaluate(roots, local=None, partial=False, campaign="capacity"):
             r: len(rows_at_rate) for r, rows_at_rate in group.items()
         } != {r: r * WINDOW_SECONDS for r in SUSTAINED_RATES}:
             raise ValueError("Invalid sustained windows")
+        variant = "a100_profile" if job.get("calibrate") else label(job)
         previous = 0
         for rate, rs in sorted(group.items()):
-            if job["workload"] == "capacity" and len(rs) != 48:
+            if job["workload"] in ("capacity", "a100") and len(rs) != 48:
                 raise ValueError("Invalid load phase")
             stats, previous = describe(rs, rate, previous, fixed)
             inputs = {r.request_id: r.metadata["output_ids"] for r in rs}
-            outputs[job["seed"], rate][label(job)] = inputs
+            outputs[job["seed"], rate][variant] = inputs
             grading = scores(rs, m, tok)["all"] if not fixed else {}
             rows.append(
                 dict(
                     key=key,
-                    policy=label(job),
+                    policy=variant,
                     seed=job["seed"],
                     model=model.split("-")[-1],
                     workload=job["workload"],
@@ -174,11 +175,11 @@ def passes(group):
     )
 
 
-def summarize(rows, *, workload="capacity", rates=RATES, seeds=(1601, 1602, 1603)):
+def summarize(rows, *, workload="capacity", rates=RATES, seeds=(1601, 1602, 1603), policies=POLICIES):
     capacity = {}
     series = []
     contrasts = {}
-    for policy in POLICIES:
+    for policy in policies:
         highest = 0
         contiguous = True
         for rate in rates:
@@ -222,7 +223,7 @@ def summarize(rows, *, workload="capacity", rates=RATES, seeds=(1601, 1602, 1603
                 m: paired([index[i, b][m] - index[i, a][m] for i in seeds])
                 for m in ("goodput", "attainment", *LATENCY)
             }
-            for a, b in combinations(POLICIES, 2)
+            for a, b in combinations(policies, 2)
         }
     return dict(capacity=capacity, series=series, contrasts=contrasts)
 

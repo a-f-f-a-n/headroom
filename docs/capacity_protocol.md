@@ -28,3 +28,15 @@ After seeing the first stock sweep on seed 1601, choose 4, 5 and 6 requests/s fo
 Repeat the original 72-second windows with seeds 1641, 1642 and 1643 in one T4 assignment. Preserve the original shuffled policy order on 1641. Rotate it on the two new seeds to balance position. The native async scheduler is unchanged. Require the hard guard in the manifest and initialization trace of both v4 variants. Count the steps where waiting for an aged request blocked backfill. This comparison evaluates the current system against stock. It cannot isolate the causal effect of the guard.
 
 The primary comparison is async v4 versus stock at 6 requests/s. Report total counts, means of the three per-window latency percentiles, every seed, token differences and paired uncertainty. Repeat the TPOT sensitivity analysis. Apply the original capacity gates separately at each rate. Keep the original results separate, including the repeated seed.
+
+## A100 transfer protocol
+
+This is a planned hardware transfer test. The T4 measurements above remain the evidence for the published results.
+
+- Use the pinned Qwen3-0.6B and 4B models in FP16 with 960 and 4,096 MiB of KV memory respectively. Compare within a model. All three policies use async scheduling.
+- Compare native stock, calibrated v4 with the original T4 timing table, and the same v4 with a fresh device profile. Keep the hard admission guard on for both v4 variants.
+- For the fresh profile, run an independent synchronous [mixed-step probe](../benchmarks/mixed_probe.py) before starting the measured process. Fit a monotone piecewise-linear curve per observed decoder count using median matched timings, pooling cache occupancies. Extrapolate from the last two knots beyond the probe range. The zero-prompt estimate is extrapolated too. These estimates may differ from asynchronous service time. Keep unmatched probes in the archive.
+- Use seeds 1701, 1703 and 1705 for 0.6B and 1702, 1704 and 1706 for 4B. Rotate scheduler order. Each trial offers 48 parcel requests at each of 4, 6, 8, 12, 16, 24, 32, 48 and 64 requests/s with nine-second gaps. Apply the short-window gates above and flag spillover. A pass at 64 only sets a lower bound on the tested range.
+- Require whole matched triplets on one assignment per seed. Include drain time, failures, length stops, output differences and paired seed uncertainty. The [report](../benchmarks/reports/a100.py) requires all six triplets. This sweep cannot establish sustained throughput.
+
+The runner `scripts.slack_t4` requests A100 hardware only for `--campaign a100`. Select complete groups such as `--groups cap1701 cap1702`. Pass cumulative CU already used for this experiment via `--spent` and a fresh output directory. The separate campaign ceiling is 17.75 CU including setup and retries, with at least 40 CU reserved. Verify live usage before each allocation and after cleanup.
