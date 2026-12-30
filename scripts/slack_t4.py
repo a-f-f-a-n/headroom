@@ -14,7 +14,7 @@ from pathlib import Path
 from benchmarks.campaign import command, plan, verify_campaign
 from scripts.colab_pair import INSTALL, cli, remote_setup, snapshot, usage
 
-GROUPED = ("ladder", "capacity", "sustained", "admission", "guarded_sustained", "a100")
+GROUPED = ("ladder", "capacity", "sustained", "admission", "guarded_sustained", "a100", "l4", "g4")
 
 
 def timestamp():
@@ -132,11 +132,11 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
     # shutdown deadline, cleanup buffer, total cap and reserve unchanged.
     minimum = 0.55 if campaign == "admission" else 1
     cap = 2.5 if campaign == "guarded_sustained" else 6
-    gpu = "A100" if campaign == "a100" else "T4"
-    if gpu == "A100":
+    gpu = campaign.upper() if campaign in ("a100", "l4", "g4") else "T4"
+    if gpu != "T4":
         cap = 17.75
         minimum = 2
-    if (rate and not (gpu == "A100" and rate <= 0.08)) or not 0 <= spent < cap or min(before - 40, cap - spent) < minimum:
+    if (rate and not (gpu != "T4" and rate <= 0.08)) or not 0 <= spent < cap or min(before - 40, cap - spent) < minimum:
         raise RuntimeError("Check balance and concurrent sessions")
     name = "headroom-" + uuid.uuid4().hex[:12]
     session = ["-s", name]

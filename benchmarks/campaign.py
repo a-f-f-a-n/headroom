@@ -90,13 +90,13 @@ def plan(name):
         )
         jobs["thinking925-1"]["adaptive_thinking"] = True
         return jobs
-    if name == "a100":
+    if name in ("a100", "l4", "g4"):
         order = ["fcfs", "original", "calibrated"]
         random.Random(1701).shuffle(order)
         for seed in range(1701, 1707):
             small = seed % 2
             for i, variant in enumerate(order):
-                job = dict(policy="fcfs" if variant == "fcfs" else "guarded_v4_table",
+                job = dict(device=name.upper(), policy="fcfs" if variant == "fcfs" else "guarded_v4_table",
                            model="0.6B" if small else "4B", seed=seed, workload="a100",
                            requests=432, rate=4, interactive=256, kv_mib=960 if small else 4096,
                            async_scheduling=True)
@@ -423,6 +423,8 @@ result.check_returncode()
 """
     args = ["--output", "runs/" + key]
     for k, v in params.items():
+        if k == "device":
+            continue
         args.append("--" + k.replace("_", "-"))
         if v is not True:
             args.append(str(v))
@@ -434,6 +436,11 @@ if result.returncode:
             print(line[:200])
     result.check_returncode()
 """
+
+
+def matches_device(device, gpu):
+    names = ("RTX PRO 6000", "G4") if device == "G4" else (device,)
+    return any(name in gpu for name in names)
 
 
 def verify_campaign(path, jobs, commit):
@@ -510,7 +517,7 @@ def verify_campaign(path, jobs, commit):
                     raise ValueError("Unexpected overlap mode")
                 versions = {r["name"]: r["version"] for r in json.loads(m["packages"])}
                 if (
-                    ("A100" if key.startswith("cap17") else "T4") not in m["gpu"]
+                    not matches_device(params.get("device", "T4"), m["gpu"])
                     or versions["vllm"] != "0.35.0"
                     or versions["transformers"] != "5.25.1"
                     or m["revision"]
