@@ -31,7 +31,24 @@ The primary comparison is async v4 versus stock at 6 requests/s. Report total co
 
 ## A100 transfer protocol
 
-This is a planned hardware transfer test. The T4 measurements above remain the evidence for the published results.
+One Colab A100-SXM4 40 GB completed 18 trials and 7,776 requests. The notebook allocated the GPU and the CLI ran the benchmark on that same assignment. The [ledger](../results/gpu_a100_web/usage.json) records a conservative 1 CU allowance for prior usage and startup. It is a budget input, not a measured charge.
+
+| Model | Async scheduler | On time across all rates | Highest consecutive passing rate | First-token P95 at 64 req/s | TPOT P95 at 64 req/s |
+|---|---|---:|---:|---:|---:|
+| 0.6B | Stock | 1,296/1,296 | 64 req/s | 86 ms | 15.4 ms |
+| 0.6B | v4 with T4 timings | 1,296/1,296 | 16 req/s | 1,096 ms | 17.2 ms |
+| 0.6B | v4 with A100 timings | 1,296/1,296 | 64 req/s | 107 ms | 13.8 ms |
+| 4B | Stock | 1,212/1,296 | 32 req/s | 309 ms | 76.9 ms |
+| 4B | v4 with T4 timings | 1,296/1,296 | 16 req/s | 1,327 ms | 22.1 ms |
+| 4B | v4 with A100 timings | 1,296/1,296 | 32 req/s | 401 ms | 36.5 ms |
+
+P95 values average three seed percentiles. The 300 ms first-token gate applies to **each seed**. At 48 req/s, A100-calibrated v4 on 4B averaged 287 ms but one seed reached 423 ms. Stock met only 129/144 deadlines there and 75/144 at 64 req/s. All 84 misses exceeded the per-token limit. Both v4 variants recovered those deadlines. Recalibration restored parity with stock on the short-window capacity test. Three seeds on one GPU provide limited evidence about repeatability.
+
+There were zero failures and zero length stops. A100-calibrated v4 and stock differed in two generated sequences per model. They tied on parsed correctness at 1,147/1,296 for 0.6B and 1,121/1,296 for 4B. On 4B, 1,121 parsed answers arrived on time with recalibration versus 1,045 with stock.
+
+Rebuild from the [verified archive](../results/gpu_a100_web/artifacts.zip) with `python -m benchmarks.reports.a100 results/gpu_a100_web` using the pinned tokenizers. See [per-window metrics](../experiments/a100.csv), [paired estimates](../experiments/a100.json) and [output differences](../experiments/a100_sequences.csv).
+
+### Test design
 
 - Use the pinned Qwen3-0.6B and 4B models in FP16 with 960 and 4,096 MiB of KV memory respectively. Compare within a model. All three policies use async scheduling.
 - Compare native stock, calibrated v4 with the original T4 timing table, and the same v4 with a fresh device profile. Keep the hard admission guard on for both v4 variants.
