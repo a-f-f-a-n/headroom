@@ -108,6 +108,17 @@ def plan(name):
                 )
             modes.reverse()  # Counterbalance warm-cache order across workloads.
         return jobs
+    if name == "guarded_sustained":
+        # Preserve the original shuffled order on seed 1641, then balance
+        # position effects by rotating each policy through all three slots.
+        trio = list(plan("sustained").values())
+        for shift, seed in enumerate((1641, 1642, 1643)):
+            for i, spec in enumerate(trio[shift:] + trio[:shift]):
+                job = dict(spec, seed=seed)
+                if job["policy"] == "guarded_v4_table":
+                    job["admission_mode"] = "hard"
+                jobs[f"cap{seed}-{i}"] = job
+        return jobs
     if name == "sustained":
         group(
             "cap1641",

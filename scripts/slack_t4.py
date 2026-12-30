@@ -14,6 +14,8 @@ from pathlib import Path
 from benchmarks.campaign import command, plan, verify_campaign
 from scripts.colab_pair import INSTALL, cli, remote_setup, snapshot, usage
 
+GROUPED = ("ladder", "capacity", "sustained", "admission", "guarded_sustained")
+
 
 def timestamp():
     return datetime.now(UTC).isoformat()
@@ -97,7 +99,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
         gate()
     jobs = plan(campaign)
     if groups:
-        if campaign not in ("ladder", "capacity", "sustained", "admission"):
+        if campaign not in GROUPED:
             raise ValueError("Select complete seed groups")
         jobs = split_ladder(jobs, groups)
     root.mkdir(parents=True, exist_ok=False)
@@ -116,7 +118,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
             key: jobs[key] for key in previous["finished"] if key not in previous.get("errors", [])
         }
         verify_campaign(archive, done, commit)
-        if campaign in ("ladder", "capacity", "sustained", "admission"):
+        if campaign in GROUPED:
             for key in list(done):
                 group = key.rsplit("-", 1)[0]
                 if any(k not in done for k in jobs if k.rsplit("-", 1)[0] == group):
@@ -129,7 +131,8 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
     # Four short pilots fit in a smaller allocation. Keep the rate-based
     # shutdown deadline, cleanup buffer, total cap and reserve unchanged.
     minimum = 0.55 if campaign == "admission" else 1
-    if rate or not 0 <= spent < 6 or min(before - 40, 6 - spent) < minimum:
+    cap = 2.5 if campaign == "guarded_sustained" else 6
+    if rate or not 0 <= spent < cap or min(before - 40, cap - spent) < minimum:
         raise RuntimeError("Check balance and concurrent sessions")
     name = "headroom-" + uuid.uuid4().hex[:12]
     session = ["-s", name]
@@ -138,6 +141,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
         commit=commit,
         before=before,
         prior_phase_cu=spent,
+        phase_limit_cu=cap,
         started=timestamp(),
         gpu="T4",
         jobs=jobs,
@@ -161,7 +165,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
             balance, rate = usage()
         if not rate:
             raise RuntimeError("Unknown usage")
-        deadline = start + min(5400, 0.8 * min(6 - spent, balance - 40) * 3600 / rate)
+        deadline = start + min(5400, 0.8 * min(cap - spent, balance - 40) * 3600 / rate)
         data.update(hourly_rate=rate, time_limit_s=deadline - start)
         if deadline - time.monotonic() < 600:
             raise RuntimeError("Insufficient headroom")
@@ -190,7 +194,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
                         if hashlib.sha256(target.read_bytes()).hexdigest() != digest:
                             raise RuntimeError("Digest mismatch")
                         subset = {k: jobs[k] for k in list(jobs)[:n]}
-                        if campaign in ("ladder", "capacity", "sustained", "admission"):
+                        if campaign in GROUPED:
                             import zipfile
 
                             with zipfile.ZipFile(target) as z:
@@ -236,7 +240,7 @@ if __name__ == "__main__":
     parser.add_argument("--resume", type=Path, help="Previous verified checkpoint directory")
     parser.add_argument(
         "--campaign",
-        choices=["slack", "ladder", "capacity", "sustained", "admission"],
+        choices=["slack", *GROUPED],
         default="slack",
     )
     parser.add_argument("--groups", nargs="+", help="Complete groups, e.g. ladder1502 ladder1503")

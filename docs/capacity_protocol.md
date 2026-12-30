@@ -22,3 +22,9 @@ Test mixed lookups and arithmetic with natural stopping, and parcel retrieval wi
 ## Longer confirmation
 
 After seeing the first stock sweep on seed 1601, choose 4, 5 and 6 requests/s for an independent follow-up with seed 1641. Use 72 seconds of continuous arrivals per rate (288, 360 and 432 requests), nine seconds between windows, and randomized order of the three policies. Score each window with the same pass criteria. Keep these results separate even when they disagree with the three-seed test. A single longer run measures persistence over roughly a minute, with no estimate of variation between seeds.
+
+## Confirmation with the admission guard
+
+Repeat the original 72-second windows with seeds 1641, 1642 and 1643 in one T4 assignment. Preserve the original shuffled policy order on 1641. Rotate it on the two new seeds to balance position. The native async scheduler is unchanged. Require the hard guard in the manifest and initialization trace of both v4 variants. Count the steps where waiting for an aged request blocked backfill. This comparison evaluates the current system against stock. It cannot isolate the causal effect of the guard.
+
+The primary comparison is async v4 versus stock at 6 requests/s. Report total counts, means of the three per-window latency percentiles, every seed, token differences and paired uncertainty. Repeat the TPOT sensitivity analysis. Apply the original capacity gates separately at each rate. Keep the original results separate, including the repeated seed.

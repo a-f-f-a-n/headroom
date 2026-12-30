@@ -98,3 +98,18 @@ def test_sustained_tpot_sensitivity():
         baseline = {(r["policy"], int(r["rate"])): int(r["hits"]) for r in csv.DictReader(f)}
     assert {(r["policy"], r["rate"]): r["hits"] for r in rows if r["factor"] == 1} == baseline
     assert [r["hits"] for r in rows if r["rate"] == 6 and r["factor"] == 2.5] == [431, 379, 432]
+
+
+def test_guarded_confirmation_balances_policy_order_and_repeats_original_seed():
+    jobs = plan("guarded_sustained")
+    assert len(jobs) == 9
+    for i in range(3):
+        assert {label(jobs[f"cap{s}-{i}"]) for s in (1641, 1642, 1643)} == set(POLICIES)
+    for key, job in jobs.items():
+        original = next(j for j in plan("sustained").values() if label(j) == label(job))
+        if job["seed"] == 1641:
+            assert original == plan("sustained")[key]
+        expected = dict(original, seed=job["seed"])
+        if original["policy"] != "fcfs":
+            expected["admission_mode"] = "hard"
+        assert job == expected
