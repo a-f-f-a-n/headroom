@@ -4,6 +4,60 @@
 
 The [protocol](capacity_protocol.md) compares three policies on the same NVIDIA T4 within each seed, using randomized order, one process per policy, vLLM 0.35.0, Transformers 5.25.1 and [pinned Qwen3 revisions](../configs/qwen3_revisions.json). Stock uses the native async FCFS scheduler without the Headroom subclass. The pilot pins FP16, 32 sequence slots, a 2,048-token step budget, prefix caching and equal KV capacity across each comparison. This tests one explicit stock configuration. It does not search every vLLM tuning option.
 
+## Three seeds with the admission guard
+
+At 6 requests/s, async v4 met **1,274/1,296 deadlines** versus **1,027/1,296** for stock. It led on all three seeds. The 100% attainment in the [original single-seed run](#longer-confirmation) did not hold across the rerun. First-token latency and end-to-end latency both favored stock.
+
+This is a comparison of the current schedulers. The hard guard was enabled in both v4 variants. It blocked backfill on **0 of 54,874 scheduler steps**. The event counts record when the scheduler stopped admission to let running jobs drain. They do not measure every possible change in queue order. For a workload that triggered blocking, see the separate [Azure and BurstGPT comparison](host_validation.md#t4-admission-check).
+
+### Results by rate
+
+Each cell gives **on time / mean first-token P95 in ms**. Counts span three 72-second windows per rate and policy. Latencies average three within-window percentiles. Only stock at 4 requests/s passed the [capacity gates](capacity_protocol.md#finite-load-test), which check the worst seed for first-token latency.
+
+| Requests/s | Offered per policy | Stock | Sync v4 | Async v4 |
+|---:|---:|---:|---:|---:|
+| 4 | 864 | **863 / 256** | 858 / 298 | 860 / 345 |
+| 5 | 1,080 | 1,048 / 286 | 1,070 / 660 | 1,080 / 564 |
+| 6 | 1,296 | 1,027 / 440 | 928 / 4,251 | 1,274 / 2,069 |
+
+At 4 requests/s the worst sync v4 P95 was 323 ms, despite its 298 ms mean. At 5, stock met the latency gate but missed the 99% attainment requirement. At 6, async v4 missed both.
+
+### Six requests per second by seed
+
+| Seed | Order | Stock hits | Sync v4 hits | Async v4 hits | Stock / sync / async first-token P95 (ms) |
+|---|---|---:|---:|---:|---|
+| 1641 | Sync, async, stock | 348 | 302 | 427 | 478 / 4,033 / 1,841 |
+| 1642 | Async, stock, sync | 315 | 328 | 415 | 457 / 5,075 / 2,436 |
+| 1643 | Stock, sync, async | 364 | 298 | 432 | 383 / 3,646 / 1,931 |
+
+Each policy received 432 requests per seed here. The original 1641 prompts and arrival times matched exactly. These are three matched seeds, including one previously inspected seed. We did not pool the historical trial with them.
+
+| Async v4 minus stock | Mean change | Exact paired bootstrap 95% interval | Two-sided sign-flip p |
+|---|---:|---:|---:|
+| Timely requests/s | +1.081 | +0.935 to +1.210 | 0.25 |
+| Deadline attainment | +19.06 percentage points | +15.74 to +23.15 | 0.25 |
+| First token and first visible answer P95 | +1,630 ms | +1,363 to +1,978 | 0.25 |
+| Per-token P95 | −50.7 ms | −56.1 to −44.6 | 0.25 |
+| End-to-end P95 | +750 ms | +476 to +1,039 | 0.25 |
+
+We enumerated all 27 ordered seed resamples and eight sign assignments. With three pairs, even unanimous signs give p = 0.25. The intervals describe variation in this small sample. They do not establish a general speedup. [All paired comparisons and guard counts](../experiments/guarded_sustained.json)
+
+Across 9,720 completed requests there were zero execution failures, length stops or raw exact matches. Neither v4 variant recorded a preemption. Stock lacks that telemetry. Out of 3,240 matched outputs per pair, token sequences differed 16 times for stock versus async v4, 12 times for stock versus sync v4 and 14 times between v4 variants. [Per-window results](../experiments/guarded_sustained.csv) · [Summary](../experiments/guarded_sustained_summary.csv) · [Sequence comparisons](../experiments/guarded_sustained_sequences.csv)
+
+### Guarded deadline sensitivity
+
+Rescoring the same 6 requests/s responses at 2.5× the per-token deadline moved stock to **1,294** timely responses versus **1,274** for async v4. At the original deadlines async v4 led by 247. This changes scoring only. [All factors and seeds](../experiments/guarded_sustained_sensitivity.csv)
+
+### Reproducing the guarded run
+
+Run `python -m benchmarks.reports.guarded_sustained` from the checkout with Transformers 5.25.1 installed. For offline verification pass `--local /path/to/tokenizers` containing the pinned `0.6B` tokenizer. This reads the three downloaded archives, checks their digests, the shared commit, pinned runtime, input equality, service targets and guard telemetry, and decodes visible answer boundaries again. It leaves the original tables untouched.
+
+The [plan](capacity_protocol.md#confirmation-with-the-admission-guard) called for one assignment. Colab ended two sessions during the first trial of the next seed. The verified checkpoints contained all three policies for [1641](../results/gpu_guarded_sustained/) and [1642](../results/gpu_guarded_resume/) respectively. Each interrupted trial restarted from scratch. The [last assignment](../results/gpu_guarded_final/) completed 1643. Each seed used one T4, with the same [source revision](https://github.com/a-f-f-a-n/headroom/commit/139a342) across assignments. Hardware variation and seed variation cannot be separated. Elapsed assignment time including interruptions cost an estimated 1.473 CU at 1.32 CU/hour, within the separate 2.5 CU ceiling.
+
+## Original campaign before admission protection
+
+The following studies retain their original measurements and scoring for comparison.
+
 ## Short load sweeps
 
 Each cell covers three windows on different assignments, one per seed, with 48 parcel retrieval requests per policy per window. Each assignment swept rates in increasing order with nine seconds between arrival windows. All use Qwen3-0.6B with 960 MiB of KV memory. Each cell reports **on-time count out of 144 / mean first-token P95 in ms**. The [full summary](../experiments/capacity_summary.csv) also gives the worst P95 across seeds, which determines the latency pass.

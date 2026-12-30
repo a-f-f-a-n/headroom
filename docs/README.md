@@ -5,7 +5,7 @@ Headroom changes how vLLM shares one GPU between reading new prompts and writing
 ## Five minutes with the project
 
 1. From the checkout root, run `python demo.py` and open [the monitor](http://127.0.0.1:8765). It replays recorded T4 measurements locally. No GPU or package installation is needed.
-2. In **Benchmarks**, choose **6 req/s · 72 seconds**. Stock vLLM met 371 of 432 deadlines. Async v4 met all 432, but first-token P95 rose from 390 to 1,405 ms. [Check the effect of changing the deadlines](capacity_results.md#per-token-deadline-sensitivity).
+2. In **Benchmarks**, choose **6 req/s · 72 s · guarded**. Stock vLLM met 1,027 of 1,296 deadlines and async v4 met 1,274. The dashboard shows the worst first-token P95 across three seeds, 478 ms for stock and 2,436 ms for async v4. [Check the effect of changing the deadlines](capacity_results.md#guarded-deadline-sensitivity).
 3. Return to **Monitor** and select a mixed scheduling decision. Find how many tokens went to new prompts and how many went to active answers. The monitor uses a separate, shorter run. [See how replay and live mode differ](dashboard.md).
 4. Read [the regression investigation](regression_results.md#what-went-wrong). It explains how the same generated answers could meet 89 deadlines with one scheduler and only 13 with another.
 

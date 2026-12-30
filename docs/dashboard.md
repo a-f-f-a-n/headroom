@@ -6,7 +6,7 @@ From the repository root run `python demo.py` with Python 3.11 or newer. Visit [
 
 1. **Monitor** opens partway through a recorded NVIDIA T4 run. Press play or click the throughput chart to seek. Select a mixed decision to inspect how many tokens went to reading prompts and how many went to active decodes.
 2. **Scheduler comparison** switches the replay between policies. The seven parcel policies saw the same 96 requests on seed 1501. The table summarizes [five seeds](ladder_gpu.md), so the counters during a replay need not equal the table. The scheduler menu also includes **Mixed reasoning**, which replays async v4, synchronous v4 and stock vLLM on the same 18 arrivals.
-3. **Benchmarks** covers a separate test against native async vLLM. Change the metric, inspect a load level, then switch between transfer workloads. See the [protocol](capacity_protocol.md) for thresholds and timing definitions.
+3. **Benchmarks** covers a separate test against native async vLLM. Change the metric, inspect a load level, then switch between transfer workloads. The load table defaults to the [guarded rerun](capacity_results.md#three-seeds-with-the-admission-guard). Select **original** to see the earlier single-seed window. The chart above the table always shows the short sweep. See the [protocol](capacity_protocol.md) for thresholds and timing definitions.
 
 ## Follow a live pilot
 
