@@ -46,3 +46,7 @@ def test_documented_benchmark_modules_exist():
     for page in PAGES:
         for module in re.findall(r"(?:-m |from )(benchmarks\.[\w.]+)", page.read_text()):
             assert ROOT.joinpath(*module.split(".")).with_suffix(".py").is_file(), (page, module)
+
+
+def test_architecture_diagram_appears_once():
+    assert (ROOT / "docs/architecture.md").read_text().count("](architecture.svg)") == 1

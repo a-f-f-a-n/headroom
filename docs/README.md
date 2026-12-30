@@ -40,5 +40,4 @@ For request metadata and a diagram, see [architecture](architecture.md). The [CP
 - **Try a policy locally** with the [CPU walkthrough](cpu_demo.md).
 - **Reproduce a measurement** using the [benchmark command guide](../benchmarks/README.md) and [trace provenance](../configs/transfer.md).
 - **Check another GPU** using [host validation](host_validation.md). Review the [live pilot setup](dashboard.md#follow-a-live-pilot) before allocating hardware.
-- **Explain the project** using [the walkthrough and interview questions](interview.md).
 - **Find an earlier study or migrate old code** using [the history and migration guide](history.md).

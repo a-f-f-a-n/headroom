@@ -2,8 +2,6 @@
 
 ![Request path through simulation, vLLM and the monitor](architecture.svg)
 
-![Workload driver, execution, telemetry and inspection](architecture.svg)
-
 The [pilot](../benchmarks/pilot.py) pins model and tokenizer revisions and writes a manifest before submitting the first request. The [runner](../headroom/engine/vllm_runner.py) schedules arrivals against a monotonic clock. The client measures delivery relative to intended arrival, including time spent waiting for submission. A separate sampler records GPU utilization.
 
 ## GPU execution
