@@ -24,8 +24,11 @@ class HeadroomAsyncScheduler(HeadroomVLLMScheduler, AsyncScheduler):
             raise ValueError("Unsupported async scheduler")
         super().__init__(*args, **kwargs)
 
-        if self._hr_cfg.policy == "guarded_v4_table":
-            self._hr_guard = InflightGuard()
+    @staticmethod
+    def _make_guard(policy):
+        if policy == "guarded_v4_table":
+            return InflightGuard()
+        return HeadroomVLLMScheduler._make_guard(policy)
 
     def schedule(self, throttle_prefills=False):
         output = super().schedule(throttle_prefills=throttle_prefills)

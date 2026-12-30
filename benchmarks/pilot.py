@@ -79,6 +79,7 @@ def main():
     parser.add_argument("--kv-mib", type=int)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--revision", help="Override the pinned HF commit for model and tokenizer")
+    parser.add_argument("--calibrate", action="store_true")
     a = parser.parse_args()
     if a.admission_mode != "hard" and a.policy != "guarded_v4_table":
         parser.error("Admission experiments require calibrated v4")
@@ -106,6 +107,14 @@ def main():
     tokenizer = AutoTokenizer.from_pretrained(model, revision=a.revision)
     delimiter = validate(tokenizer)
     a.output.mkdir(parents=True, exist_ok=False)
+    os.environ.pop("HEADROOM_STEP_PROFILE", None)
+    if a.calibrate:
+        if not a.async_scheduling or a.policy != "guarded_v4_table":
+            parser.error("Calibration requires async calibrated v4")
+        from benchmarks.device_profile import profile
+
+        profile(a.output, a.model)
+        os.environ["HEADROOM_STEP_PROFILE"] = str(a.output.resolve() / "profile.json")
     trace = None
     scheduler = None
     if a.policy not in ("fcfs", "priority"):
@@ -164,6 +173,7 @@ def main():
             raise ValueError("Prompt exceeds context")
     manifest = dict(
         admission_mode=a.admission_mode,
+        calibrated_profile=a.calibrate,
         batch_invariant=os.environ.get("VLLM_BATCH_INVARIANT", "0"),
         commit=os.environ.get("HEADROOM_ARCHIVE_COMMIT") or command("git", "rev-parse", "HEAD"),
         revision=a.revision,

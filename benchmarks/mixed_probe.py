@@ -82,7 +82,7 @@ async def trial(engine, params, i, case):
         await request(f"probe-{i}", p, 1)
 
 
-async def run(root, cases):
+async def run(root, cases, size="0.6B"):
     import vllm
     from transformers import __version__ as transformers_version
     from vllm.engine.arg_utils import AsyncEngineArgs
@@ -90,7 +90,7 @@ async def run(root, cases):
 
     if (vllm.__version__, transformers_version) != ("0.35.0", "5.25.1"):
         raise RuntimeError("Use the pinned GPU environment")
-    model = "Qwen/Qwen3-0.6B"
+    model = "Qwen/Qwen3-" + size
     revision = json.loads(Path("configs/qwen3_revisions.json").read_text())[model]
     root.mkdir(parents=True, exist_ok=False)
     trace = root.resolve() / "trace.jsonl"
@@ -110,7 +110,7 @@ async def run(root, cases):
         max_model_len=8192,
         max_num_seqs=33,
         max_num_batched_tokens=2048,
-        kv_cache_memory_bytes=960 * 1024**2,
+        kv_cache_memory_bytes=(4096 if size == "4B" else 960) * 1024**2,
     )
     engine = AsyncLLMEngine.from_engine_args(args)
     try:
@@ -130,5 +130,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--model", default="0.6B", choices=["0.6B", "4B"])
     a = parser.parse_args()
-    asyncio.run(run(a.output, [(4, 128, 128), *matrix(a.repeats)]))
+    asyncio.run(run(a.output, [(4, 128, 128), *matrix(a.repeats)], a.model))

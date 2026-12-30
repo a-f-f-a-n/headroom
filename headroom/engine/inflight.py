@@ -1,11 +1,19 @@
 """Virtual GPU queue for overlap. Completion callbacks retire actual batches."""
 
+import json
+import os
+from pathlib import Path
+
 from headroom.engine.pacing import CalibratedGuard
+from headroom.engine.step_cost import StepCost
 
 
 class InflightGuard(CalibratedGuard):
     def __init__(self):
         super().__init__(online=False)
+        self.profile = os.getenv("HEADROOM_STEP_PROFILE")
+        if self.profile:
+            self.cost = StepCost(json.loads(Path(self.profile).read_text()))
         self.pending = {}
         self._batches = {}
 
@@ -22,6 +30,8 @@ class InflightGuard(CalibratedGuard):
         prompt = sum(v for k, v in allocations.items() if k not in self._streams)
         if prompt:
             ms = self.cost.predict(prompt, max(1, decoders), self._usage)
+        elif self.profile:
+            ms = self.cost.predict(0, decoders, self._usage)
         else:
             ms = 7 + 1.26 * decoders + 6.93 * self._usage
         start = max(now, max(self.pending.values(), default=now))

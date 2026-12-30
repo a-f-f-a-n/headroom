@@ -28,7 +28,7 @@ from headroom.profiling.gpu_monitor import GpuMonitor
 from headroom.types import RequestRecord
 
 WORKLOAD_MODES = (
-    "capacity", "sustained", "azure", "burst",
+    "capacity", "a100", "sustained", "azure", "burst",
     "mixed_lookup",
     "graded",
     "graded_holdout",
@@ -98,9 +98,9 @@ def _build_prompts(cfg: VLLMRunConfig) -> list[dict[str, Any]]:
             f"Unknown workload_mode {cfg.workload_mode!r}. Expected one of {WORKLOAD_MODES}."
         )
 
-    if cfg.workload_mode in ("capacity", "sustained", "azure", "burst"):
+    if cfg.workload_mode in ("capacity", "a100", "sustained", "azure", "burst"):
         from headroom.workloads.capacity import capacity, replay
-        return capacity(cfg) if cfg.workload_mode in ("capacity", "sustained") else replay(cfg)
+        return capacity(cfg) if cfg.workload_mode in ("capacity", "a100", "sustained") else replay(cfg)
     if cfg.workload_mode == "mixed_lookup":
         from headroom.workloads.graded import mixed_lookup
 

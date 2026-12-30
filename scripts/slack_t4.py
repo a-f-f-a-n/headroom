@@ -1,4 +1,4 @@
-"""Bounded T4-only validation with remote progress markers and verified checkpoints."""
+"""Bounded GPU validation with remote progress markers and verified checkpoints."""
 
 import argparse
 import csv
@@ -14,7 +14,7 @@ from pathlib import Path
 from benchmarks.campaign import command, plan, verify_campaign
 from scripts.colab_pair import INSTALL, cli, remote_setup, snapshot, usage
 
-GROUPED = ("ladder", "capacity", "sustained", "admission", "guarded_sustained")
+GROUPED = ("ladder", "capacity", "sustained", "admission", "guarded_sustained", "a100")
 
 
 def timestamp():
@@ -58,7 +58,7 @@ def execute_matrix():
                 lines=getattr(exc,'stderr','') or ''
                 errors=[line[:200] for line in lines.splitlines() if 'Error:' in line and not re.search('token|auth|secret|password|https?',line,re.I)]
                 (directory/'failure.json').write_text(json.dumps(dict(kind=type(exc).__name__, errors=errors[-5:])))
-                if not key.startswith(('ladder','control1501','probe','cap16')):
+                if not key.startswith(('ladder','control1501','probe','cap16','cap17')):
                     raise
             done.append(key)
             checkpoint(done)
@@ -132,7 +132,11 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
     # shutdown deadline, cleanup buffer, total cap and reserve unchanged.
     minimum = 0.55 if campaign == "admission" else 1
     cap = 2.5 if campaign == "guarded_sustained" else 6
-    if rate or not 0 <= spent < cap or min(before - 40, cap - spent) < minimum:
+    gpu = "A100" if campaign == "a100" else "T4"
+    if gpu == "A100":
+        cap = 17.75
+        minimum = 2
+    if (rate and not (gpu == "A100" and rate <= 0.08)) or not 0 <= spent < cap or min(before - 40, cap - spent) < minimum:
         raise RuntimeError("Check balance and concurrent sessions")
     name = "headroom-" + uuid.uuid4().hex[:12]
     session = ["-s", name]
@@ -143,7 +147,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
         prior_phase_cu=spent,
         phase_limit_cu=cap,
         started=timestamp(),
-        gpu="T4",
+        gpu=gpu,
         jobs=jobs,
         finished=[],
     )
@@ -156,14 +160,15 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
     save("allocate")
     start = time.monotonic()
     try:
-        cli("new", *session, "--gpu", "T4", timeout=240)
+        baseline_rate = rate
+        cli("new", *session, "--gpu", gpu, timeout=240)
         balance, rate = usage()
         for _ in range(4):
-            if rate:
+            if rate > baseline_rate:
                 break
             time.sleep(4)
             balance, rate = usage()
-        if not rate:
+        if rate <= baseline_rate:
             raise RuntimeError("Unknown usage")
         deadline = start + min(5400, 0.8 * min(cap - spent, balance - 40) * 3600 / rate)
         data.update(hourly_rate=rate, time_limit_s=deadline - start)
@@ -214,7 +219,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
                     raise ValueError("Remote trial failed")
             except (subprocess.TimeoutExpired, RuntimeError) as exc:
                 if isinstance(exc, RuntimeError) and "ls failed" in str(exc):
-                    if usage()[1] == 0:
+                    if usage()[1] <= baseline_rate:
                         raise RuntimeError("Assignment ended") from exc
                 print(timestamp(), type(exc).__name__, flush=True)
             time.sleep(18)

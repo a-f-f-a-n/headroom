@@ -92,7 +92,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             super().__init__(*args, **kwargs)
             self._hr_cfg = HeadroomVLLMConfig.from_env()
             self._hr_trace = _JsonlTraceLogger(self._hr_cfg.trace_path)
-            self._hr_guard = guard_for(self._hr_cfg.policy)
+            self._hr_guard = self._make_guard(self._hr_cfg.policy)
             self._hr_step = 0
             self._hr_t0 = time.monotonic()
             self._hr_seen_admits: set[str] = set()
@@ -114,12 +114,15 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             self._hr_trace.log(
                 "init",
                 admission_mode=self._hr_cfg.admission_mode,
+                calibrated_profile=bool(getattr(self._hr_guard, "profile", None)),
                 time_s=0.0,
                 policy=self._hr_cfg.policy,
                 total_blocks=self._hr_total_blocks,
                 block_size=self._hr_block_size,
                 enable_prefix_caching=self._hr_prefix_caching_enabled,
             )
+
+        _make_guard = staticmethod(guard_for)
 
         def _hr_kv_state(self) -> tuple[float, int, int]:
             total = self._hr_total_blocks or int(

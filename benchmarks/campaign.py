@@ -90,6 +90,23 @@ def plan(name):
         )
         jobs["thinking925-1"]["adaptive_thinking"] = True
         return jobs
+    if name == "a100":
+        order = ["fcfs", "original", "calibrated"]
+        random.Random(1701).shuffle(order)
+        for seed in range(1701, 1707):
+            small = seed % 2
+            for i, variant in enumerate(order):
+                job = dict(policy="fcfs" if variant == "fcfs" else "guarded_v4_table",
+                           model="0.6B" if small else "4B", seed=seed, workload="a100",
+                           requests=432, rate=4, interactive=256, kv_mib=960 if small else 4096,
+                           async_scheduling=True)
+                if variant != "fcfs":
+                    job["admission_mode"] = "hard"
+                if variant == "calibrated":
+                    job["calibrate"] = True
+                jobs[f"cap{seed}-{i}"] = job
+            order = order[1:] + order[:1]
+        return jobs
     if name == "admission":
         modes = ["off", "hard"]
         random.Random(1651).shuffle(modes)
@@ -479,14 +496,21 @@ def verify_campaign(path, jobs, commit):
                     init = json.loads(trace.readline())
                 if any(x.get("admission_mode") != params["admission_mode"] for x in (m, init)):
                     raise ValueError("Wrong admission mode")
+                if params.get("workload") == "a100":
+                    if any(x.get("calibrated_profile") != params.get("calibrate", False) for x in (m, init)):
+                        raise ValueError("Unexpected profile")
+                    if params.get("calibrate"):
+                        from benchmarks.device_profile import fit
+                        if fit(z.read(key + "/mixed.csv").decode()) != read("profile"):
+                            raise ValueError("Profile mismatch")
             if cfg.get("adaptive_thinking", False) != params.get("adaptive_thinking", False):
                 raise ValueError("Unexpected thinking policy")
-            if key.startswith(("ladder", "control1501", "cap16")):
+            if key.startswith(("ladder", "control1501", "cap16", "cap17")):
                 if cfg.pop("async_scheduling") != params.get("async_scheduling", False):
                     raise ValueError("Unexpected overlap mode")
                 versions = {r["name"]: r["version"] for r in json.loads(m["packages"])}
                 if (
-                    "T4" not in m["gpu"]
+                    ("A100" if key.startswith("cap17") else "T4") not in m["gpu"]
                     or versions["vllm"] != "0.35.0"
                     or versions["transformers"] != "5.25.1"
                     or m["revision"]
