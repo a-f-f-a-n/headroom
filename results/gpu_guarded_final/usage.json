@@ -1,0 +1,56 @@
+{
+  "session": "headroom-ad653f1e2c8b",
+  "commit": "139a34265f5292f16dd5812b9b4ffe9b7c92abd6",
+  "before": 188.19,
+  "prior_phase_cu": 1.05,
+  "phase_limit_cu": 2.5,
+  "started": "2026-12-30T00:54:15.416191+00:00",
+  "gpu": "T4",
+  "jobs": {
+    "cap1643-0": {
+      "policy": "fcfs",
+      "seed": 1643,
+      "workload": "sustained",
+      "requests": 1080,
+      "rate": 4,
+      "kv_mib": 960,
+      "interactive": 256,
+      "async_scheduling": true
+    },
+    "cap1643-1": {
+      "policy": "guarded_v4_table",
+      "seed": 1643,
+      "workload": "sustained",
+      "requests": 1080,
+      "rate": 4,
+      "kv_mib": 960,
+      "interactive": 256,
+      "admission_mode": "hard"
+    },
+    "cap1643-2": {
+      "policy": "guarded_v4_table",
+      "seed": 1643,
+      "workload": "sustained",
+      "requests": 1080,
+      "rate": 4,
+      "kv_mib": 960,
+      "interactive": 256,
+      "async_scheduling": true,
+      "admission_mode": "hard"
+    }
+  },
+  "finished": [
+    "cap1643-0",
+    "cap1643-1",
+    "cap1643-2"
+  ],
+  "stage": "complete",
+  "hourly_rate": 1.32,
+  "time_limit_s": 3163.636363636364,
+  "errors": [],
+  "sha256": "22d85d50415f97ccab5ea00ab2b36f461bc4457246336f1fed2131597cfc80a6",
+  "stop_requested": true,
+  "ended": "2026-12-30T01:14:47.958941+00:00",
+  "after": 187.86,
+  "rate_after": 0.0
+}

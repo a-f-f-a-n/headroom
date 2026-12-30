@@ -174,23 +174,23 @@ def passes(group):
     )
 
 
-def summarize(rows):
+def summarize(rows, *, workload="capacity", rates=RATES, seeds=(1601, 1602, 1603)):
     capacity = {}
     series = []
     contrasts = {}
     for policy in POLICIES:
         highest = 0
         contiguous = True
-        for rate in RATES:
+        for rate in rates:
             group = sorted(
                 [
                     r
                     for r in rows
-                    if r["policy"] == policy and r["workload"] == "capacity" and r["rate"] == rate
+                    if r["policy"] == policy and r["workload"] == workload and r["rate"] == rate
                 ],
                 key=lambda r: r["seed"],
             )
-            if [r["seed"] for r in group] != [1601, 1602, 1603]:
+            if [r["seed"] for r in group] != list(seeds):
                 raise ValueError("Require all three seeds")
             passed = passes(group)
             contiguous = contiguous and passed
@@ -211,15 +211,15 @@ def summarize(rows):
                 )
             )
         capacity[policy] = highest
-    for rate in RATES:
+    for rate in rates:
         index = {
             (r["seed"], r["policy"]): r
             for r in rows
-            if r["workload"] == "capacity" and r["rate"] == rate
+            if r["workload"] == workload and r["rate"] == rate
         }
         contrasts[rate] = {
             f"{b} minus {a}": {
-                m: paired([index[i, b][m] - index[i, a][m] for i in (1601, 1602, 1603)])
+                m: paired([index[i, b][m] - index[i, a][m] for i in seeds])
                 for m in ("goodput", "attainment", *LATENCY)
             }
             for a, b in combinations(POLICIES, 2)

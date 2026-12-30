@@ -1,0 +1,86 @@
+{
+  "session": "headroom-e3dfa1136bd1",
+  "commit": "139a34265f5292f16dd5812b9b4ffe9b7c92abd6",
+  "before": 188.61,
+  "prior_phase_cu": 0.52,
+  "phase_limit_cu": 2.5,
+  "started": "2026-12-30T00:30:52.408459+00:00",
+  "gpu": "T4",
+  "jobs": {
+    "cap1642-0": {
+      "policy": "guarded_v4_table",
+      "seed": 1642,
+      "workload": "sustained",
+      "requests": 1080,
+      "rate": 4,
+      "kv_mib": 960,
+      "interactive": 256,
+      "async_scheduling": true,
+      "admission_mode": "hard"
+    },
+    "cap1642-1": {
+      "policy": "fcfs",
+      "seed": 1642,
+      "workload": "sustained",
+      "requests": 1080,
+      "rate": 4,
+      "kv_mib": 960,
+      "interactive": 256,
+      "async_scheduling": true
+    },
+    "cap1642-2": {
+      "policy": "guarded_v4_table",
+      "seed": 1642,
+      "workload": "sustained",
+      "requests": 1080,
+      "rate": 4,
+      "kv_mib": 960,
+      "interactive": 256,
+      "admission_mode": "hard"
+    },
+    "cap1643-0": {
+      "policy": "fcfs",
+      "seed": 1643,
+      "workload": "sustained",
+      "requests": 1080,
+      "rate": 4,
+      "kv_mib": 960,
+      "interactive": 256,
+      "async_scheduling": true
+    },
+    "cap1643-1": {
+      "policy": "guarded_v4_table",
+      "seed": 1643,
+      "workload": "sustained",
+      "requests": 1080,
+      "rate": 4,
+      "kv_mib": 960,
+      "interactive": 256,
+      "admission_mode": "hard"
+    },
+    "cap1643-2": {
+      "policy": "guarded_v4_table",
+      "seed": 1643,
+      "workload": "sustained",
+      "requests": 1080,
+      "rate": 4,
+      "kv_mib": 960,
+      "interactive": 256,
+      "async_scheduling": true,
+      "admission_mode": "hard"
+    }
+  },
+  "finished": [
+    "cap1642-0",
+    "cap1642-1",
+    "cap1642-2"
+  ],
+  "stage": "checkpoint",
+  "hourly_rate": 1.32,
+  "time_limit_s": 4320.0,
+  "errors": [],
+  "sha256": "4c368a5677980b940ad8d3861baedd983438f8cd8e3f94dda7c28f3bcb43b51d",
+  "ended": "2026-12-30T00:54:01.578959+00:00",
+  "after": 188.19,
+  "rate_after": 0.0
+}

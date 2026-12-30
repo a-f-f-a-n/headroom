@@ -113,3 +113,28 @@ def test_guarded_confirmation_balances_policy_order_and_repeats_original_seed():
         if original["policy"] != "fcfs":
             expected["admission_mode"] = "hard"
         assert job == expected
+
+
+def test_guarded_confirmation_archives_and_sensitivity():
+    import csv
+    import json
+    from pathlib import Path
+
+    from benchmarks.analysis.tpot_sensitivity import rescore_archives
+    from benchmarks.reports.guarded_sustained import CAMPAIGN, ROOTS, engine_checks
+
+    saved = json.loads(Path("experiments/guarded_sustained.json").read_text())
+    checks = engine_checks(ROOTS)
+    assert checks == saved["guard"]
+    assert len(checks) == 6
+    with Path("experiments/guarded_sustained_sensitivity.csv").open() as f:
+        rows = rescore_archives(ROOTS, CAMPAIGN)
+        assert list(csv.DictReader(f)) == [{k: str(v) for k, v in r.items()} for r in rows]
+    for cell in saved["series"]:
+        scores = [
+            r
+            for r in rows
+            if r["factor"] == 1 and r["policy"] == cell["policy"] and r["rate"] == cell["rate"]
+        ]
+        assert len(scores) == 3
+        assert sum(r["hits"] for r in scores) == cell["hits"]

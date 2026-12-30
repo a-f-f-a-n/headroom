@@ -12,8 +12,12 @@ from headroom.workloads.capacity import SUSTAINED_RATES, WINDOW_SECONDS
 
 
 def rescore(root=Path("results/gpu_caps")):
+    return rescore_archives([root], "sustained")
+
+
+def rescore_archives(roots, campaign):
     rows = []
-    for z, key, job in verified([root], campaign="sustained"):
+    for z, key, job in verified(roots, campaign=campaign):
         records = [RequestRecord(**json.loads(line)) for line in z.open(key + "/records.jsonl")]
         for rate in SUSTAINED_RATES:
             group = [r for r in records if int(r.metadata["regime_phase"]) == rate]
