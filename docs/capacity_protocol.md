@@ -58,8 +58,27 @@ Rebuild from the [verified archive](../results/gpu_a100_web/artifacts.zip) with 
 
 The runner `scripts.slack_t4` requests A100 hardware only for `--campaign a100`. Select complete groups such as `--groups cap1701 cap1702`. Pass cumulative CU already used for this experiment via `--spent` and a fresh output directory. The separate campaign ceiling is 17.75 CU including setup and retries, with at least 40 CU reserved. Verify live usage before each allocation and after cleanup.
 
-### L4 and G4 attempts
+## L4 transfer results
 
-The same transfer design supports `--campaign l4` or `--campaign g4`. The 17.75 CU allowance is shared across devices and retries. The historical workload identifier `a100` denotes the arrival schedule. The campaign and recorded GPU identify the hardware. Use `python -m benchmarks.reports.a100 --device l4` or `--device g4` followed by the matching archive directories. Each device has separate output files and all six matched groups are required.
+The same 18 trials ran on one NVIDIA L4 across 7,776 requests. **Device calibration helped 0.6B but hurt 4B.** Both v4 variants use the same admission guard. Only the timing table changes. Latencies below average three per-seed P95s at the highest offered rate. Deadline counts cover all nine rates.
 
-Colab returned HTTP 503 during allocation for both L4 and G4. Neither attempt produced benchmark measurements.
+| Model | Async scheduler | On time | Timely and parsed correct | Passed through | First-token P95 at 64 req/s | TPOT P95 at 64 req/s |
+|---|---|---:|---:|---:|---:|---:|
+| 0.6B | Stock | 1,296/1,296 | 1,149 | 48 req/s | 295 ms | 18.9 ms |
+| 0.6B | v4 with T4 timings | 1,296/1,296 | 1,149 | 16 req/s | 1,179 ms | 18.2 ms |
+| 0.6B | v4 with L4 timings | 1,296/1,296 | 1,149 | 48 req/s | 345 ms | 18.6 ms |
+| 4B | Stock | 288/1,296 | 244 | None | 3,178 ms | 334.5 ms |
+| 4B | v4 with T4 timings | 848/1,296 | 742 | None | 5,533 ms | 41.6 ms |
+| 4B | v4 with L4 timings | 744/1,296 | 650 | None | 6,635 ms | 37.5 ms |
+
+For 0.6B, stock averaged 295 ms at 64 requests/s but one seed reached 314 ms. Every seed must stay below 300 ms. For 4B, no policy passed even at 4 requests/s. At that rate stock met 126/144 deadlines, while both v4 variants met 144/144 but exceeded the first-token target.
+
+Across the 4B sweep, stock missed the per-token limit 966 times. Both v4 variants eliminated those misses. All 448 deadline misses with T4 timings and all 552 with L4 timings involved late first tokens. L4 calibration lost on every 4B seed despite identical v4 output sequences. The synchronous timing probe may overestimate the cost of mixing prompts into asynchronous batches. Testing that explanation requires comparing predicted and observed step times. These short windows establish no sustained rate.
+
+No requests failed or hit the length limit. Compared with stock, L4-calibrated v4 changed zero output sequences on 0.6B and one on 4B. All three policies produced 1,121 parsed correct answers on 4B.
+
+### Reproduction
+
+Colab initially returned HTTP 503 for L4 and G4 allocations. A browser-created L4 assignment succeeded and the CLI ran the benchmark on that assignment. The [ledger](../results/gpu_l4_web/usage.json) uses 10.6 CU as a conservative prior budget allowance. The balance fell from 178.20 to 175.16 CU at shutdown and then to 174.93 CU on recheck (3.27 CU total decrease). G4 remains untested. The 17.75 CU allowance covers all devices and retries.
+
+Use `--campaign l4` or `--campaign g4` for a new allocation. The workload identifier `a100` denotes the shared arrival schedule. The campaign and recorded GPU identify the hardware. Rebuild from the [verified archive](../results/gpu_l4_web/artifacts.zip) using `python -m benchmarks.reports.a100 --device l4 results/gpu_l4_web` with the pinned tokenizers. See [window metrics](../experiments/l4.csv), [paired estimates](../experiments/l4.json) and [sequence differences](../experiments/l4_sequences.csv).
