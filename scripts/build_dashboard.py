@@ -120,6 +120,7 @@ def build():
         if Path("experiments/capacity_summary.csv").exists()
         else [],
         sustained=read_csv("sustained") if Path("experiments/sustained.csv").exists() else [],
+        guarded=read_csv("guarded_sustained_summary"),
         transfer=transfer,
     )
 

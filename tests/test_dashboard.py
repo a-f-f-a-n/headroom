@@ -94,6 +94,8 @@ def test_dashboard_matches_archived_runs():
     assert len(data["runs"]) == 10
     assert len(data["capacity"]) == 24
     assert len(data["sustained"]) == 9
+    assert len(data["guarded"]) == 9
+    assert all(int(row["n"]) == 3 * 72 * int(row["rate"]) for row in data["guarded"])
     for run in data["runs"]:
         assert run["samples"][-1][3] == (18 if run["policy"].startswith("mixed-") else 96)
         assert bool(run["steps"]) == (run["policy"] != "mixed-fcfs_async")

@@ -428,14 +428,18 @@ function benchmarks() {
     $("load").innerHTML = rates
       .map((r) => `<option value="${r}">${r} req/s · 3 seeds</option>`)
       .join("");
-    for (const rate of new Set(DATA.sustained.map((r) => r.rate))) {
-      $("load").add(new Option(rate + " req/s · 72 seconds", "long-" + rate));
+    for (const rate of new Set(DATA.guarded.map((r) => r.rate))) {
+      $("load").add(new Option(rate + " req/s · 72 s · guarded", "guarded-" + rate));
     }
-    $("load").value = "6";
+    for (const rate of new Set(DATA.sustained.map((r) => r.rate))) {
+      $("load").add(new Option(rate + " req/s · 72 s · original", "long-" + rate));
+    }
+    $("load").value = "guarded-6";
   }
-  const long = $("load").value.startsWith("long-");
-  const offered = $("load").value.replace("long-", "");
-  const atRate = (long ? DATA.sustained : g).filter((r) => r.rate === offered);
+  const [offered, study] = $("load").value.split("-").reverse();
+  const guarded = study === "guarded";
+  const detail = guarded ? DATA.guarded : study ? DATA.sustained : g;
+  const atRate = detail.filter((r) => r.rate === offered);
   $("byRate").innerHTML = atRate
     .map((r) => {
       const pass = r.passed === "True";
@@ -444,11 +448,13 @@ function benchmarks() {
     .join("");
   put(
     "window",
-    long
-      ? "Independent 72-second confirmation on seed 1641. The chart above shows the shorter three-seed sweep."
-      : "Choose a point on the chart to inspect the worst first-token P95 and mean per-token P95 across three seeds.",
+    guarded
+      ? "72 seconds each on seeds 1641–1643. Both v4 variants use the admission guard. The table shows the worst first-token P95 across seeds. The chart shows the earlier short sweep."
+      : study
+        ? "Original 72-second trial on seed 1641 before the admission guard. The chart shows the earlier short sweep."
+        : "Choose a point on the chart to inspect the worst first-token P95 and mean per-token P95 across three seeds.",
   );
-  if (!long)
+  if (!study)
     body =
       `<path d="M${x(+offered)} 12V${h - 26}" stroke="#8ca9a2" stroke-dasharray="4 4"/>` +
       body;
