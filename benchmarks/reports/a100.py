@@ -1,4 +1,4 @@
-"""Rebuild model-specific A100 comparisons from complete matched triplets."""
+"""Rebuild model-specific GPU comparisons from complete matched triplets."""
 
 import argparse
 import json
@@ -18,7 +18,7 @@ def report(rows):
             workload="a100",
             rates=A100_RATES,
             seeds=seeds,
-            policies=(BASE, ASYNC, "a100_profile"),
+            policies=(BASE, ASYNC, "device_profile"),
         )
     return summaries
 
@@ -27,9 +27,12 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("roots", nargs="+", type=Path)
     p.add_argument("--local", type=Path)
+    p.add_argument("--device", choices=("a100", "l4", "g4"), default="a100")
     args = p.parse_args()
-    rows, diffs = evaluate(args.roots, args.local, campaign="a100")
+    rows, diffs = evaluate(args.roots, args.local, campaign=args.device)
     summary = report(rows)
-    write(Path("experiments/a100.csv"), rows)
-    write(Path("experiments/a100_sequences.csv"), diffs)
-    Path("experiments/a100.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")
+    write(Path(f"experiments/{args.device}.csv"), rows)
+    write(Path(f"experiments/{args.device}_sequences.csv"), diffs)
+    Path(f"experiments/{args.device}.json").write_text(
+        json.dumps(summary, indent=2, allow_nan=False) + "\n"
+    )

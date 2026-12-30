@@ -40,3 +40,9 @@ This is a planned hardware transfer test. The T4 measurements above remain the e
 - Require whole matched triplets on one assignment per seed. Include drain time, failures, length stops, output differences and paired seed uncertainty. The [report](../benchmarks/reports/a100.py) requires all six triplets. This sweep cannot establish sustained throughput.
 
 The runner `scripts.slack_t4` requests A100 hardware only for `--campaign a100`. Select complete groups such as `--groups cap1701 cap1702`. Pass cumulative CU already used for this experiment via `--spent` and a fresh output directory. The separate campaign ceiling is 17.75 CU including setup and retries, with at least 40 CU reserved. Verify live usage before each allocation and after cleanup.
+
+### L4 and G4 attempts
+
+The same transfer design supports `--campaign l4` or `--campaign g4`. The 17.75 CU allowance is shared across devices and retries. The historical workload identifier `a100` denotes the arrival schedule. The campaign and recorded GPU identify the hardware. Use `python -m benchmarks.reports.a100 --device l4` or `--device g4` followed by the matching archive directories. Each device has separate output files and all six matched groups are required.
+
+Colab returned HTTP 503 during allocation for both L4 and G4. Neither attempt produced benchmark measurements.

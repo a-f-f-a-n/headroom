@@ -35,3 +35,15 @@ def test_a100_design():
     prompts = _build_prompts(VLLMRunConfig(workload_mode="a100", num_prompts=432, seed=1701))
     for rate in A100_RATES:
         assert sum(p["regime_phase"] == str(rate) for p in prompts) == 48
+
+
+def test_transfer_devices_share_design_but_enforce_hardware():
+    from benchmarks.campaign import command, matches_device
+
+    for gpu, name in (("l4", "NVIDIA L4"), ("g4", "NVIDIA RTX PRO 6000 Blackwell Server Edition")):
+        jobs = plan(gpu)
+        for key, job in jobs.items():
+            assert job == dict(plan("a100")[key], device=gpu.upper())
+            assert "--device" not in command(key, job)
+            assert matches_device(job["device"], name)
+            assert not matches_device(job["device"], "Tesla T4")

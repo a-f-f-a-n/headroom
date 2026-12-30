@@ -120,7 +120,7 @@ def evaluate(roots, local=None, partial=False, campaign="capacity"):
             r: len(rows_at_rate) for r, rows_at_rate in group.items()
         } != {r: r * WINDOW_SECONDS for r in SUSTAINED_RATES}:
             raise ValueError("Invalid sustained windows")
-        variant = "a100_profile" if job.get("calibrate") else label(job)
+        variant = "device_profile" if job.get("calibrate") else label(job)
         previous = 0
         for rate, rs in sorted(group.items()):
             if job["workload"] in ("capacity", "a100") and len(rs) != 48:
