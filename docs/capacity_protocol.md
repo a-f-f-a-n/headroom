@@ -73,7 +73,7 @@ The same 18 trials ran on one NVIDIA L4 across 7,776 requests. **Device calibrat
 
 For 0.6B, stock averaged 295 ms at 64 requests/s but one seed reached 314 ms. Every seed must stay below 300 ms. For 4B, no policy passed even at 4 requests/s. At that rate stock met 126/144 deadlines, while both v4 variants met 144/144 but exceeded the first-token target.
 
-Across the 4B sweep, stock missed the per-token limit 966 times. Both v4 variants eliminated those misses. All 448 deadline misses with T4 timings and all 552 with L4 timings involved late first tokens. L4 calibration lost on every 4B seed despite identical v4 output sequences. The synchronous timing probe may overestimate the cost of mixing prompts into asynchronous batches. Testing that explanation requires comparing predicted and observed step times. These short windows establish no sustained rate.
+Across the 4B sweep, stock missed the per-token limit 966 times. Both v4 variants eliminated those misses. All 448 deadline misses with T4 timings and all 552 with L4 timings involved late first tokens. L4 calibration lost on every 4B seed despite identical v4 output sequences. The synchronous timing probe may overestimate the cost of mixing prompts into asynchronous batches. See the [trace analysis and probe validation](l4_calibration.md) for the measured delay and remaining uncertainty. These short windows establish no sustained rate.
 
 No requests failed or hit the length limit. Compared with stock, L4-calibrated v4 changed zero output sequences on 0.6B and one on 4B. All three policies produced 1,121 parsed correct answers on 4B.
 
