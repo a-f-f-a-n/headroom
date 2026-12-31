@@ -125,6 +125,34 @@ def plan(name):
                 )
             modes.reverse()  # Counterbalance warm-cache order across workloads.
         return jobs
+    if name == "overload":
+        variants = ["stock", "original", "deadline"]
+        random.Random(1901).shuffle(variants)
+        cases = [
+            ("sustained", 1080, 4),
+            ("sustained", 1080, 4),
+            ("sustained", 1080, 4),
+            ("graded_holdout", 192, 10),
+            ("azure", 24, 2),
+            ("burst", 24, 2),
+        ]
+        for seed, (workload, requests, rate) in enumerate(cases, 1901):
+            fixed = workload in ("azure", "burst")
+            for index, variant in enumerate(variants):
+                job = dict(
+                    policy="fcfs" if variant == "stock" else "guarded_v4_table",
+                    seed=seed, workload=workload, requests=requests, rate=rate,
+                    kv_mib=960, interactive=96 if fixed else 256, async_scheduling=True,
+                )
+                if fixed:
+                    job["fixed"] = True
+                if variant != "stock":
+                    job["admission_mode"] = "hard"
+                if variant == "deadline":
+                    job["phase_variant"] = variant
+                jobs[f"cap{seed}-{index}"] = job
+            variants = variants[1:] + variants[:1]
+        return jobs
     if name == "phase_t4":
         for seed in (1801, 1802, 1803):
             variants = ["stock", "original", "profile", "direct", "feedback", "deadline", "tiles", "full"]
@@ -517,7 +545,7 @@ def verify_campaign(path, jobs, commit):
                     init = json.loads(trace.readline())
                 if any(x.get("admission_mode") != params["admission_mode"] for x in (m, init)):
                     raise ValueError("Wrong admission mode")
-                if key.startswith("cap18"):
+                if key.startswith(("cap18", "cap19")):
                     if any(x.get("phase_variant") != params.get("phase_variant") for x in (m, init)):
                         raise ValueError("Unexpected v4 phase variant")
                     if params.get("phase_variant"):
@@ -533,7 +561,7 @@ def verify_campaign(path, jobs, commit):
                             raise ValueError("Profile mismatch")
             if cfg.get("adaptive_thinking", False) != params.get("adaptive_thinking", False):
                 raise ValueError("Unexpected thinking policy")
-            if key.startswith(("ladder", "control1501", "cap16", "cap17", "cap18")):
+            if key.startswith(("ladder", "control1501", "cap16", "cap17", "cap18", "cap19")):
                 if cfg.pop("async_scheduling") != params.get("async_scheduling", False):
                     raise ValueError("Unexpected overlap mode")
                 versions = {r["name"]: r["version"] for r in json.loads(m["packages"])}
