@@ -14,7 +14,7 @@ from pathlib import Path
 from benchmarks.campaign import command, plan, verify_campaign
 from scripts.colab_pair import INSTALL, cli, remote_setup, snapshot, usage
 
-GROUPED = ("ladder", "capacity", "sustained", "admission", "guarded_sustained", "a100", "l4", "g4")
+GROUPED = ("phase_t4", "ladder", "capacity", "sustained", "admission", "guarded_sustained", "a100", "l4", "g4")
 
 
 def timestamp():
@@ -58,7 +58,7 @@ def execute_matrix():
                 lines=getattr(exc,'stderr','') or ''
                 errors=[line[:200] for line in lines.splitlines() if 'Error:' in line and not re.search('token|auth|secret|password|https?',line,re.I)]
                 (directory/'failure.json').write_text(json.dumps(dict(kind=type(exc).__name__, errors=errors[-5:])))
-                if not key.startswith(('ladder','control1501','probe','cap16','cap17')):
+                if not key.startswith(('ladder','control1501','probe','cap16','cap17','cap18')):
                     raise
             done.append(key)
             checkpoint(done)
@@ -133,10 +133,14 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
     minimum = 0.55 if campaign == "admission" else 1
     cap = 2.5 if campaign == "guarded_sustained" else 6
     gpu = campaign.upper() if campaign in ("a100", "l4", "g4") else "T4"
-    if gpu != "T4":
+    if gpu != "T4" or campaign == "phase_t4":
         cap = 17.75
         minimum = 2
-    if (rate and not (gpu != "T4" and rate <= 0.08)) or not 0 <= spent < cap or min(before - 40, cap - spent) < minimum:
+    if campaign == "phase_t4" and rate:
+        sessions = cli("sessions")
+        if rate > 0.30 or sessions.count("Hardware:") != 1 or "Hardware: CPU" not in sessions:
+            raise RuntimeError("Unexpected concurrent assignment")
+    if (rate and campaign != "phase_t4" and not (gpu != "T4" and rate <= 0.08)) or not 0 <= spent < cap or min(before - 40, cap - spent) < minimum:
         raise RuntimeError("Check balance and concurrent sessions")
     name = "headroom-" + uuid.uuid4().hex[:12]
     session = ["-s", name]

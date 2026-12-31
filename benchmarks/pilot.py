@@ -79,6 +79,8 @@ def main():
     parser.add_argument("--kv-mib", type=int)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--revision", help="Override the pinned HF commit for model and tokenizer")
+    from headroom.engine.phase_guard import MODES
+    parser.add_argument("--phase-variant", choices=MODES)
     parser.add_argument("--calibrate", action="store_true")
     a = parser.parse_args()
     if a.admission_mode != "hard" and a.policy != "guarded_v4_table":
@@ -108,12 +110,21 @@ def main():
     delimiter = validate(tokenizer)
     a.output.mkdir(parents=True, exist_ok=False)
     os.environ.pop("HEADROOM_STEP_PROFILE", None)
+    os.environ.pop("HEADROOM_V4_PHASE", None)
+    if a.phase_variant:
+        if not a.async_scheduling or a.policy != "guarded_v4_table":
+            parser.error("Phase pacing requires async guarded_v4_table")
+        if not a.calibrate:
+            if a.model != "0.6B" or "T4" not in command("nvidia-smi", "--query-gpu=name", "--format=csv"):
+                parser.error("Use --calibrate outside the archived T4 0.6B setup")
+            os.environ["HEADROOM_STEP_PROFILE"] = str(Path("headroom/engine/t4_phase.json").resolve())
+        os.environ["HEADROOM_V4_PHASE"] = a.phase_variant
     if a.calibrate:
         if not a.async_scheduling or a.policy != "guarded_v4_table":
             parser.error("Calibration requires async calibrated v4")
         from benchmarks.device_profile import profile
 
-        profile(a.output, a.model)
+        profile(a.output, a.model, phase=bool(a.phase_variant))
         os.environ["HEADROOM_STEP_PROFILE"] = str(a.output.resolve() / "profile.json")
     trace = None
     scheduler = None
@@ -173,7 +184,8 @@ def main():
             raise ValueError("Prompt exceeds context")
     manifest = dict(
         admission_mode=a.admission_mode,
-        calibrated_profile=a.calibrate,
+        phase_variant=a.phase_variant,
+        calibrated_profile=a.calibrate or bool(a.phase_variant),
         batch_invariant=os.environ.get("VLLM_BATCH_INVARIANT", "0"),
         commit=os.environ.get("HEADROOM_ARCHIVE_COMMIT") or command("git", "rev-parse", "HEAD"),
         revision=a.revision,
