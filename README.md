@@ -5,11 +5,11 @@
 
 Headroom is an experimental scheduler for serving language models on one GPU with vLLM. When a long prompt arrives, the GPU has to split its time between reading that prompt and writing answers already in progress. Headroom limits how much of the prompt it reads in each batch so those answers keep moving.
 
-**The trade-off is slower starts.** At 6 requests/s, async v4 met **98.3%** of deadlines versus **79.2%** for stock vLLM across three T4 runs. Mean first-token P95 rose from 440 ms to 2,069 ms. Only stock at 4 requests/s met both the 300 ms and 99% targets in the longer tests.
+**At 6 requests/s on a T4, deadline-aware v4 delivered 24% more timely answers per second than stock vLLM** (5.90 vs 4.75). First-token P95 rose from 486 to 1,320 ms. When every answer also had to start within 500 ms, stock led 4.70 to 4.44. These are three matched 72-second windows per scheduler on Qwen3-0.6B. [See the startup limits, class breakdown and unsuccessful public trace replays](docs/overload.md).
 
 **Try it locally** with `python demo.py` from a checkout and open [localhost:8765](http://127.0.0.1:8765). The dashboard replays measured GPU runs using Python 3.11+ with no dependencies. [Follow the five-minute walkthrough](docs/README.md#five-minutes-with-the-project).
 
-## What changed under load?
+## Earlier guarded comparison in the dashboard
 
 Both v4 variants ran with the admission guard enabled. The guard never blocked backfill on this workload, so the gains cannot be attributed to it. [See the three matched runs](docs/capacity_results.md#three-seeds-with-the-admission-guard).
 

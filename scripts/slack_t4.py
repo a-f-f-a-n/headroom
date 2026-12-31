@@ -136,7 +136,7 @@ def run(root, spent, resume=None, campaign="slack", groups=None):
     gpu = campaign.upper() if campaign in ("a100", "l4", "g4") else "T4"
     if gpu != "T4" or campaign in PHASE_CAMPAIGNS:
         cap = 17.75
-        minimum = 2
+        minimum = 0.8 if campaign == "overload" and groups else 2
     if campaign in PHASE_CAMPAIGNS and rate:
         sessions = cli("sessions")
         if rate > 0.30 or sessions.count("Hardware:") != 1 or "Hardware: CPU" not in sessions:

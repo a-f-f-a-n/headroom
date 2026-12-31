@@ -2,6 +2,8 @@
 
 Headroom changes how vLLM shares one GPU between reading new prompts and writing answers already in progress. A long prompt can make every active answer pause. Giving those answers priority helps them stream steadily, but the next person in line may wait longer.
 
+[Latest overload results](overload.md) show when the gain in timely answers is worth the longer wait for the first token. The dashboard replays the earlier guarded comparison.
+
 ## Five minutes with the project
 
 1. From the checkout root, run `python demo.py` and open [the monitor](http://127.0.0.1:8765). It replays recorded T4 measurements locally. No GPU or package installation is needed.
