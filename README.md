@@ -44,6 +44,7 @@ To install the package and launch the demo in one command, run `python -m pip in
 
 ## What the benchmarks show
 
+- **T4 timing experiment.** Across three short runs at 6 requests/s, separate timing estimates cut mean first-token P95 from 807 to 512 ms with the same 285/288 deadlines met. The deadline-aware variant reached 287/288 at 547 ms. No variant met both targets. [Eight matched configurations](docs/t4_phase_results.md)
 - **A100 transfer.** On Qwen3-4B, v4 calibrated on the A100 met **1,296/1,296** deadlines versus **1,212/1,296** for stock. Both passed the short-window test through 32 requests/s. At 64 requests/s, first-token P95 averaged 401 ms for calibrated v4 versus 309 ms for stock. [Both models and calibration results](docs/capacity_protocol.md#a100-transfer-protocol)
 - **L4 transfer.** On Qwen3-4B, v4 met **848/1,296** deadlines with T4 timings and **744/1,296** with L4 timings, versus **288/1,296** for stock. No policy passed both targets at 4 requests/s. On 0.6B, L4 calibration raised v4’s passing rate from 16 to 48 requests/s, tying stock. [L4 results](docs/capacity_protocol.md#l4-transfer-results)
 - **T4 capacity.** Stock async vLLM passed the 300 ms first-token P95 and 99% deadline targets through **4 requests/s** in the three-seed sweep and again in the longer test. Async v4 missed the first-token gate at all three rates in the guarded rerun. [Pass criteria](docs/capacity_protocol.md)

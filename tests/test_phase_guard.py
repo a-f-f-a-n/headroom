@@ -67,3 +67,36 @@ def test_groups():
         group = [j for j in jobs.values() if j["seed"] == seed]
         assert len(group) == 8 and sum(j["policy"] == "fcfs" for j in group) == 1
         assert {j.get("phase_variant") for j in group} == {None, *MODES}
+
+
+def test_summary_requires_matched_comparisons():
+    from benchmarks.reports.phase_t4 import ASYNC, BASE, METRICS, summary
+
+    rows = [
+        dict.fromkeys(METRICS, 0)
+        | dict(
+            policy=variant,
+            seed=seed,
+            hits=95 if variant == BASE else 96,
+            n=96,
+            failed=0,
+            length_stops=0,
+            parsed=90,
+            raw=0,
+            growth=0,
+            spill=False,
+            ttft_missing=0,
+            ttft=350 if variant == ASYNC else 250,
+        )
+        for variant in (BASE, ASYNC, *MODES)
+        for seed in (1801, 1802, 1803)
+    ]
+    data = summary(rows[::-1])
+    assert data["totals"]["full"]["passed"]
+    assert not data["totals"][ASYNC]["passed"]
+    assert not data["totals"][BASE]["passed"]
+    assert data["contrasts"][f"full minus {BASE}"]["hits"]["deltas"] == [1, 1, 1]
+    with pytest.raises(ValueError, match="matched"):
+        summary(rows[:-1])
+    with pytest.raises(ValueError, match="Duplicate"):
+        summary(rows + rows[:1])

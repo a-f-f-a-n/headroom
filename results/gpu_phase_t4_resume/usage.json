@@ -1,0 +1,123 @@
+{
+  "session": "headroom-a9d151297aee",
+  "commit": "d56b8acea734563fe1d342451482b79878d6564c",
+  "before": 174.18,
+  "prior_phase_cu": 15.0,
+  "phase_limit_cu": 17.75,
+  "started": "2026-12-31T00:37:41.269559+00:00",
+  "gpu": "T4",
+  "jobs": {
+    "cap1803-0": {
+      "policy": "guarded_v4_table",
+      "seed": 1803,
+      "workload": "graded_holdout",
+      "requests": 96,
+      "rate": 6,
+      "kv_mib": 960,
+      "interactive": 256,
+      "async_scheduling": true,
+      "admission_mode": "hard"
+    },
+    "cap1803-1": {
+      "policy": "guarded_v4_table",
+      "seed": 1803,
+      "workload": "graded_holdout",
+      "requests": 96,
+      "rate": 6,
+      "kv_mib": 960,
+      "interactive": 256,
+      "async_scheduling": true,
+      "admission_mode": "hard",
+      "phase_variant": "profile"
+    },
+    "cap1803-2": {
+      "policy": "fcfs",
+      "seed": 1803,
+      "workload": "graded_holdout",
+      "requests": 96,
+      "rate": 6,
+      "kv_mib": 960,
+      "interactive": 256,
+      "async_scheduling": true
+    },
+    "cap1803-3": {
+      "policy": "guarded_v4_table",
+      "seed": 1803,
+      "workload": "graded_holdout",
+      "requests": 96,
+      "rate": 6,
+      "kv_mib": 960,
+      "interactive": 256,
+      "async_scheduling": true,
+      "admission_mode": "hard",
+      "phase_variant": "direct"
+    },
+    "cap1803-4": {
+      "policy": "guarded_v4_table",
+      "seed": 1803,
+      "workload": "graded_holdout",
+      "requests": 96,
+      "rate": 6,
+      "kv_mib": 960,
+      "interactive": 256,
+      "async_scheduling": true,
+      "admission_mode": "hard",
+      "phase_variant": "tiles"
+    },
+    "cap1803-5": {
+      "policy": "guarded_v4_table",
+      "seed": 1803,
+      "workload": "graded_holdout",
+      "requests": 96,
+      "rate": 6,
+      "kv_mib": 960,
+      "interactive": 256,
+      "async_scheduling": true,
+      "admission_mode": "hard",
+      "phase_variant": "full"
+    },
+    "cap1803-6": {
+      "policy": "guarded_v4_table",
+      "seed": 1803,
+      "workload": "graded_holdout",
+      "requests": 96,
+      "rate": 6,
+      "kv_mib": 960,
+      "interactive": 256,
+      "async_scheduling": true,
+      "admission_mode": "hard",
+      "phase_variant": "deadline"
+    },
+    "cap1803-7": {
+      "policy": "guarded_v4_table",
+      "seed": 1803,
+      "workload": "graded_holdout",
+      "requests": 96,
+      "rate": 6,
+      "kv_mib": 960,
+      "interactive": 256,
+      "async_scheduling": true,
+      "admission_mode": "hard",
+      "phase_variant": "feedback"
+    }
+  },
+  "finished": [
+    "cap1803-0",
+    "cap1803-1",
+    "cap1803-2",
+    "cap1803-3",
+    "cap1803-4",
+    "cap1803-5",
+    "cap1803-6",
+    "cap1803-7"
+  ],
+  "stage": "complete",
+  "hourly_rate": 1.58,
+  "time_limit_s": 5012.6582278481,
+  "errors": [],
+  "sha256": "95b9aaf818c8a61b27ab7ae8aafb44ba6ea439e1d37717278e10d65e23e20b80",
+  "stop_requested": true,
+  "ended": "2026-12-31T00:50:22.762010+00:00",
+  "after": 173.85,
+  "rate_after": 0.26
+}
