@@ -185,6 +185,9 @@ class CalibratedGuard(PaceGuard):
         self.online = online
         self.margin_ms = 0.0
 
+    def credit_limit(self, credit, target):
+        return min(credit * self.fraction, 2 * target)
+
     def limit(self, ready, now_s, ceiling, kv_usage, prompts=(), targets_ms=None):
         # Only a continuous stream makes the previous grant-to-grant gap meaningful.
         if self._now is not None and now_s - self._now > 1:
@@ -210,9 +213,7 @@ class CalibratedGuard(PaceGuard):
         for key, (start, grants) in self._streams.items():
             target = decode_target(key, targets_ms)
             credit = grants * target - (now_s - start) * 1000
-            allowance = min(
-                allowance, target + min(credit * self.fraction, 2 * target) - self.buffer_ms
-            )
+            allowance = min(allowance, target + self.credit_limit(credit, target) - self.buffer_ms)
         chunk = self.cost.budget(allowance - self.margin_ms, len(ready), kv_usage, maximum)
         self.mode = "mixed" if chunk else "recover"
         return len(ready) + chunk

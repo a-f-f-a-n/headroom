@@ -52,5 +52,5 @@ headroom-dashboard = "dashboard.server:main"
 
 [tool.setuptools.package-data]
 dashboard = ["*.html", "*.js", "*.css", "*.woff2", "*.txt"]
-"headroom.engine" = ["t4_mixed.json"]
+"headroom.engine" = ["t4_mixed.json", "t4_phase.json"]
 "benchmarks.plots" = ["*.html"]

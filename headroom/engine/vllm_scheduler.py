@@ -114,6 +114,7 @@ if _BaseVLLMScheduler is not None:  # pragma: no cover - exercised on real GPU
             self._hr_trace.log(
                 "init",
                 admission_mode=self._hr_cfg.admission_mode,
+                phase_variant=getattr(self._hr_guard, "variant", None),
                 calibrated_profile=bool(getattr(self._hr_guard, "profile", None)),
                 time_s=0.0,
                 policy=self._hr_cfg.policy,

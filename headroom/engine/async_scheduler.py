@@ -1,6 +1,9 @@
 """Optional vLLM 0.35.0 overlap experiment. Import only in an engine worker."""
 
+import json
+import os
 import time
+from pathlib import Path
 
 from vllm.v1.core.sched.async_scheduler import AsyncScheduler
 
@@ -27,6 +30,13 @@ class HeadroomAsyncScheduler(HeadroomVLLMScheduler, AsyncScheduler):
     @staticmethod
     def _make_guard(policy):
         if policy == "guarded_v4_table":
+            variant = os.getenv("HEADROOM_V4_PHASE")
+            if variant:
+                from headroom.engine.phase_guard import PhaseGuard
+
+                return PhaseGuard(
+                    json.loads(Path(os.environ["HEADROOM_STEP_PROFILE"]).read_text()), variant
+                )
             return InflightGuard()
         return HeadroomVLLMScheduler._make_guard(policy)
 
@@ -38,5 +48,7 @@ class HeadroomAsyncScheduler(HeadroomVLLMScheduler, AsyncScheduler):
 
     def update_from_output(self, scheduler_output, model_runner_output):
         if isinstance(self._hr_guard, InflightGuard):
-            self._hr_guard.retire(id(scheduler_output), time.monotonic())
+            info = self._hr_guard.retire(id(scheduler_output), time.monotonic())
+            if info:
+                self._hr_trace.log("completion", **info)
         return super().update_from_output(scheduler_output, model_runner_output)

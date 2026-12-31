@@ -33,7 +33,7 @@ def fit(text):
     return dict(stride=32, decoders=decoders, fill=[0.5], costs=curves)
 
 
-def profile(root, model):
+def profile(root, model, phase=False):
     raw = root / "probe"
     subprocess.run(
         [
@@ -52,4 +52,9 @@ def profile(root, model):
     (raw / "mixed.csv").rename(root / "mixed.csv")
     (raw / "trace.jsonl").rename(root / "probe.jsonl")
     table = fit((root / "mixed.csv").read_text())
+    if phase:
+        from benchmarks.phase_profile import build
+
+        with (root / "probe.jsonl").open() as events:
+            table = build((root / "mixed.csv").read_text(), map(json.loads, events))
     (root / "profile.json").write_text(json.dumps(table))

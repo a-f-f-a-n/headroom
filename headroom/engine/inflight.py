@@ -29,7 +29,7 @@ class InflightGuard(CalibratedGuard):
         decoders = sum(k in self._streams for k in allocations)
         prompt = sum(v for k, v in allocations.items() if k not in self._streams)
         if prompt:
-            ms = self.cost.predict(prompt, max(1, decoders), self._usage)
+            ms = self.cost.predict(prompt, decoders, self._usage)
         elif self.profile:
             ms = self.cost.predict(0, decoders, self._usage)
         else:
